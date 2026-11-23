@@ -34,6 +34,11 @@ if not SECRET_KEY:
     raise RuntimeError("Defina DJANGO_SECRET_KEY en producción.")
 
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
+if DEBUG:
+    # Desarrollo: acepta cualquier subdominio de localhost (admin.localhost, productor.localhost, ...).
+    # Cada nombre guarda su propia sesión, así se pueden tener varias cuentas abiertas a la vez
+    # en ventanas de Chrome distintas, por ejemplo http://admin.localhost:8000 y http://productor.localhost:8000
+    ALLOWED_HOSTS.append(".localhost")
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 
 INSTALLED_APPS = [
@@ -77,6 +82,8 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.cuentas.context_processors.menu",
+                # EDITABLE: los textos de portada, Misión, Visión y contacto están en config/contenido_sitio.py
+                "config.contenido_sitio.contenido",
             ],
         },
     },
@@ -107,6 +114,8 @@ LANGUAGE_CODE = "es-bo"
 TIME_ZONE = "America/La_Paz"
 USE_I18N = True
 USE_TZ = True
+# Traducciones propias (textos nuevos de Django que aún no vienen en español)
+LOCALE_PATHS = [BASE_DIR / "locale"]
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]

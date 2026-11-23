@@ -19,8 +19,11 @@
   {% if p.ciclos_activos %}<div class="etiquetas">{% for c in p.ciclos_activos %}
     <span class="etq {% if c.n_atrasadas %}rojo{% else %}azul{% endif %}">{{ c.cultivo|emoji }} {{ c.cultivo }}{% if c.prox %}: {{ c.prox.nombre|truncatechars:24 }}{% endif %}</span>
   {% endfor %}</div>{% endif %}
+  <span class="ir">Ver seguimiento {% icono "flecha" %}</span>
 </a>
 {% empty %}
 <div class="vacio"><div class="grande">👩‍🌾</div><p>Aún no tiene productores asignados.</p></div>
 {% endfor %}
+
+{% include "includes/identidad.html" %}
 {% endblock %}

@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load agro %}
 {% block titulo %}Avisos{% endblock %}
 {% block contenido %}
 <div class="fila"><h1>Avisos</h1>
@@ -6,7 +6,7 @@
     <button class="btn sec2 chico" type="submit">Marcar todo como leído</button></form>{% endif %}</div>
 
 <div id="push" class="tarjeta" data-vapid="{{ vapid_publica }}" hidden>
-  <div class="fila"><div><strong>🔔 Avisos en el teléfono</strong><br>
+  <div class="fila"><div><strong class="con-ico">{% icono "campana" %} Avisos en el teléfono</strong><br>
     <small class="sec" id="push-estado">Reciba los avisos aunque no tenga la aplicación abierta.</small></div>
     <button class="btn chico" type="button" id="push-boton">Activar</button></div>
 </div>

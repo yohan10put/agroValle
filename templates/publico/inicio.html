@@ -1,6 +1,8 @@
 {% extends "base.html" %}{% load static agro %}
 {% block titulo %}Inicio{% endblock %}
 {% block contenido %}
+{# EDITABLE: los textos de esta página (portada, cómo funciona, Misión y Visión) están en config/contenido_sitio.py #}
+
 <section class="heroe">
   <div class="heroe-escena" aria-hidden="true">
     <span class="flotante f1"><img class="fruto" src="{% static 'img/cultivos/papa.svg' %}" alt="" width="200" height="200"></span>
@@ -8,33 +10,58 @@
     <span class="flotante f3"><img class="fruto" src="{% static 'img/cultivos/maiz.svg' %}" alt="" width="200" height="200"></span>
   </div>
   <div class="heroe-texto">
-  <h1>Cultivemos mejor en Vallegrande</h1>
-  <p>Calendario de su cultivo paso a paso, consejos de agrónomos de la universidad y un lugar para ofrecer su cosecha.</p>
-  {% if not user.is_authenticated %}
-  <div class="botones">
-    <a class="btn" href="{% url 'cuentas:registro' %}">Soy productor: registrarme</a>
-    <a class="btn sec2" href="{% url 'cuentas:login' %}">Ya tengo cuenta</a>
-  </div>
-  {% else %}
-  <div class="botones"><a class="btn" href="{% url 'cuentas:inicio' %}">Ir a mi inicio</a></div>
-  {% endif %}
+    <span class="eyebrow eyebrow-claro">{{ sitio.lema }}</span>
+    <h1>{{ sitio.portada.titulo }}</h1>
+    <p>{{ sitio.portada.subtitulo }}</p>
+    {% if not user.is_authenticated %}
+    <div class="botones">
+      <a class="btn" href="{% url 'cuentas:registro' %}">{{ sitio.portada.boton_registro }}</a>
+      <a class="btn sec2" href="{% url 'cuentas:login' %}">{{ sitio.portada.boton_entrar }}</a>
+    </div>
+    {% else %}
+    <div class="botones"><a class="btn" href="{% url 'cuentas:inicio' %}">{{ sitio.portada.boton_inicio }}</a></div>
+    {% endif %}
   </div>
 </section>
 
-<h2>Cultivos</h2>
-<div class="rejilla">
-  {% for c in cultivos %}
-  <a class="tarjeta cultivo-card" href="{% url 'publico:ficha' c.slug %}">
-    <div class="foto escenario">{% cultivo_figura c %}</div>
-    <div class="txt"><strong>{{ c.nombre }}</strong><small>{{ c.get_tipo_inicio_display }}</small></div>
-  </a>
-  {% empty %}
-  <p class="vacio">Pronto publicaremos las fichas de los cultivos.</p>
-  {% endfor %}
-</div>
+<section class="seccion" aria-labelledby="t-como">
+  <div class="seccion-cab"><span class="eyebrow">Paso a paso</span><h2 id="t-como">{{ sitio.como_funciona.titulo }}</h2></div>
+  <ol class="pilares">
+    {% for p in sitio.como_funciona.pilares %}
+    <li class="tarjeta pilar">
+      <span class="pilar-ico" aria-hidden="true">{% icono p.icono %}</span>
+      <span class="pilar-num" aria-hidden="true">{{ forloop.counter }}</span>
+      <h3>{{ p.titulo }}</h3>
+      <p>{{ p.texto }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
 
-<h2>Ofertas de productores</h2>
-<a class="tarjeta" href="{% url 'publico:ofertas' %}">
-  <div class="fila"><div><strong>🧺 Ver productos disponibles</strong><br><small class="sec">Papa, maíz, tomate y más, directo del productor.</small></div><span>›</span></div>
-</a>
+<section class="seccion" aria-labelledby="t-cultivos">
+  <div class="seccion-cab"><span class="eyebrow">Calendarios</span><h2 id="t-cultivos">Cultivos</h2>
+    <p class="sec">Toque un cultivo para ver sus etapas y actividades.</p></div>
+  <div class="rejilla">
+    {% for c in cultivos %}
+    <a class="tarjeta cultivo-card" href="{% url 'publico:ficha' c.slug %}">
+      <div class="foto escenario">{% cultivo_figura c %}</div>
+      <div class="txt"><strong>{{ c.nombre }}</strong><small>{{ c.get_tipo_inicio_display }}</small>
+        <span class="ir">Ver calendario {% icono "flecha" %}</span></div>
+    </a>
+    {% empty %}
+    <p class="vacio">Pronto publicaremos las fichas de los cultivos.</p>
+    {% endfor %}
+  </div>
+</section>
+
+{% include "includes/identidad.html" %}
+
+<section class="seccion" aria-labelledby="t-ofertas">
+  <div class="seccion-cab"><span class="eyebrow">Comercialización</span><h2 id="t-ofertas">Ofertas de productores</h2></div>
+  <a class="modulo" href="{% url 'publico:ofertas' %}">
+    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "canasta" %}</span>
+      <span><strong>Ver productos disponibles</strong><small>Papa, maíz, tomate y más, directo del productor.</small></span></span>
+    <span class="ir">Ver ofertas {% icono "flecha" %}</span>
+  </a>
+</section>
 {% endblock %}

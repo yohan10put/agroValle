@@ -1,14 +1,18 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load agro %}
 {% block titulo %}{{ titulo }}{% endblock %}
 {% block contenido %}
-<h1>{{ titulo }}</h1>
-<form method="post" enctype="multipart/form-data" class="form">
-  {% csrf_token %}
-  {% include "includes/campos.html" %}
-  <div class="botones">
-    <button class="btn grande" type="submit">Guardar</button>
-    {% if volver_url %}<a class="btn sec2" href="{{ volver_url }}">Cancelar</a>
-    {% elif volver %}<a class="btn sec2" href="{% url volver %}">Cancelar</a>{% endif %}
-  </div>
-</form>
+{% if volver_url %}<p class="volver"><a href="{{ volver_url }}">{% icono "atras" %}Volver</a></p>
+{% elif volver %}<p class="volver"><a href="{% url volver %}">{% icono "atras" %}Volver</a></p>{% endif %}
+<div class="form-pagina">
+  <h1>{{ titulo }}</h1>
+  <form method="post" enctype="multipart/form-data" class="form tarjeta">
+    {% csrf_token %}
+    {% include "includes/campos.html" %}
+    <div class="botones">
+      <button class="btn grande" type="submit">Guardar</button>
+      {% if volver_url %}<a class="btn sec2" href="{{ volver_url }}">Cancelar</a>
+      {% elif volver %}<a class="btn sec2" href="{% url volver %}">Cancelar</a>{% endif %}
+    </div>
+  </form>
+</div>
 {% endblock %}

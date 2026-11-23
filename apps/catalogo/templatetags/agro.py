@@ -21,6 +21,11 @@ ICONOS = {
     "campana": '<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/>',
     "chat": '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
     "grafico": '<path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-8"/>',
+    "menu": '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    "cerrar": '<path d="M6 6l12 12M18 6L6 18"/>',
+    "flecha": '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    "atras": '<path d="M15 6l-6 6 6 6"/>',
+    "descarga": '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/>',
     "lista":'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
 }
 

@@ -2,14 +2,16 @@ from django.urls import reverse
 
 
 def menu(request):
-    """Menú inferior según el rol (pensado para celular) y contadores de avisos."""
+    """Menú principal según el rol y contadores de avisos.
+
+    "Entrar" y "Registrarme" no van aquí: son botones de la cabecera.
+    """
     u = request.user
     contexto = {"n_avisos": 0}
     if not u.is_authenticated:
         items = [
             ("Inicio", reverse("publico:inicio"), "casa"),
             ("Ofertas", reverse("publico:ofertas"), "canasta"),
-            ("Entrar", reverse("cuentas:login"), "persona"),
         ]
         contexto["menu_items"] = _marcar(request, items)
         return contexto

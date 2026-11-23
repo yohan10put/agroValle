@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}{{ cultivo }}{% endblock %}
 {% block contenido %}
-<p><a href="{% url 'agronomo:cultivos' %}">‹ Cultivos</a></p>
+<p class="volver"><a href="{% url 'agronomo:cultivos' %}">{% icono "atras" %}Cultivos</a></p>
 <div class="fila"><h1>{{ cultivo|emoji }} {{ cultivo.nombre }}</h1>
   <span class="etq {% if cultivo.estado == 'revision' %}ambar{% elif cultivo.estado == 'borrador' %}gris{% endif %}">{{ cultivo.get_estado_display }}</span></div>
 <p class="sec">{{ cultivo.get_tipo_inicio_display }}{% if cultivo.detalle_inicio %} · {{ cultivo.detalle_inicio }}{% endif %}

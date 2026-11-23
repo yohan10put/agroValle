@@ -1,16 +1,20 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load agro %}
 {% block titulo %}Aviso legal{% endblock %}
 {% block contenido %}
-<h1>Aviso legal</h1>
-<div class="tarjeta">
+<p class="volver"><a href="{% url 'publico:inicio' %}">{% icono "atras" %}Inicio</a></p>
+<div class="seccion-cab"><span class="eyebrow">{{ sitio.nombre }}</span><h1>Aviso legal</h1></div>
+<div class="tarjeta texto-legal">
   <p>AgroValle es un servicio sin fines de lucro sostenido por la Carrera de Agropecuaria de la Universidad,
      para apoyar a los productores de Vallegrande.</p>
-  <p><strong>Comercialización:</strong> la plataforma solo pone en contacto a productores y compradores.
+  <h2>Comercialización</h2>
+  <p>La plataforma solo pone en contacto a productores y compradores.
      La universidad no participa en las ventas, no recibe pagos, no realiza entregas y
      <strong>no responde por la calidad, cantidad, precio ni cumplimiento</strong> de los acuerdos entre las partes.</p>
-  <p><strong>Recomendaciones técnicas:</strong> el contenido es orientativo y fue revisado por agrónomos de la carrera.
+  <h2>Recomendaciones técnicas</h2>
+  <p>El contenido es orientativo y fue revisado por agrónomos de la carrera.
      Las condiciones de cada parcela pueden variar; ante dudas consulte a su agrónomo.</p>
-  <p><strong>Datos personales:</strong> su nombre, comunidad y celular se usan solo para el seguimiento técnico
+  <h2>Datos personales</h2>
+  <p>Su nombre, comunidad y celular se usan solo para el seguimiento técnico
      y, si usted publica una oferta, para que los compradores registrados puedan contactarlo.</p>
 </div>
 {% endblock %}

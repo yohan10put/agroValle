@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load agro humanize %}
 {% block titulo %}{{ p }}{% endblock %}
 {% block contenido %}
-<p><a href="{% if user.es_admin %}{% url 'panel:productor' p.pk %}{% else %}{% url 'agronomo:inicio' %}{% endif %}">‹ Volver</a></p>
+<p class="volver"><a href="{% if user.es_admin %}{% url 'panel:productor' p.pk %}{% else %}{% url 'agronomo:inicio' %}{% endif %}">{% icono "atras" %}Volver</a></p>
 <h1>{{ p }}</h1>
 <p class="sec">{{ p.comunidad|default:"Sin comunidad" }} ·
   <a href="https://wa.me/591{{ p.username }}" hx-boost="false" target="_blank" rel="noopener">WhatsApp {{ p.username }}</a>
@@ -13,7 +13,8 @@
   <div class="fila"><strong>{{ c.cultivo|emoji }} {{ c.cultivo }}</strong>
     {% if c.n_atrasadas %}<span class="etq rojo">{{ c.n_atrasadas }} atrasada{{ c.n_atrasadas|pluralize }}</span>{% endif %}</div>
   <small class="sec">{{ c.parcela.nombre }} · {{ c.superficie_ha }} ha · desde {{ c.fecha_inicio|date:"d/m/Y" }} · plan v{{ c.version_plan }}</small><br>
-  {% if c.prox %}<small>Próximo: {{ c.prox.nombre }} ({{ c.prox.fecha_programada|date:"d/m" }})</small>{% endif %}
+  {% if c.prox %}<small>Próximo: {{ c.prox.nombre }} ({{ c.prox.fecha_programada|date:"d/m" }})</small><br>{% endif %}
+  <span class="ir">Ver calendario {% icono "flecha" %}</span>
 </a>
 {% empty %}
 <p class="sec">No tiene cultivos en curso.</p>

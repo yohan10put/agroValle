@@ -39,10 +39,30 @@
   </div>
   <small class="sec">{{ c.parcela.nombre }} · {{ c.superficie_ha }} ha · desde {{ c.fecha_inicio|date:"d/m/Y" }}</small>
   <div class="barra"><i style="width:{{ c.pct }}%"></i></div>
-  <small>{{ c.pct }}% · {% if c.prox %}Próximo: {{ c.prox.nombre }} ({{ c.prox.fecha_programada|date:"d/m" }}){% else %}Listo para cosechar{% endif %}</small>
+  <small>{{ c.pct }}% · {% if c.prox %}Próximo: {{ c.prox.nombre }} ({{ c.prox.fecha_programada|date:"d/m" }}){% else %}Listo para cosechar{% endif %}</small><br>
+  <span class="ir">Ver calendario {% icono "flecha" %}</span>
 </a>
 {% empty %}
 <div class="vacio"><div class="grande">🌱</div><p>Todavía no tiene cultivos en curso.</p></div>
 {% endfor %}
-<a class="btn bloque grande" href="{% url 'productor:cultivos' %}">+ Empezar un cultivo</a>
+<h2>Accesos rápidos</h2>
+<div class="modulos">
+  <a class="modulo destacado" href="{% url 'productor:cultivos' %}">
+    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "brote" %}</span>
+      <span><strong>Empezar un cultivo</strong><small>Elija qué sembrar y reciba su calendario.</small></span></span>
+    <span class="ir">Empezar {% icono "flecha" %}</span>
+  </a>
+  <a class="modulo" href="{% url 'consultas:nueva' %}">
+    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "chat" %}</span>
+      <span><strong>Consultar al agrónomo</strong><small>Pregunte y envíe fotos de su cultivo.</small></span></span>
+    <span class="ir">Preguntar {% icono "flecha" %}</span>
+  </a>
+  <a class="modulo" href="{% url 'productor:parcelas' %}">
+    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "mapa" %}</span>
+      <span><strong>Mis parcelas</strong><small>Los terrenos donde siembra.</small></span></span>
+    <span class="ir">Ver parcelas {% icono "flecha" %}</span>
+  </a>
+</div>
+
+{% include "includes/identidad.html" %}
 {% endblock %}

@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load humanize %}
+{% extends "base.html" %}{% load humanize agro %}
 {% block titulo %}Panel{% endblock %}
 {% block contenido %}
 <h1>Panel de administración</h1>
@@ -11,15 +11,40 @@
   <div class="cifra"><b>{{ n_ciclos }}</b><span>ciclos en curso · {{ superficie|floatformat:1 }} ha</span></div>
 </div>
 
-<div class="botones">
-  <a class="btn chico" href="{% url 'panel:reportes' %}">📊 Reportes completos</a>
-  <a class="btn chico" href="{% url 'alertas:nueva' %}">📢 Aviso masivo</a>
-  <a class="btn sec2 chico" href="{% url 'consultas:lista' %}">Consultas</a>
-  <a class="btn sec2 chico" href="{% url 'panel:agronomos' %}">Agrónomos</a>
-  <a class="btn sec2 chico" href="{% url 'panel:zonas' %}">Zonas y asignación</a>
-  <a class="btn sec2 chico" href="{% url 'agronomo:cultivos' %}">Contenido de cultivos</a>
-  <a class="btn sec2 chico" href="{% url 'admin:index' %}" hx-boost="false">Catálogo base (zonas, comunidades, variedades)</a>
+<h2>Módulos</h2>
+<div class="modulos">
+  <a class="modulo destacado" href="{% url 'panel:reportes' %}">
+    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "grafico" %}</span>
+      <span><strong>Reportes</strong><small>Superficie, cosechas, gastos y descarga para Excel.</small></span></span>
+    <span class="ir">Ver reportes {% icono "flecha" %}</span>
+  </a>
+  <a class="modulo" href="{% url 'alertas:nueva' %}">
+    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "campana" %}</span>
+      <span><strong>Aviso masivo</strong><small>Helada, plaga o feria a todas o algunas zonas.</small></span></span>
+    <span class="ir">Enviar aviso {% icono "flecha" %}</span>
+  </a>
+  <a class="modulo" href="{% url 'consultas:lista' %}">
+    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "chat" %}</span>
+      <span><strong>Consultas</strong><small>Preguntas de los productores a los agrónomos.</small></span></span>
+    <span class="ir">Ver consultas {% icono "flecha" %}</span>
+  </a>
+  <a class="modulo" href="{% url 'panel:agronomos' %}">
+    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "personas" %}</span>
+      <span><strong>Agrónomos</strong><small>Altas, bajas y cuentas del equipo técnico.</small></span></span>
+    <span class="ir">Gestionar {% icono "flecha" %}</span>
+  </a>
+  <a class="modulo" href="{% url 'panel:zonas' %}">
+    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "mapa" %}</span>
+      <span><strong>Zonas y asignación</strong><small>Qué agrónomo atiende cada zona.</small></span></span>
+    <span class="ir">Asignar {% icono "flecha" %}</span>
+  </a>
+  <a class="modulo" href="{% url 'agronomo:cultivos' %}">
+    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "hoja" %}</span>
+      <span><strong>Contenido de cultivos</strong><small>Etapas y actividades de cada calendario.</small></span></span>
+    <span class="ir">Editar {% icono "flecha" %}</span>
+  </a>
 </div>
+<p class="sec mt-3"><a href="{% url 'admin:index' %}" hx-boost="false">Catálogo base (zonas, comunidades, variedades) en el administrador de Django</a></p>
 
 <h2>Superficie en curso por cultivo</h2>
 <div class="tarjeta tabla-scroll">
@@ -42,4 +67,6 @@
   </tbody>
 </table>
 </div>
+
+{% include "includes/identidad.html" %}
 {% endblock %}

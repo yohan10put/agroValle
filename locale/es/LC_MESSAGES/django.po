@@ -1,0 +1,10 @@
+# Traducciones propias de AgroValle.
+# Django 6.1 trae textos nuevos que aún no están traducidos al español.
+# Si edita este archivo, regenere django.mo con:  python manage.py compilemessages
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es\n"
+
+msgid "- Select an option -"
+msgstr "- Elija una opción -"

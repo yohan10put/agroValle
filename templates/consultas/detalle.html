@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}{{ c.asunto }}{% endblock %}
 {% block contenido %}
-<p><a href="{% url 'consultas:lista' %}">‹ Consultas</a></p>
+<p class="volver"><a href="{% url 'consultas:lista' %}">{% icono "atras" %}Consultas</a></p>
 <h1>{{ c.asunto }}</h1>
 <p><span class="etq {% if c.estado == 'abierta' %}ambar{% elif c.estado == 'cerrada' %}gris{% endif %}">{{ c.get_estado_display }}</span>
   <small class="sec">

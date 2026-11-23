@@ -1,13 +1,21 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load agro %}
 {% block titulo %}Registro de productor{% endblock %}
 {% block contenido %}
-<h1>Registro de productor</h1>
-<p class="sec">Con su celular y contraseña podrá entrar desde cualquier teléfono. Un administrador de la universidad
-   verificará sus datos antes de que pueda publicar ventas.</p>
-<form method="post" class="form" hx-boost="false">
-  {% csrf_token %}
-  {% include "includes/campos.html" %}
-  <button class="btn bloque grande" type="submit">Crear mi cuenta</button>
-</form>
-<p class="sec">Al registrarse acepta el <a href="{% url 'publico:aviso_legal' %}">aviso legal</a>.</p>
+<div class="acceso">
+  <div class="acceso-cab">
+    <span class="marca-logo" aria-hidden="true">{% icono "brote" %}</span>
+    <h1>Registro de productor</h1>
+    <p>Con su celular y contraseña podrá entrar desde cualquier teléfono. Un administrador de la universidad
+       verificará sus datos antes de que pueda publicar ventas.</p>
+  </div>
+  <form method="post" class="form tarjeta" hx-boost="false">
+    {% csrf_token %}
+    {% include "includes/campos.html" %}
+    <button class="btn bloque grande" type="submit">Crear mi cuenta</button>
+  </form>
+  <div class="acceso-pie">
+    <p class="sec">Al registrarse acepta el <a href="{% url 'publico:aviso_legal' %}">aviso legal</a>.</p>
+    <p class="sec">¿Ya tiene cuenta? <a href="{% url 'cuentas:login' %}">Entrar</a></p>
+  </div>
+</div>
 {% endblock %}

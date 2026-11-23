@@ -1,7 +1,7 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load agro %}
 {% block titulo %}{{ p }}{% endblock %}
 {% block contenido %}
-<p><a href="{% url 'panel:productores' %}">‹ Productores</a></p>
+<p class="volver"><a href="{% url 'panel:productores' %}">{% icono "atras" %}Productores</a></p>
 <h1>{{ p }}</h1>
 <div class="tarjeta">
   <dl class="ficha-det">

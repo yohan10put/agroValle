@@ -86,6 +86,38 @@
   }
   window.confirmar = confirmar;
 
+  // ------------------------------------------------------- menú del celular
+  // Un solo botón abre y cierra el menú. Se cierra con Escape, tocando fuera
+  // o al elegir una opción. En escritorio el menú está siempre visible.
+  function menuAbierto(abrir, devolverFoco) {
+    var cab = document.getElementById("cabecera");
+    var boton = cab && cab.querySelector(".btn-menu");
+    if (!boton) return;
+    cab.classList.toggle("menu-abierto", abrir);
+    boton.setAttribute("aria-expanded", abrir ? "true" : "false");
+    boton.setAttribute("aria-label", abrir ? "Cerrar menú" : "Abrir menú");
+    if (abrir) {
+      var primero = cab.querySelector(".nav-principal a");
+      if (primero) primero.focus();
+    } else if (devolverFoco) {
+      boton.focus();
+    }
+  }
+  document.addEventListener("click", function (e) {
+    var cab = document.getElementById("cabecera");
+    if (!cab) return;
+    if (e.target.closest(".btn-menu")) {
+      menuAbierto(!cab.classList.contains("menu-abierto"));
+      return;
+    }
+    if (!cab.classList.contains("menu-abierto")) return;
+    if (!cab.contains(e.target) || e.target.closest(".nav-principal a")) menuAbierto(false);
+  });
+  document.addEventListener("keydown", function (e) {
+    var cab = document.getElementById("cabecera");
+    if (e.key === "Escape" && cab && cab.classList.contains("menu-abierto")) menuAbierto(false, true);
+  });
+
   // Formularios con data-confirmar="¿Pregunta?" (opcional: data-confirmar-detalle,
   // data-confirmar-boton, data-confirmar-peligro). Va antes que el resto de
   // manejadores de submit y que htmx.

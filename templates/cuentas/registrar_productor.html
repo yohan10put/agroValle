@@ -1,11 +1,14 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load agro %}
 {% block titulo %}Registrar productor{% endblock %}
 {% block contenido %}
-<h1>Registrar productor en campo</h1>
-<p class="sec">El productor quedará asignado a usted. Anote la contraseña y entréguesela; podrá entrar con su celular.</p>
-<form method="post" class="form">
-  {% csrf_token %}
-  {% include "includes/campos.html" %}
-  <button class="btn bloque grande" type="submit">Registrar productor</button>
-</form>
+<p class="volver"><a href="{% url 'agronomo:inicio' %}">{% icono "atras" %}Mis productores</a></p>
+<div class="form-pagina">
+  <h1>Registrar productor en campo</h1>
+  <p class="sec">El productor quedará asignado a usted. Anote la contraseña y entréguesela; podrá entrar con su celular.</p>
+  <form method="post" class="form tarjeta">
+    {% csrf_token %}
+    {% include "includes/campos.html" %}
+    <button class="btn bloque grande" type="submit">Registrar productor</button>
+  </form>
+</div>
 {% endblock %}

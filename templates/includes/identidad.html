@@ -1,0 +1,16 @@
+{% load agro %}
+{# Bloque de Misión y Visión. Se usa en la portada y en los paneles de inicio. #}
+{# EDITABLE: el texto NO se cambia aquí, sino en config/contenido_sitio.py (claves "identidad_titulo", "mision" y "vision"). #}
+<section class="seccion" aria-labelledby="t-identidad">
+  <div class="seccion-cab"><span class="eyebrow">{{ sitio.nombre }}</span><h2 id="t-identidad">{{ sitio.identidad_titulo }}</h2></div>
+  <div class="identidad-rejilla">
+    <article class="tarjeta identidad-tarjeta">
+      <h3>{% icono "brote" %} Misión</h3>
+      <p>{{ sitio.mision }}</p>
+    </article>
+    <article class="tarjeta identidad-tarjeta vision">
+      <h3>{% icono "mapa" %} Visión</h3>
+      <p>{{ sitio.vision }}</p>
+    </article>
+  </div>
+</section>

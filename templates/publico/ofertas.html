@@ -1,11 +1,17 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load agro %}
 {% block titulo %}Ofertas{% endblock %}
 {% block contenido %}
-<h1>Ofertas de productores</h1>
-<div class="vacio">
-  <div class="grande">🧺</div>
-  <p>Muy pronto los productores de Vallegrande podrán publicar aquí su cosecha
+<div class="seccion-cab"><span class="eyebrow">Comercialización</span><h1>Ofertas de productores</h1></div>
+<div class="tarjeta vacio-tarjeta">
+  <span class="pilar-ico" aria-hidden="true">{% icono "canasta" %}</span>
+  <h2 class="mt-2">Muy pronto</h2>
+  <p>Los productores de Vallegrande podrán publicar aquí su cosecha
      y usted podrá contactarlos directamente por WhatsApp.</p>
+  {% if not user.is_authenticated %}
+  <div class="botones centrados">
+    <a class="btn" href="{% url 'cuentas:registro' %}">{{ sitio.portada.boton_registro }}</a>
+  </div>
+  {% endif %}
 </div>
-<p class="sec centro"><a href="{% url 'publico:aviso_legal' %}">La universidad solo conecta a productores y compradores.</a></p>
+<p class="sec centro mt-5"><a href="{% url 'publico:aviso_legal' %}">La universidad solo conecta a productores y compradores.</a></p>
 {% endblock %}

@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load agro %}
 {% block titulo %}Alertas{% endblock %}
 {% block contenido %}
 <div class="fila"><h1>Alertas</h1>
@@ -9,6 +9,7 @@
   <div class="fila"><strong>{{ a.get_tipo_display }} · {{ a.titulo }}</strong><small class="sec">hasta {{ a.vigente_hasta|date:"d/m" }}</small></div>
   <small>{{ a.mensaje|truncatechars:140 }}</small><br>
   <small class="sec">{{ a.texto_zonas }}{% if a.cultivo %} · {{ a.cultivo }}{% endif %}{% if puede_crear %} · {{ a.n_destinatarios }} productores{% endif %}</small>
+  <span class="ir">Leer alerta {% icono "flecha" %}</span>
 </a>
 {% empty %}
 <div class="vacio"><div class="grande">🌤️</div><p>No hay alertas vigentes{% if user.es_productor %} para su zona{% endif %}.</p></div>

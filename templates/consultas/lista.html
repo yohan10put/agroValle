@@ -10,6 +10,7 @@
   <div class="fila"><strong>{% if c.ciclo %}{{ c.ciclo.cultivo|emoji }} {% endif %}{{ c.asunto }}</strong>
     <span class="etq {% if c.estado == 'abierta' %}ambar{% elif c.estado == 'cerrada' %}gris{% endif %}">{{ c.get_estado_display }}</span></div>
   <small class="sec">{% if not user.es_productor %}{{ c.productor }} · {% if c.agronomo %}{{ c.agronomo }}{% else %}sin agrónomo asignado{% endif %} · {% endif %}{{ c.actualizada|timesince }}</small>
+  <span class="ir">Ver conversación {% icono "flecha" %}</span>
 </a>
 {% empty %}
 <div class="vacio"><div class="grande">💬</div><p>No hay consultas.</p></div>

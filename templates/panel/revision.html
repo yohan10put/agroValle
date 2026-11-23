@@ -7,6 +7,7 @@
   <div class="fila"><strong>{{ c|emoji }} {{ c.nombre }}</strong><span class="etq ambar">En revisión</span></div>
   <small class="sec">Enviado por {{ c.enviado_por|default:"—" }} el {{ c.enviado_en|date:"d/m/Y H:i" }} ·
     {% if c.version %}reemplaza la versión {{ c.version }}{% else %}primera publicación{% endif %}</small>
+  <span class="ir">Revisar {% icono "flecha" %}</span>
 </a>
 {% empty %}
 <div class="vacio"><div class="grande">✅</div><p>No hay contenido pendiente de revisión.</p></div>

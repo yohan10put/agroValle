@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}{{ reg.nombre }}{% endblock %}
 {% block contenido %}
-<p><a href="{% url 'productor:ciclo' ciclo.pk %}">‹ {{ ciclo.cultivo }} · {{ ciclo.parcela.nombre }}</a></p>
+<p class="volver"><a href="{% url 'productor:ciclo' ciclo.pk %}">{% icono "atras" %}{{ ciclo.cultivo }} · {{ ciclo.parcela.nombre }}</a></p>
 <h1>{{ reg.nombre }}</h1>
 <p>{{ reg.estado_hoy|estado_etq }} <small class="sec">Etapa {{ reg.etapa_orden }}: {{ reg.etapa_nombre }}</small></p>
 
@@ -32,9 +32,9 @@
 <form method="post" enctype="multipart/form-data" class="form tarjeta" data-sin-conexion="actividad" data-volver="{% url 'productor:ciclo' ciclo.pk %}">
   {% csrf_token %}
   {% include "includes/campos.html" %}
-  <button class="btn bloque grande" type="submit">{% if reg.confirmada %}Guardar cambios{% else %}✓ Confirmar actividad{% endif %}</button>
+  <button class="btn bloque grande" type="submit">{% if reg.confirmada %}Guardar cambios{% else %}{% icono "check" %} Confirmar actividad{% endif %}</button>
 </form>
 <p class="sec centro">¿Sin señal? Puede confirmar igual: se guarda en su teléfono y se envía cuando vuelva la señal.</p>
-<a class="btn sec2 bloque" href="{% url 'consultas:nueva' %}?registro={{ reg.pk }}">💬 Tengo una duda sobre esta actividad</a>
+<a class="btn sec2 bloque" href="{% url 'consultas:nueva' %}?registro={{ reg.pk }}">{% icono "chat" %} Tengo una duda sobre esta actividad</a>
 {% endif %}
 {% endblock %}

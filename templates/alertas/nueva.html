@@ -1,10 +1,10 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load agro %}
 {% block titulo %}{{ titulo }}{% endblock %}
 {% block contenido %}
-<p><a href="{% url 'alertas:lista' %}">‹ Alertas</a></p>
+<p class="volver"><a href="{% url 'alertas:lista' %}">{% icono "atras" %}Alertas</a></p>
 <h1>{{ titulo }}</h1>
 <p class="sec">Llega a la bandeja de avisos y como notificación al teléfono de los productores elegidos.</p>
-<form method="post" enctype="multipart/form-data" class="form" hx-boost="false" data-confirmar="¿Enviar la alerta ahora?" data-confirmar-detalle="Les llegará enseguida a los productores de las zonas elegidas. No se puede deshacer." data-confirmar-boton="Enviar alerta">
+<form method="post" enctype="multipart/form-data" class="form tarjeta" hx-boost="false" data-confirmar="¿Enviar la alerta ahora?" data-confirmar-detalle="Les llegará enseguida a los productores de las zonas elegidas. No se puede deshacer." data-confirmar-boton="Enviar alerta">
   {% csrf_token %}
   {% if form.non_field_errors %}<div class="aviso error" role="alert">{% for e in form.non_field_errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>{% endif %}
   {% for campo in form %}

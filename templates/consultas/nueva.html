@@ -1,7 +1,7 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load agro %}
 {% block titulo %}Nueva consulta{% endblock %}
 {% block contenido %}
-<p><a href="{% url 'consultas:lista' %}">‹ Consultas</a></p>
+<p class="volver"><a href="{% url 'consultas:lista' %}">{% icono "atras" %}Consultas</a></p>
 <h1>Consultar al agrónomo</h1>
 {% if registro %}<p class="sec">Sobre la actividad «{{ registro.nombre }}».</p>{% endif %}
 {% if not user.agronomo %}<div class="aviso">Aún no tiene un agrónomo asignado; su consulta la verá cualquier agrónomo de la universidad.</div>{% endif %}

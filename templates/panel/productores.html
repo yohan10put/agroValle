@@ -1,7 +1,7 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load agro %}
 {% block titulo %}Productores{% endblock %}
 {% block contenido %}
-<p><a href="{% url 'panel:inicio' %}">‹ Panel</a></p>
+<p class="volver"><a href="{% url 'panel:inicio' %}">{% icono "atras" %}Panel</a></p>
 <h1>Productores</h1>
 <form method="get" class="filtros">
   <input type="search" name="q" value="{{ q }}" placeholder="Nombre o celular">
@@ -19,6 +19,7 @@
   <div class="fila"><strong>{{ p }}</strong>
     {% if p.verificado %}<span class="etq">Verificado</span>{% else %}<span class="etq ambar">Por verificar</span>{% endif %}</div>
   <small class="sec">{{ p.username }} · {{ p.comunidad|default:"sin comunidad" }} · agrónomo: {{ p.agronomo|default:"ninguno" }}</small>
+  <span class="ir">Ver ficha {% icono "flecha" %}</span>
 </a>
 {% empty %}
 <p class="vacio">No se encontraron productores.</p>

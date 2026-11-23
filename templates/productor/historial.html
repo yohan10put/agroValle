@@ -8,6 +8,7 @@
     <span class="etq {% if c.estado == 'cancelado' %}gris{% elif c.estado == 'activo' %}azul{% endif %}">{{ c.get_estado_display }}</span></div>
   <small class="sec">{{ c.parcela.nombre }} · {{ c.fecha_inicio|date:"d/m/Y" }}
     {% if c.rendimiento_kg %} · {{ c.rendimiento_kg|floatformat:0|intcomma }} kg{% endif %}</small>
+  <span class="ir">Ver ciclo {% icono "flecha" %}</span>
 </a>
 {% empty %}
 <p class="vacio">Aún no tiene ciclos registrados.</p>
