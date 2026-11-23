@@ -1,0 +1,14 @@
+{% if form.non_field_errors %}<div class="aviso error" role="alert">{% for e in form.non_field_errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>{% endif %}
+{% for h in form.hidden_fields %}{{ h }}{% endfor %}
+{% for campo in form.visible_fields %}
+<div class="campo">
+  {% if campo.widget_type == 'checkbox' %}
+    <label>{{ campo }} {{ campo.label }}</label>
+  {% else %}
+    <label for="{{ campo.id_for_label }}">{{ campo.label }}{% if not campo.field.required %} <small>(opcional)</small>{% endif %}</label>
+    {{ campo }}
+  {% endif %}
+  {% if campo.help_text %}<div class="ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</div>{% endif %}
+  {% if campo.errors %}<div class="err" id="{{ campo.auto_id }}_error">{% for e in campo.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+</div>
+{% endfor %}

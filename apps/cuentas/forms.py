@@ -1,0 +1,127 @@
+import re
+
+from django import forms
+from django.contrib.auth.forms import AuthenticationForm
+
+from apps.catalogo.models import Comunidad, Zona
+
+from .models import Usuario
+
+
+def normalizar_celular(valor):
+    digitos = re.sub(r"\D", "", valor or "")
+    if digitos.startswith("591") and len(digitos) == 11:
+        digitos = digitos[3:]
+    if len(digitos) != 8 or digitos[0] not in "67":
+        raise forms.ValidationError("Escriba un número de celular de 8 dígitos (empieza con 6 o 7).")
+    return digitos
+
+
+class EntrarForm(AuthenticationForm):
+    username = forms.CharField(
+        label="Celular o usuario",
+        widget=forms.TextInput(attrs={"autofocus": True, "inputmode": "tel", "autocomplete": "username"}),
+    )
+
+    def clean_username(self):
+        valor = self.cleaned_data["username"].strip()
+        try:
+            return normalizar_celular(valor)
+        except forms.ValidationError:
+            return valor  # agrónomos y admin usan nombre de usuario
+
+
+class RegistroProductorForm(forms.Form):
+    """Sirve para el autoregistro y para el registro que hace el agrónomo en campo."""
+
+    first_name = forms.CharField(label="Nombre", max_length=60)
+    last_name = forms.CharField(label="Apellidos", max_length=80)
+    telefono = forms.CharField(label="Celular (WhatsApp)", widget=forms.TextInput(attrs={"inputmode": "tel"}))
+    comunidad = forms.ModelChoiceField(label="Comunidad", queryset=Comunidad.objects.select_related("zona"))
+    password = forms.CharField(
+        label="Contraseña", min_length=6, widget=forms.PasswordInput, help_text="Mínimo 6 caracteres."
+    )
+    # Parcela inicial opcional (agiliza el registro en campo)
+    parcela_nombre = forms.CharField(label="Nombre de la parcela (opcional)", required=False, max_length=80)
+    parcela_superficie = forms.DecimalField(
+        label="Superficie de la parcela (ha)", required=False, min_value=0.01, max_digits=8, decimal_places=2
+    )
+
+    def clean_telefono(self):
+        cel = normalizar_celular(self.cleaned_data["telefono"])
+        if Usuario.objects.filter(username=cel).exists():
+            raise forms.ValidationError("Ya existe una cuenta con este celular.")
+        return cel
+
+    def clean(self):
+        datos = super().clean()
+        if bool(datos.get("parcela_nombre")) != bool(datos.get("parcela_superficie")):
+            raise forms.ValidationError("Para registrar la parcela escriba el nombre y la superficie.")
+        return datos
+
+    def guardar(self, registrado_por=None):
+        from apps.ciclos.models import Parcela
+
+        d = self.cleaned_data
+        u = Usuario(
+            username=d["telefono"],
+            telefono=d["telefono"],
+            first_name=d["first_name"].strip(),
+            last_name=d["last_name"].strip(),
+            comunidad=d["comunidad"],
+            rol=Usuario.Rol.PRODUCTOR,
+            registrado_por=registrado_por,
+        )
+        if registrado_por and registrado_por.es_agronomo:
+            u.agronomo = registrado_por
+        u.asignar_agronomo_por_zona()
+        u.set_password(d["password"])
+        u.save()
+        if d.get("parcela_nombre"):
+            Parcela.objects.create(
+                productor=u, nombre=d["parcela_nombre"], comunidad=d["comunidad"], superficie_ha=d["parcela_superficie"]
+            )
+        return u
+
+
+class AgronomoForm(forms.ModelForm):
+    password = forms.CharField(label="Contraseña inicial", min_length=6, widget=forms.PasswordInput)
+
+    class Meta:
+        model = Usuario
+        fields = ["username", "first_name", "last_name", "telefono", "email"]
+        labels = {"username": "Usuario (para iniciar sesión)", "email": "Correo"}
+        help_texts = {"username": ""}
+
+    def save(self, commit=True):
+        u = super().save(commit=False)
+        u.rol = Usuario.Rol.AGRONOMO
+        u.set_password(self.cleaned_data["password"])
+        if commit:
+            u.save()
+        return u
+
+
+class AsignarAgronomoForm(forms.ModelForm):
+    class Meta:
+        model = Usuario
+        fields = ["agronomo"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["agronomo"].queryset = Usuario.objects.filter(rol=Usuario.Rol.AGRONOMO, is_active=True)
+        self.fields["agronomo"].required = False
+
+
+class ZonaAgronomoForm(forms.ModelForm):
+    aplicar_existentes = forms.BooleanField(
+        label="Asignar también a los productores de la zona que ya están registrados", required=False
+    )
+
+    class Meta:
+        model = Zona
+        fields = ["agronomo"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["agronomo"].queryset = Usuario.objects.filter(rol=Usuario.Rol.AGRONOMO, is_active=True)

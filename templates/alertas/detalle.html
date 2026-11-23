@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}{{ alerta.titulo }}{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'alertas:lista' %}">‹ Alertas</a></p>
+<div class="tarjeta alerta {{ alerta.tipo }}">
+  <p><span class="etq {% if alerta.vigente %}ambar{% else %}gris{% endif %}">{{ alerta.get_tipo_display }}{% if not alerta.vigente %} · ya pasó{% endif %}</span></p>
+  <h1>{{ alerta.titulo }}</h1>
+  <p>{{ alerta.mensaje|linebreaksbr }}</p>
+  {% if alerta.foto %}<img src="{{ alerta.foto.url }}" alt="" class="foto-reg">{% endif %}
+  <p class="sec">{{ alerta.texto_zonas }}{% if alerta.cultivo %} · {{ alerta.cultivo }}{% endif %} ·
+    vigente hasta el {{ alerta.vigente_hasta|date:"d/m/Y" }}<br>
+    Enviada por {{ alerta.autor|default:"la universidad" }} el {{ alerta.creada|date:"d/m/Y H:i" }}
+    {% if not user.es_productor %}· llegó a {{ alerta.n_destinatarios }} productores{% endif %}</p>
+</div>
+{% if user.es_productor %}
+<a class="btn bloque sec2" href="{% url 'consultas:nueva' %}">Tengo una duda: consultar al agrónomo</a>
+{% endif %}
+{% endblock %}

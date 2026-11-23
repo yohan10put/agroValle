@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Agrónomos{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'panel:inicio' %}">‹ Panel</a></p>
+<div class="fila"><h1>Agrónomos</h1><a class="btn chico" href="{% url 'panel:agronomo_nuevo' %}">+ Nuevo</a></div>
+{% for a in agronomos %}
+<div class="tarjeta{% if not a.is_active %} inactivo{% endif %}">
+  <div class="fila"><strong>{{ a }}</strong>
+    {% if a.is_active %}<span class="etq">Activo</span>{% else %}<span class="etq gris">Inactivo</span>{% endif %}</div>
+  <small class="sec">Usuario: {{ a.username }}{% if a.telefono %} · {{ a.telefono }}{% endif %} ·
+    {{ a.n_productores }} productores · zonas: {% for z in a.zonas.all %}{{ z }}{% if not forloop.last %}, {% endif %}{% empty %}ninguna{% endfor %}</small>
+  <form method="post" action="{% url 'panel:agronomo_estado' a.pk %}" class="mt-2">{% csrf_token %}
+    <button class="btn {% if a.is_active %}peligro{% else %}sec2{% endif %} chico" type="submit">{% if a.is_active %}Desactivar{% else %}Activar{% endif %}</button></form>
+</div>
+{% empty %}
+<p class="vacio">No hay agrónomos registrados.</p>
+{% endfor %}
+{% endblock %}

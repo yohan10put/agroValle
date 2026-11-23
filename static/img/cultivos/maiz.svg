@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="grano" cx="35%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#fff3b0"/>
+      <stop offset=".45" stop-color="#ffd23a"/>
+      <stop offset="1" stop-color="#d89a06"/>
+    </radialGradient>
+    <pattern id="granos" width="11" height="10" patternUnits="userSpaceOnUse">
+      <rect width="11" height="10" fill="#b37c05"/>
+      <rect x=".8" y=".8" width="9.4" height="8.4" rx="3.6" fill="url(#grano)"/>
+    </pattern>
+    <linearGradient id="volumen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6b4300" stop-opacity=".7"/>
+      <stop offset=".3" stop-color="#6b4300" stop-opacity="0"/>
+      <stop offset=".55" stop-color="#fff" stop-opacity=".18"/>
+      <stop offset=".75" stop-color="#6b4300" stop-opacity="0"/>
+      <stop offset="1" stop-color="#6b4300" stop-opacity=".75"/>
+    </linearGradient>
+    <linearGradient id="hojaI" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9bd66b"/>
+      <stop offset="1" stop-color="#2d6e1f"/>
+    </linearGradient>
+    <linearGradient id="hojaD" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#86c95a"/>
+      <stop offset="1" stop-color="#24601a"/>
+    </linearGradient>
+    <filter id="suave"><feGaussianBlur stdDeviation="2.2"/></filter>
+    <path id="mazorca" d="M100 30c24 2 32 38 30 78-2 40-14 66-30 68-16-2-28-28-30-68-2-40 6-76 30-78z"/>
+  </defs>
+  <g transform="rotate(-14 100 104)">
+    <!-- pelos -->
+    <g stroke="#b07a3a" stroke-width="1.2" fill="none" opacity=".85" stroke-linecap="round">
+      <path d="M100 32c-4-10-2-18 4-26"/><path d="M98 32c-8-6-12-14-12-22"/>
+      <path d="M102 32c6-6 12-10 18-12"/><path d="M100 32c0-10 4-16 8-22"/>
+    </g>
+    <use href="#mazorca" fill="url(#granos)"/>
+    <use href="#mazorca" fill="url(#volumen)"/>
+    <ellipse cx="94" cy="80" rx="6" ry="30" fill="#fff" opacity=".25" filter="url(#suave)"/>
+    <!-- chalas -->
+    <path d="M100 190c-30-14-50-52-46-112 8 34 18 72 46 92z" fill="url(#hojaI)"/>
+    <path d="M100 190c30-14 50-52 46-112-8 34-18 72-46 92z" fill="url(#hojaD)"/>
+    <path d="M100 192c-16-10-28-30-30-60 10 20 20 38 30 48 10-10 20-28 30-48-2 30-14 50-30 60z" fill="#3f8a2c"/>
+    <g stroke="#cdeeb0" stroke-width="1" fill="none" opacity=".45">
+      <path d="M62 100c4 30 16 56 34 76"/><path d="M138 100c-4 30-16 56-34 76"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Consultas{% endblock %}
+{% block contenido %}
+<div class="fila"><h1>Consultas</h1>
+  {% if user.es_productor %}<a class="btn chico" href="{% url 'consultas:nueva' %}">+ Nueva consulta</a>{% endif %}</div>
+{% if user.es_productor %}<p class="sec">Pregunte a su agrónomo y envíe fotos de lo que ve en su cultivo.</p>{% endif %}
+
+{% for c in consultas %}
+<a class="tarjeta{% if c.estado == 'abierta' and not user.es_productor %} franja-aviso{% elif c.estado == 'respondida' and user.es_productor %} franja-exito{% endif %}" href="{% url 'consultas:detalle' c.pk %}">
+  <div class="fila"><strong>{% if c.ciclo %}{{ c.ciclo.cultivo|emoji }} {% endif %}{{ c.asunto }}</strong>
+    <span class="etq {% if c.estado == 'abierta' %}ambar{% elif c.estado == 'cerrada' %}gris{% endif %}">{{ c.get_estado_display }}</span></div>
+  <small class="sec">{% if not user.es_productor %}{{ c.productor }} · {% if c.agronomo %}{{ c.agronomo }}{% else %}sin agrónomo asignado{% endif %} · {% endif %}{{ c.actualizada|timesince }}</small>
+</a>
+{% empty %}
+<div class="vacio"><div class="grande">💬</div><p>No hay consultas.</p></div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,294 @@
+from collections import defaultdict
+from datetime import timedelta
+
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from apps.catalogo.models import Cultivo
+from apps.consultas.views import n_pendientes
+from apps.cuentas.models import Usuario
+from apps.cuentas.permisos import puede_ver_productor, rol_requerido, solo_agronomo, solo_productor
+
+from .forms import ConfirmarActividadForm, CosechaForm, EmpezarCicloForm, ParcelaForm
+from .models import CicloCultivo, Parcela, RegistroActividad, hoy
+
+
+def _ciclo_visible(request, pk):
+    ciclo = get_object_or_404(CicloCultivo.objects.select_related("cultivo", "parcela", "productor", "variedad"), pk=pk)
+    if not puede_ver_productor(request.user, ciclo.productor):
+        raise PermissionDenied
+    return ciclo
+
+
+def _ciclo_propio(request, pk):
+    ciclo = get_object_or_404(CicloCultivo.objects.select_related("cultivo", "parcela"), pk=pk, productor=request.user)
+    return ciclo
+
+
+def _agrupar_por_etapa(registros, fecha):
+    etapas = defaultdict(list)
+    for r in registros:
+        r.estado_hoy = r.estado(fecha)
+        etapas[(r.etapa_orden, r.etapa_nombre)].append(r)
+    return [
+        {"orden": k[0], "nombre": k[1], "registros": v, "hechas": sum(1 for r in v if r.confirmada)}
+        for k, v in sorted(etapas.items())
+    ]
+
+
+# --- Productor ----------------------------------------------------------------
+
+
+@solo_productor
+def inicio(request):
+    fecha = hoy()
+    ciclos = list(request.user.ciclos.filter(estado=CicloCultivo.Estado.ACTIVO).select_related("cultivo", "parcela"))
+    por_hacer = []
+    for c in ciclos:
+        c.n_atrasadas = len(c.atrasadas(fecha))
+        c.prox = c.proxima()
+        c.pct = c.avance()
+        for r in c.pendientes().filter(fecha_programada__lte=fecha + timedelta(days=7)):
+            r.estado_hoy = r.estado(fecha)
+            r.ciclo = c
+            por_hacer.append(r)
+    por_hacer.sort(key=lambda r: r.fecha_programada)
+    sin_parcelas = not request.user.parcelas.filter(activa=True).exists()
+    from apps.alertas.views import alertas_visibles
+
+    return render(
+        request,
+        "productor/inicio.html",
+        {
+            "ciclos": ciclos,
+            "por_hacer": por_hacer,
+            "sin_parcelas": sin_parcelas,
+            "hoy": fecha,
+            "alertas": alertas_visibles(request.user)[:3],
+            "consultas_respondidas": request.user.consultas.filter(estado="respondida").count(),
+        },
+    )
+
+
+@solo_productor
+def parcelas(request):
+    lista = request.user.parcelas.filter(activa=True)
+    return render(request, "productor/parcelas.html", {"parcelas": lista})
+
+
+@solo_productor
+def parcela_form(request, pk=None):
+    parcela = get_object_or_404(Parcela, pk=pk, productor=request.user) if pk else None
+    inicial = {"comunidad": request.user.comunidad_id} if not parcela else None
+    form = ParcelaForm(request.POST or None, instance=parcela, initial=inicial)
+    if request.method == "POST" and form.is_valid():
+        p = form.save(commit=False)
+        p.productor = request.user
+        p.save()
+        messages.success(request, "Parcela guardada.")
+        siguiente = request.GET.get("next")
+        if siguiente and siguiente.startswith("/"):
+            return redirect(siguiente)
+        return redirect("productor:parcelas")
+    titulo = "Editar parcela" if parcela else "Nueva parcela"
+    return render(request, "form.html", {"form": form, "titulo": titulo, "volver": "productor:parcelas"})
+
+
+@solo_productor
+def elegir_cultivo(request):
+    cultivos = Cultivo.objects.filter(activo=True, version__gt=0)
+    return render(request, "productor/elegir_cultivo.html", {"cultivos": cultivos})
+
+
+@solo_productor
+def empezar(request, slug):
+    cultivo = get_object_or_404(Cultivo, slug=slug, activo=True, version__gt=0)
+    if not request.user.parcelas.filter(activa=True).exists():
+        messages.info(request, "Primero registre una parcela.")
+        return redirect(f"/mi/parcelas/nueva/?next={request.path}")
+    form = EmpezarCicloForm(request.POST or None, productor=request.user, cultivo=cultivo)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            ciclo = form.save(commit=False)
+            ciclo.productor = request.user
+            ciclo.cultivo = cultivo
+            ciclo.plan = cultivo.plan_publicado
+            ciclo.version_plan = cultivo.version
+            ciclo.save()
+            ciclo.generar_calendario()
+        messages.success(request, f"¡Listo! Su calendario de {cultivo} está preparado.")
+        return redirect("productor:ciclo", pk=ciclo.pk)
+    return render(request, "productor/empezar.html", {"cultivo": cultivo, "plan": cultivo.plan_publicado, "form": form})
+
+
+@rol_requerido("productor", "agronomo")
+def ciclo(request, pk):
+    c = _ciclo_visible(request, pk)
+    fecha = hoy()
+    etapas = _agrupar_por_etapa(c.registros.all(), fecha)
+    return render(
+        request,
+        "productor/ciclo.html",
+        {
+            "ciclo": c,
+            "etapas": etapas,
+            "es_dueno": c.productor_id == request.user.pk,
+            "pct": c.avance(),
+            "n_atrasadas": len(c.atrasadas(fecha)),
+            "gasto": c.gasto_total(),
+            "cosecha_estimada": c.fecha_cosecha_estimada() if c.estado == CicloCultivo.Estado.ACTIVO else None,
+            "consultas": c.consultas.all()[:5],
+        },
+    )
+
+
+@rol_requerido("productor", "agronomo")
+def actividad(request, pk, rid):
+    c = _ciclo_visible(request, pk)
+    reg = get_object_or_404(RegistroActividad, pk=rid, ciclo=c)
+    es_dueno = c.productor_id == request.user.pk
+    form = None
+    if es_dueno and c.estado == CicloCultivo.Estado.ACTIVO:
+        # Guardar el estado ANTES de validar: is_valid() ya copia los datos nuevos al objeto.
+        era_nueva = reg.fecha_real is None
+        fecha_programada = reg.fecha_programada
+        form = ConfirmarActividadForm(request.POST or None, request.FILES or None, instance=reg)
+        if request.method == "POST" and form.is_valid():
+            tarde = form.cleaned_data["fecha_real"] > fecha_programada
+            with transaction.atomic():
+                reg = form.save(commit=False)
+                reg.confirmado_en = timezone.now()
+                reg.save()
+                movidas = c.recalcular_fechas()
+            texto = "Actividad confirmada." if era_nueva else "Registro corregido."
+            if tarde and movidas:
+                texto += f" Se movieron las fechas de {movidas} actividades siguientes."
+            messages.success(request, texto)
+            return redirect("productor:ciclo", pk=c.pk)
+    reg.estado_hoy = reg.estado()
+    return render(
+        request,
+        "productor/actividad.html",
+        {"ciclo": c, "reg": reg, "act": c.actividad_plan(reg.actividad_id) or {}, "form": form},
+    )
+
+
+@solo_productor
+@require_POST
+def actualizar_plan(request, pk):
+    c = _ciclo_propio(request, pk)
+    if c.hay_plan_nuevo:
+        c.actualizar_plan()
+        messages.success(request, f"Plan actualizado a la versión {c.version_plan}. Lo que ya hizo se conserva.")
+    return redirect("productor:ciclo", pk=pk)
+
+
+@solo_productor
+def cosecha(request, pk):
+    c = _ciclo_propio(request, pk)
+    if c.estado != CicloCultivo.Estado.ACTIVO:
+        return redirect("productor:ciclo", pk=pk)
+    form = CosechaForm(request.POST or None, instance=c)
+    if request.method == "POST" and form.is_valid():
+        ciclo = form.save(commit=False)
+        ciclo.estado = CicloCultivo.Estado.COSECHADO
+        ciclo.save()
+        messages.success(request, "¡Felicidades por su cosecha! El ciclo quedó cerrado.")
+        return redirect("productor:ciclo", pk=pk)
+    return render(request, "productor/cosecha.html", {"ciclo": c, "form": form})
+
+
+@solo_productor
+@require_POST
+def cancelar(request, pk):
+    c = _ciclo_propio(request, pk)
+    if c.estado == CicloCultivo.Estado.ACTIVO:
+        c.estado = CicloCultivo.Estado.CANCELADO
+        c.save(update_fields=["estado"])
+        messages.info(request, "Ciclo cancelado.")
+    return redirect("productor:historial")
+
+
+@solo_productor
+def paginas_sin_conexion(request):
+    """Páginas que el teléfono guarda para poder usarlas sin señal."""
+    urls = [
+        reverse("productor:inicio"),
+        reverse("productor:parcelas"),
+        reverse("productor:historial"),
+        reverse("consultas:lista"),
+        reverse("consultas:nueva"),
+        reverse("alertas:lista"),
+    ]
+    activos = request.user.ciclos.filter(estado=CicloCultivo.Estado.ACTIVO).prefetch_related("registros")
+    for c in activos:
+        urls.append(reverse("productor:ciclo", args=[c.pk]))
+        urls.extend(reverse("productor:actividad", args=[c.pk, r.pk]) for r in c.registros.all())
+    return JsonResponse({"urls": urls[:400]})
+
+
+@solo_productor
+def historial(request):
+    ciclos = request.user.ciclos.select_related("cultivo", "parcela")
+    return render(request, "productor/historial.html", {"ciclos": ciclos})
+
+
+# --- Agrónomo: seguimiento ------------------------------------------------------
+
+
+def _resumen_productores(productores, fecha):
+    """Arma la lista de productores con sus ciclos activos y atrasos."""
+    ciclos = (
+        CicloCultivo.objects.filter(productor__in=productores, estado=CicloCultivo.Estado.ACTIVO)
+        .select_related("cultivo", "parcela")
+        .prefetch_related("registros")
+    )
+    por_productor = defaultdict(list)
+    for c in ciclos:
+        regs = list(c.registros.all())
+        c.n_atrasadas = sum(1 for r in regs if r.esta_atrasada(fecha))
+        pendientes = sorted((r for r in regs if not r.confirmada), key=lambda r: r.fecha_programada)
+        c.prox = pendientes[0] if pendientes else None
+        por_productor[c.productor_id].append(c)
+    resultado = []
+    for p in productores:
+        p.ciclos_activos = por_productor.get(p.pk, [])
+        p.n_atrasadas = sum(c.n_atrasadas for c in p.ciclos_activos)
+        resultado.append(p)
+    resultado.sort(key=lambda p: (-p.n_atrasadas, p.first_name))
+    return resultado
+
+
+@solo_agronomo
+def agronomo_inicio(request):
+    productores = Usuario.objects.filter(rol=Usuario.Rol.PRODUCTOR, is_active=True).select_related("comunidad")
+    if not request.user.es_admin:
+        productores = productores.filter(agronomo=request.user)
+    lista = _resumen_productores(list(productores), hoy())
+    return render(
+        request,
+        "agronomo/inicio.html",
+        {
+            "productores": lista,
+            "n_atrasados": sum(1 for p in lista if p.n_atrasadas),
+            "n_consultas": n_pendientes(request.user),
+        },
+    )
+
+
+@solo_agronomo
+def agronomo_productor(request, pk):
+    p = get_object_or_404(Usuario.objects.select_related("comunidad__zona"), pk=pk, rol=Usuario.Rol.PRODUCTOR)
+    if not puede_ver_productor(request.user, p):
+        raise PermissionDenied
+    [p] = _resumen_productores([p], hoy())
+    historial = p.ciclos.exclude(estado=CicloCultivo.Estado.ACTIVO).select_related("cultivo", "parcela")
+    return render(
+        request, "agronomo/productor.html", {"p": p, "historial": historial, "parcelas": p.parcelas.filter(activa=True)}
+    )

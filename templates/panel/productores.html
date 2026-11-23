@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Productores{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'panel:inicio' %}">‹ Panel</a></p>
+<h1>Productores</h1>
+<form method="get" class="filtros">
+  <input type="search" name="q" value="{{ q }}" placeholder="Nombre o celular">
+  <select name="zona"><option value="">Todas las zonas</option>
+    {% for z in zonas %}<option value="{{ z.pk }}" {% if zona == z.pk|stringformat:"s" %}selected{% endif %}>{{ z }}</option>{% endfor %}</select>
+  <select name="filtro">
+    <option value="">Todos</option>
+    <option value="sin_verificar" {% if filtro == 'sin_verificar' %}selected{% endif %}>Por verificar</option>
+    <option value="sin_agronomo" {% if filtro == 'sin_agronomo' %}selected{% endif %}>Sin agrónomo</option>
+  </select>
+  <button class="btn chico" type="submit">Filtrar</button>
+</form>
+{% for p in productores %}
+<a class="tarjeta{% if not p.is_active %} inactivo{% endif %}" href="{% url 'panel:productor' p.pk %}">
+  <div class="fila"><strong>{{ p }}</strong>
+    {% if p.verificado %}<span class="etq">Verificado</span>{% else %}<span class="etq ambar">Por verificar</span>{% endif %}</div>
+  <small class="sec">{{ p.username }} · {{ p.comunidad|default:"sin comunidad" }} · agrónomo: {{ p.agronomo|default:"ninguno" }}</small>
+</a>
+{% empty %}
+<p class="vacio">No se encontraron productores.</p>
+{% endfor %}
+{% endblock %}

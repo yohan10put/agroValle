@@ -1,0 +1,93 @@
+{% extends "base.html" %}{% load humanize %}
+{% block titulo %}Reportes{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'panel:inicio' %}">‹ Panel</a></p>
+<div class="fila"><h1>Reportes</h1>
+  <a class="btn sec2 chico" href="{% url 'panel:exportar_ciclos' %}" hx-boost="false">⬇ Descargar ciclos (Excel/CSV)</a></div>
+
+<form method="get" class="filtros">
+  <select name="zona" onchange="this.form.requestSubmit()">
+    <option value="">Todas las zonas</option>
+    {% for z in zonas %}<option value="{{ z.pk }}" {% if zona_id == z.pk|stringformat:"s" %}selected{% endif %}>{{ z }}</option>{% endfor %}
+  </select>
+  <noscript><button class="btn chico" type="submit">Ver</button></noscript>
+</form>
+
+<div class="cifras">
+  <div class="cifra"><b>{{ n_productores }}</b><span>productores ({{ n_verificados }} verificados)</span></div>
+  <div class="cifra"><b>{{ n_ciclos }}</b><span>ciclos en curso</span></div>
+  <div class="cifra"><b>{{ ha_total|floatformat:1 }}</b><span>hectáreas en curso</span></div>
+  <div class="cifra"><b>{{ kg_estimados_total|floatformat:0|intcomma }}</b><span>kg de cosecha estimada</span></div>
+</div>
+
+<h2>Productores por zona</h2>
+<div class="tarjeta tabla-scroll">
+<table class="tabla">
+  <thead><tr><th>Zona</th><th class="num">Productores</th><th class="num">Verificados</th><th class="num">Con cultivo en curso</th></tr></thead>
+  <tbody>
+  {% for f in por_zona %}<tr><td>{{ f.comunidad__zona__nombre|default:"Sin comunidad" }}</td><td class="num">{{ f.total }}</td><td class="num">{{ f.verificados }}</td><td class="num">{{ f.con_cultivo }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="sec">Sin productores.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Superficie en curso (ha) por cultivo y zona</h2>
+<div class="tarjeta tabla-scroll">
+<table class="tabla">
+  <thead><tr><th>Cultivo</th>{% for z in zonas_mostradas %}<th class="num">{{ z.nombre }}</th>{% endfor %}<th class="num">Total</th></tr></thead>
+  <tbody>
+  {% for f in superficie %}
+    <tr><td><span class="barra-h" style="width:{% widthratio f.total max_sup 60 %}px"></span>{{ f.cultivo }}</td>
+      {% for v in f.valores %}<td class="num">{% if v %}{{ v|floatformat:2 }}{% else %}–{% endif %}</td>{% endfor %}
+      <td class="num"><strong>{{ f.total|floatformat:2 }}</strong></td></tr>
+  {% empty %}<tr><td colspan="{{ zonas_mostradas|length|add:2 }}" class="sec">Sin ciclos en curso.</td></tr>{% endfor %}
+  {% if superficie|length > 1 %}
+    <tr class="total"><td>Total</td>{% for t in totales_zona %}<td class="num">{{ t|floatformat:2 }}</td>{% endfor %}<td class="num">{{ ha_total|floatformat:2 }}</td></tr>
+  {% endif %}
+  </tbody>
+</table>
+</div>
+
+<h2>Cosechas estimadas por mes y zona</h2>
+<p class="sec">Según la fecha de cosecha del calendario de cada ciclo en curso y el rendimiento de referencia de cada cultivo.
+  {% if cultivos_sin_ref %}<br>⚠️ Sin rendimiento de referencia (no se estiman kg): {{ cultivos_sin_ref|join:", " }}.{% endif %}</p>
+<div class="tarjeta tabla-scroll">
+<table class="tabla">
+  <thead><tr><th>Mes</th><th>Zona</th><th>Cultivo</th><th class="num">Ciclos</th><th class="num">ha</th><th class="num">kg estimados</th></tr></thead>
+  <tbody>
+  {% for e in cosechas_estimadas %}
+    <tr {% if e.atrasada %}class="pasado" title="La fecha estimada ya pasó y el ciclo sigue abierto"{% endif %}>
+      <td>{{ e.mes }}</td><td>{{ e.zona }}</td><td>{{ e.cultivo }}</td><td class="num">{{ e.ciclos }}</td>
+      <td class="num">{{ e.ha|floatformat:2 }}</td>
+      <td class="num">{% if e.kg %}{{ e.kg|floatformat:0|intcomma }}{% else %}–{% endif %}{% if e.sin_ref %}*{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="sec">Sin ciclos en curso.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Cosechas registradas (últimos 12 meses)</h2>
+<div class="tarjeta tabla-scroll">
+<table class="tabla">
+  <thead><tr><th>Mes</th><th>Cultivo</th><th class="num">Ciclos</th><th class="num">ha</th><th class="num">kg</th><th class="num">kg/ha</th></tr></thead>
+  <tbody>
+  {% for r in cosechas_reales %}
+    <tr><td>{{ r.mes }}</td><td>{{ r.cultivo }}</td><td class="num">{{ r.ciclos }}</td><td class="num">{{ r.ha|floatformat:2 }}</td>
+      <td class="num">{{ r.kg|floatformat:0|intcomma }}</td><td class="num">{{ r.kg_ha|floatformat:0|intcomma }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="sec">Aún no hay cosechas registradas.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Gastos registrados por los productores</h2>
+<div class="tarjeta tabla-scroll">
+<table class="tabla">
+  <thead><tr><th>Cultivo</th><th class="num">Ciclos</th><th class="num">Total Bs</th><th class="num">Bs por ha</th></tr></thead>
+  <tbody>
+  {% for g in gastos %}
+    <tr><td>{{ g.cultivo }}</td><td class="num">{{ g.ciclos }}</td><td class="num">{{ g.bs|floatformat:0|intcomma }}</td><td class="num">{{ g.bs_ha|floatformat:0|intcomma }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="sec">Sin gastos registrados.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="sec">Los gastos son los que anotan los productores al confirmar actividades; no todos los registran.</p>
+{% endblock %}

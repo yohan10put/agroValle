@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Mis productores{% endblock %}
+{% block contenido %}
+<div class="fila"><h1>Mis productores</h1>
+  <a class="btn chico" href="{% url 'agronomo:registrar_productor' %}">+ Registrar</a></div>
+
+<div class="cifras">
+  <div class="cifra"><b>{{ productores|length }}</b><span>productores</span></div>
+  <div class="cifra {% if n_atrasados %}rojo{% endif %}"><b>{{ n_atrasados }}</b><span>con atrasos</span></div>
+  <a class="cifra {% if n_consultas %}rojo{% endif %}" href="{% url 'consultas:lista' %}"><b>{{ n_consultas }}</b><span>consultas por responder</span></a>
+</div>
+
+{% for p in productores %}
+<a class="tarjeta{% if p.n_atrasadas %} franja-peligro{% endif %}" href="{% url 'agronomo:productor' p.pk %}">
+  <div class="fila"><strong>{{ p }}</strong>
+    {% if p.n_atrasadas %}<span class="etq rojo">{{ p.n_atrasadas }} atrasada{{ p.n_atrasadas|pluralize }}</span>
+    {% elif p.ciclos_activos %}<span class="etq">Al día</span>{% else %}<span class="etq gris">Sin cultivos</span>{% endif %}</div>
+  <small class="sec">{{ p.comunidad.nombre|default:"—" }} · {{ p.username }}</small>
+  {% if p.ciclos_activos %}<div class="etiquetas">{% for c in p.ciclos_activos %}
+    <span class="etq {% if c.n_atrasadas %}rojo{% else %}azul{% endif %}">{{ c.cultivo|emoji }} {{ c.cultivo }}{% if c.prox %}: {{ c.prox.nombre|truncatechars:24 }}{% endif %}</span>
+  {% endfor %}</div>{% endif %}
+</a>
+{% empty %}
+<div class="vacio"><div class="grande">👩‍🌾</div><p>Aún no tiene productores asignados.</p></div>
+{% endfor %}
+{% endblock %}

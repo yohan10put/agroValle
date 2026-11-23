@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Ofertas{% endblock %}
+{% block contenido %}
+<h1>Ofertas de productores</h1>
+<div class="vacio">
+  <div class="grande">🧺</div>
+  <p>Muy pronto los productores de Vallegrande podrán publicar aquí su cosecha
+     y usted podrá contactarlos directamente por WhatsApp.</p>
+</div>
+<p class="sec centro"><a href="{% url 'publico:aviso_legal' %}">La universidad solo conecta a productores y compradores.</a></p>
+{% endblock %}

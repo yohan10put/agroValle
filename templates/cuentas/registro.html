@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Registro de productor{% endblock %}
+{% block contenido %}
+<h1>Registro de productor</h1>
+<p class="sec">Con su celular y contraseña podrá entrar desde cualquier teléfono. Un administrador de la universidad
+   verificará sus datos antes de que pueda publicar ventas.</p>
+<form method="post" class="form" hx-boost="false">
+  {% csrf_token %}
+  {% include "includes/campos.html" %}
+  <button class="btn bloque grande" type="submit">Crear mi cuenta</button>
+</form>
+<p class="sec">Al registrarse acepta el <a href="{% url 'publico:aviso_legal' %}">aviso legal</a>.</p>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Mi inicio{% endblock %}
+{% block contenido %}
+<h1>Hola, {{ user.first_name|default:user.username }} 👋</h1>
+
+{% for a in alertas %}
+<a class="tarjeta alerta {{ a.tipo }}" href="{% url 'alertas:detalle' a.pk %}">
+  <strong>{{ a.get_tipo_display }} · {{ a.titulo }}</strong><br><small>{{ a.mensaje|truncatechars:120 }}</small>
+</a>
+{% endfor %}
+
+{% if consultas_respondidas %}
+<a class="aviso exito aviso-enlace" href="{% url 'consultas:lista' %}">
+  El agrónomo respondió {{ consultas_respondidas }} consulta{{ consultas_respondidas|pluralize }}. Toque para verla{{ consultas_respondidas|pluralize:"s" }}.</a>
+{% endif %}
+
+{% if sin_parcelas %}
+<div class="aviso alerta">Para empezar, registre su parcela (el terreno donde va a sembrar).
+  <div class="botones"><a class="btn" href="{% url 'productor:parcela_nueva' %}">Registrar mi parcela</a></div></div>
+{% endif %}
+
+<h2>Para hacer esta semana</h2>
+{% for r in por_hacer %}
+<a class="act {{ r.estado_hoy }}" href="{% url 'productor:actividad' r.ciclo_id r.pk %}">
+  <span class="ico">{% if r.estado_hoy == 'atrasada' %}!{% else %}•{% endif %}</span>
+  <span class="cuerpo"><strong>{{ r.nombre }}</strong><small class="sec">{{ r.ciclo.cultivo }} · {{ r.ciclo.parcela.nombre }}</small></span>
+  <span class="fecha">{{ r.fecha_programada|date:"D d/m" }}<br>{{ r.estado_hoy|estado_etq }}</span>
+</a>
+{% empty %}
+<p class="sec">Nada pendiente para estos días. 🌤️</p>
+{% endfor %}
+
+<h2>Mis cultivos en curso</h2>
+{% for c in ciclos %}
+<a class="tarjeta" href="{% url 'productor:ciclo' c.pk %}">
+  <div class="fila">
+    <strong class="t-lg">{{ c.cultivo|emoji }} {{ c.cultivo }}</strong>
+    {% if c.n_atrasadas %}<span class="etq rojo">{{ c.n_atrasadas }} atrasada{{ c.n_atrasadas|pluralize }}</span>{% endif %}
+  </div>
+  <small class="sec">{{ c.parcela.nombre }} · {{ c.superficie_ha }} ha · desde {{ c.fecha_inicio|date:"d/m/Y" }}</small>
+  <div class="barra"><i style="width:{{ c.pct }}%"></i></div>
+  <small>{{ c.pct }}% · {% if c.prox %}Próximo: {{ c.prox.nombre }} ({{ c.prox.fecha_programada|date:"d/m" }}){% else %}Listo para cosechar{% endif %}</small>
+</a>
+{% empty %}
+<div class="vacio"><div class="grande">🌱</div><p>Todavía no tiene cultivos en curso.</p></div>
+{% endfor %}
+<a class="btn bloque grande" href="{% url 'productor:cultivos' %}">+ Empezar un cultivo</a>
+{% endblock %}

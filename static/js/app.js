@@ -1,0 +1,516 @@
+// AgroValle: JS mínimo, sin dependencias (además de htmx).
+//  1) Comprime fotos en el celular antes de subirlas.
+//  2) Modo sin conexión: los formularios marcados con data-sin-conexion se guardan
+//     en el teléfono (IndexedDB) si no hay señal y se envían solos al volver.
+//  3) Guarda en el teléfono las páginas del productor para verlas sin señal.
+//  4) Notificaciones push (activar/desactivar en la página de Avisos).
+(function () {
+  "use strict";
+  if (window.__agrovalle) return; // ya cargado en esta página
+  window.__agrovalle = true;
+
+  var CACHE_PAGINAS = "agrovalle-paginas";
+  var PRECARGA_CADA_MS = 20 * 60 * 1000;
+
+  // ---------------------------------------------------------------- utilidades
+  function cookie(nombre) {
+    var m = document.cookie.match("(^|;)\\s*" + nombre + "=([^;]+)");
+    return m ? decodeURIComponent(m[2]) : "";
+  }
+  function guardarLocal(clave, valor) { try { localStorage.setItem(clave, valor); } catch (e) {} }
+  function leerLocal(clave) { try { return localStorage.getItem(clave); } catch (e) { return null; } }
+  function esc(t) { var d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
+
+  // ------------------------------------------------------ avisos flotantes
+  // avisar(texto, tipo): tipo = "exito" | "alerta" | "error" | "info".
+  // Los errores quedan hasta que se cierran; los demás se van solos.
+  function avisar(texto, tipo) {
+    tipo = tipo || "info";
+    var caja = document.getElementById("avisos-flotantes");
+    if (!caja) { window.alert(texto); return; }
+    var aviso = document.createElement("div");
+    aviso.className = "aviso " + tipo;
+    aviso.setAttribute("role", tipo === "error" ? "alert" : "status");
+    aviso.textContent = texto;
+    var cerrar = document.createElement("button");
+    cerrar.type = "button";
+    cerrar.className = "cerrar";
+    cerrar.setAttribute("aria-label", "Cerrar aviso");
+    cerrar.textContent = "✕";
+    aviso.appendChild(cerrar);
+    var quitar = function () {
+      if (aviso.classList.contains("saliendo")) return;
+      aviso.classList.add("saliendo");
+      setTimeout(function () { aviso.remove(); }, 200);
+    };
+    cerrar.addEventListener("click", quitar);
+    caja.appendChild(aviso);
+    while (caja.children.length > 3) caja.firstElementChild.remove();
+    if (tipo !== "error") setTimeout(quitar, 6000);
+  }
+  window.avisar = avisar;
+
+  // ------------------------------------------------- diálogo de confirmación
+  // confirmar({titulo, detalle, boton, peligro}) → Promise<boolean>
+  function confirmar(op) {
+    var dlg = document.getElementById("confirmar");
+    if (!dlg || typeof dlg.showModal !== "function") {
+      return Promise.resolve(window.confirm(op.titulo + (op.detalle ? "\n\n" + op.detalle : "")));
+    }
+    var si = dlg.querySelector('[data-respuesta="si"]');
+    var no = dlg.querySelector('[data-respuesta="no"]');
+    dlg.querySelector("#confirmar-titulo").textContent = op.titulo || "¿Está seguro?";
+    dlg.querySelector("#confirmar-detalle").textContent = op.detalle || "";
+    si.textContent = op.boton || "Sí, continuar";
+    si.className = op.peligro ? "btn peligro lleno" : "btn";
+    var antes = document.activeElement;
+    return new Promise(function (resolver) {
+      function fin(valor) {
+        si.removeEventListener("click", alSi);
+        no.removeEventListener("click", alNo);
+        dlg.removeEventListener("close", alCerrar);
+        if (dlg.open) dlg.close();
+        if (antes && antes.focus && document.contains(antes)) antes.focus();
+        resolver(valor);
+      }
+      function alSi() { fin(true); }
+      function alNo() { fin(false); }
+      function alCerrar() { fin(false); } // Escape
+      si.addEventListener("click", alSi);
+      no.addEventListener("click", alNo);
+      dlg.addEventListener("close", alCerrar);
+      dlg.showModal();
+      // En acciones peligrosas el foco empieza en "Volver" para no borrar por accidente.
+      (op.peligro ? no : si).focus();
+    });
+  }
+  window.confirmar = confirmar;
+
+  // Formularios con data-confirmar="¿Pregunta?" (opcional: data-confirmar-detalle,
+  // data-confirmar-boton, data-confirmar-peligro). Va antes que el resto de
+  // manejadores de submit y que htmx.
+  document.addEventListener("submit", function (e) {
+    var form = e.target;
+    if (!form.dataset || !form.dataset.confirmar) return;
+    if (form.dataset.confirmado) { delete form.dataset.confirmado; return; }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    var submitter = e.submitter;
+    confirmar({
+      titulo: form.dataset.confirmar,
+      detalle: form.dataset.confirmarDetalle,
+      boton: form.dataset.confirmarBoton,
+      peligro: "confirmarPeligro" in form.dataset,
+    }).then(function (ok) {
+      if (!ok) return;
+      form.dataset.confirmado = "1";
+      if (form.requestSubmit) form.requestSubmit(submitter && submitter.form === form ? submitter : undefined);
+      else form.submit();
+    });
+  }, true);
+
+  // ------------------------------------------------------- 1) compresión fotos
+  var MAX_LADO = 1600, CALIDAD = 0.75;
+
+  function comprimir(archivo) {
+    return new Promise(function (resolver) {
+      if (!archivo || !/^image\//.test(archivo.type) || archivo.size < 300 * 1024) return resolver(archivo);
+      var img = new Image();
+      var url = URL.createObjectURL(archivo);
+      img.onload = function () {
+        var escala = Math.min(1, MAX_LADO / Math.max(img.width, img.height));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * escala);
+        canvas.height = Math.round(img.height * escala);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(function (blob) {
+          if (!blob || blob.size >= archivo.size) return resolver(archivo);
+          var nombre = archivo.name.replace(/\.[^.]+$/, "") + ".jpg";
+          resolver(new File([blob], nombre, { type: "image/jpeg", lastModified: Date.now() }));
+        }, "image/jpeg", CALIDAD);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolver(archivo); };
+      img.src = url;
+    });
+  }
+
+  var comprimiendo = 0;
+  document.addEventListener("change", function (e) {
+    var input = e.target;
+    if (input.type !== "file" || !input.files || !input.files.length || input.dataset.comprimido) return;
+    var aviso = input.parentNode.querySelector(".ayuda-foto");
+    if (!aviso) {
+      aviso = document.createElement("div");
+      aviso.className = "ayuda ayuda-foto";
+      input.parentNode.appendChild(aviso);
+    }
+    aviso.textContent = "Preparando foto…";
+    comprimiendo++;
+    comprimir(input.files[0]).then(function (archivo) {
+      try {
+        var dt = new DataTransfer();
+        dt.items.add(archivo);
+        input.dataset.comprimido = "1";
+        input.files = dt.files;
+        delete input.dataset.comprimido;
+      } catch (err) { /* navegador antiguo: se sube el original */ }
+      aviso.textContent = "Foto lista (" + Math.round(archivo.size / 1024) + " KB)";
+    }).finally(function () { comprimiendo--; });
+  });
+
+  // ------------------------------------------------- 2) cola sin conexión (IDB)
+  function abrirBD() {
+    return new Promise(function (ok, mal) {
+      if (!window.indexedDB) return mal(new Error("sin IndexedDB"));
+      var req = indexedDB.open("agrovalle", 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore("pendientes", { keyPath: "id", autoIncrement: true }); };
+      req.onsuccess = function () { ok(req.result); };
+      req.onerror = function () { mal(req.error); };
+    });
+  }
+  function tx(modo, fn) {
+    return abrirBD().then(function (bd) {
+      return new Promise(function (ok, mal) {
+        var t = bd.transaction("pendientes", modo);
+        var resultado = fn(t.objectStore("pendientes"));
+        t.oncomplete = function () { ok(resultado && "result" in resultado ? resultado.result : resultado); };
+        t.onerror = function () { mal(t.error); };
+      });
+    });
+  }
+  var cola = {
+    agregar: function (item) { return tx("readwrite", function (s) { return s.add(item); }); },
+    todos: function () { return tx("readonly", function (s) { return s.getAll(); }); },
+    borrar: function (id) { return tx("readwrite", function (s) { return s.delete(id); }); },
+    guardar: function (item) { return tx("readwrite", function (s) { return s.put(item); }); },
+  };
+
+  // Solo se envían los registros del usuario que inició sesión en este teléfono.
+  function esMio(item) {
+    var yo = document.body.dataset.usuario;
+    return !!yo && item.usuario === yo;
+  }
+
+  function aFormData(campos) {
+    var fd = new FormData();
+    campos.forEach(function (par) {
+      if (par[0] === "csrfmiddlewaretoken") return; // se usa la cabecera con la cookie vigente
+      if (par[1] instanceof Blob) fd.append(par[0], par[1], par[1].name || "foto.jpg");
+      else fd.append(par[0], par[1]);
+    });
+    return fd;
+  }
+
+  function enviar(url, campos) {
+    return fetch(url, {
+      method: "POST",
+      body: aFormData(campos),
+      credentials: "same-origin",
+      headers: { "X-CSRFToken": cookie("csrftoken"), "X-Sin-Conexion": "1" },
+    });
+  }
+
+  // El servidor responde {"redirigir": url} cuando el envío salió bien (ver
+  // RedireccionSinConexionMiddleware) o la página con errores del formulario.
+  function interpretar(resp) {
+    var tipo = resp.headers.get("Content-Type") || "";
+    if (tipo.indexOf("application/json") !== -1) {
+      return resp.json().then(function (d) {
+        var destino = d.redirigir || "/";
+        if (destino.indexOf("/cuentas/entrar/") !== -1) return { ok: false, error: "Debe iniciar sesión de nuevo" };
+        return { ok: true, url: destino };
+      });
+    }
+    return resp.text().then(function (html) {
+      return { ok: false, html: html, error: resp.status === 403 ? "Sesión vencida" : "Revise los datos" };
+    });
+  }
+
+  function camposDe(form, submitter) {
+    var fd = new FormData(form);
+    if (submitter && submitter.name) fd.append(submitter.name, submitter.value);
+    var campos = [];
+    fd.forEach(function (v, k) {
+      if (v instanceof File && !v.size) return; // archivo vacío
+      campos.push([k, v]);
+    });
+    return campos;
+  }
+
+  function guardarEnTelefono(form, campos) {
+    var item = {
+      url: form.getAttribute("action") || location.pathname,
+      campos: campos,
+      tipo: form.dataset.sinConexion,
+      usuario: document.body.dataset.usuario,
+      titulo: (document.querySelector("h1") || {}).textContent || "Registro",
+      creado: new Date().toISOString(),
+    };
+    return cola.agregar(item).then(function () {
+      var volver = form.dataset.volver;
+      form.innerHTML =
+        '<div class="aviso alerta" role="status"><strong>Guardado en su teléfono.</strong><br>' +
+        "No hay señal ahora. Se enviará solo cuando vuelva la conexión; no cierre sesión mientras tanto.</div>" +
+        (volver ? '<a class="btn bloque" href="' + esc(volver) + '">Volver al calendario</a>' : "");
+      actualizarEstado();
+    });
+  }
+
+  // Captura antes que htmx (fase de captura en document).
+  document.addEventListener("submit", function (e) {
+    var form = e.target;
+
+    // Al salir, borrar páginas y pendientes guardados (otro usuario podría usar el teléfono).
+    if (/\/cuentas\/salir\//.test(form.action)) {
+      if (window.caches) caches.delete(CACHE_PAGINAS);
+      guardarLocal("agv-precarga", "0");
+      return;
+    }
+
+    if (form.dataset.enviando) { e.preventDefault(); e.stopPropagation(); return; }
+
+    if (!form.dataset.sinConexion || !window.fetch) {
+      form.dataset.enviando = "1";
+      setTimeout(function () { delete form.dataset.enviando; }, 8000);
+      return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+    if (comprimiendo) { avisar("Espere un momento, se está preparando la foto.", "info"); return; }
+    if (!form.reportValidity()) return;
+    form.dataset.enviando = "1";
+    var boton = form.querySelector("[type=submit]");
+    var textoBoton = boton && boton.textContent;
+    if (boton) { boton.disabled = true; boton.textContent = "Enviando…"; }
+    var campos = camposDe(form, e.submitter);
+    var url = form.getAttribute("action") || location.pathname;
+
+    var terminar = function () {
+      delete form.dataset.enviando;
+      if (boton) { boton.disabled = false; boton.textContent = textoBoton; }
+    };
+
+    if (navigator.onLine === false) {
+      guardarEnTelefono(form, campos).catch(function () { terminar(); avisar("No se pudo guardar en el teléfono.", "error"); });
+      return;
+    }
+    enviar(url, campos).then(function (resp) {
+      return interpretar(resp).then(function (r) {
+        if (r.ok) { location.href = r.url; return; }
+        if (r.html) { // errores del formulario: mostrar el contenido que devolvió el servidor
+          var nuevo = new DOMParser().parseFromString(r.html, "text/html").querySelector("main");
+          var actual = document.querySelector("main");
+          if (nuevo && actual) { actual.innerHTML = nuevo.innerHTML; window.scrollTo(0, 0); }
+          else location.reload();
+          return;
+        }
+        terminar();
+        avisar(r.error, "error");
+      });
+    }, function () {
+      // La señal se cortó durante el envío.
+      return guardarEnTelefono(form, campos).catch(function () { terminar(); });
+    });
+  }, true);
+
+  var sincronizando = false;
+  function sincronizar() {
+    if (sincronizando || navigator.onLine === false || !window.indexedDB) return Promise.resolve();
+    sincronizando = true;
+    var enviados = 0;
+    return cola.todos().then(function (items) {
+      var cadena = Promise.resolve();
+      items.filter(function (i) { return !i.error && esMio(i); }).forEach(function (item) {
+        cadena = cadena.then(function () {
+          return enviar(item.url, item.campos).then(interpretar).then(function (r) {
+            if (r.ok) { enviados++; return cola.borrar(item.id); }
+            item.error = r.error;
+            return cola.guardar(item);
+          });
+        });
+      });
+      return cadena;
+    }).catch(function () { /* sin red: se reintenta después */ })
+      .then(function () {
+        sincronizando = false;
+        if (enviados) {
+          // Recargar para que la pantalla muestre los datos ya guardados en el servidor.
+          try {
+            sessionStorage.setItem("agv-enviados", String(enviados));
+          } catch (e) {}
+          guardarLocal("agv-precarga", "0");
+          location.reload();
+        } else {
+          actualizarEstado();
+        }
+      });
+  }
+
+  // ------------------------------------------------------ aviso de conexión
+  var avisoOkHasta = 0;
+  function mostrarEstado(clase, html) {
+    var caja = document.getElementById("estado-conexion");
+    if (!caja) return;
+    caja.className = "estado-conexion " + (clase || "");
+    caja.innerHTML = html;
+    caja.hidden = !html;
+  }
+
+  function actualizarEstado() {
+    var p = window.indexedDB ? cola.todos() : Promise.resolve([]);
+    p.catch(function () { return []; }).then(function (items) {
+      items = items.filter(esMio);
+      var conError = items.filter(function (i) { return i.error; });
+      var esperando = items.length - conError.length;
+      if (conError.length) {
+        var i = conError[0];
+        mostrarEstado("", "⚠️ «" + esc(i.titulo.trim()) + "» no se pudo guardar (" + esc(i.error) + "). " +
+          '<a href="' + esc(i.url) + '">Volver a cargarlo</a> <button class="btn chico sec2" data-descartar="' + i.id + '">Descartar</button>');
+      } else if (navigator.onLine === false) {
+        mostrarEstado("", "📶 Sin señal. Puede ver su calendario y confirmar actividades" +
+          (esperando ? " · " + esperando + " esperando para enviarse" : "") + ".");
+      } else if (esperando) {
+        mostrarEstado("", "📱 " + esperando + " registro" + (esperando > 1 ? "s" : "") + " esperando para enviarse…");
+      } else if (Date.now() > avisoOkHasta) {
+        mostrarEstado("", "");
+      }
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-descartar]");
+    if (!b) return;
+    confirmar({
+      titulo: "¿Descartar este registro?",
+      detalle: "Se borrará del teléfono y no se enviará.",
+      boton: "Descartar",
+      peligro: true,
+    }).then(function (ok) {
+      if (ok) cola.borrar(Number(b.dataset.descartar)).then(actualizarEstado);
+    });
+  });
+
+  window.addEventListener("online", sincronizar);
+  window.addEventListener("offline", actualizarEstado);
+
+  // ------------------------------------------- 3) páginas guardadas (productor)
+  function precargar() {
+    if (document.body.dataset.rol !== "productor" || navigator.onLine === false || !window.caches) return;
+    var ultima = Number(leerLocal("agv-precarga") || 0);
+    if (Date.now() - ultima < PRECARGA_CADA_MS) return;
+    guardarLocal("agv-precarga", String(Date.now()));
+    fetch("/mi/sin-conexion/paginas.json", { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : { urls: [] }; })
+      .then(function (datos) {
+        // El service worker sigue descargando aunque el usuario cambie de página.
+        var sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+        if (sw) { sw.postMessage({ tipo: "precargar", urls: datos.urls }); return; }
+        return caches.open(CACHE_PAGINAS).then(function (cache) {
+          var urls = datos.urls.slice();
+          function siguiente() {
+            var url = urls.shift();
+            if (!url) return Promise.resolve();
+            return fetch(url, { credentials: "same-origin" })
+              .then(function (r) { if (r.ok && !r.redirected) return cache.put(url, r); })
+              .catch(function () {})
+              .then(siguiente);
+          }
+          return Promise.all([siguiente(), siguiente(), siguiente()]); // 3 a la vez
+        });
+      })
+      .catch(function () { guardarLocal("agv-precarga", "0"); });
+  }
+
+  // ------------------------------------------------------- 4) notificaciones push
+  function claveAUint8(base64) {
+    var relleno = "=".repeat((4 - (base64.length % 4)) % 4);
+    var crudo = atob((base64 + relleno).replace(/-/g, "+").replace(/_/g, "/"));
+    var arr = new Uint8Array(crudo.length);
+    for (var i = 0; i < crudo.length; i++) arr[i] = crudo.charCodeAt(i);
+    return arr;
+  }
+
+  function postJSON(url, datos) {
+    return fetch(url, {
+      method: "POST", credentials: "same-origin", body: JSON.stringify(datos),
+      headers: { "Content-Type": "application/json", "X-CSRFToken": cookie("csrftoken") },
+    });
+  }
+
+  function iniciarPush() {
+    var caja = document.getElementById("push");
+    if (!caja || caja.dataset.listo) return;
+    caja.dataset.listo = "1";
+    var clave = caja.dataset.vapid;
+    var estado = document.getElementById("push-estado");
+    var boton = document.getElementById("push-boton");
+    caja.hidden = false;
+    if (!clave) { caja.hidden = true; return; }
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      estado.textContent = "Este navegador no permite avisos. En iPhone: Compartir → «Añadir a pantalla de inicio» y abra la app desde allí.";
+      boton.hidden = true;
+      return;
+    }
+    navigator.serviceWorker.ready.then(function (reg) {
+      function pintar(sub) {
+        if (Notification.permission === "denied") {
+          estado.textContent = "Los avisos están bloqueados. Actívelos en los permisos del navegador para este sitio.";
+          boton.hidden = true;
+        } else if (sub) {
+          estado.textContent = "✓ Activados en este teléfono.";
+          boton.textContent = "Desactivar";
+          boton.className = "btn sec2 chico";
+        } else {
+          estado.textContent = "Reciba los avisos aunque no tenga la aplicación abierta.";
+          boton.textContent = "Activar";
+          boton.className = "btn chico";
+        }
+      }
+      reg.pushManager.getSubscription().then(pintar);
+      boton.onclick = function () {
+        boton.disabled = true;
+        reg.pushManager.getSubscription().then(function (sub) {
+          if (sub) {
+            return postJSON("/avisos/desuscribir/", { endpoint: sub.endpoint })
+              .then(function () { return sub.unsubscribe(); })
+              .then(function () { pintar(null); });
+          }
+          return Notification.requestPermission().then(function (permiso) {
+            if (permiso !== "granted") { pintar(null); return; }
+            return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: claveAUint8(clave) })
+              .then(function (nueva) { return postJSON("/avisos/suscribir/", nueva.toJSON()).then(function () { pintar(nueva); }); });
+          });
+        }).catch(function () { estado.textContent = "No se pudo cambiar. Intente de nuevo con señal."; })
+          .finally(function () { boton.disabled = false; });
+      };
+    });
+  }
+
+  // ----------------------------------------------------------------- arranque
+  function avisarEnviados() {
+    var n = 0;
+    try { n = Number(sessionStorage.getItem("agv-enviados") || 0); sessionStorage.removeItem("agv-enviados"); } catch (e) {}
+    if (!n) return false;
+    mostrarEstado("ok", n === 1
+      ? "✓ Se envió el registro que estaba guardado en el teléfono."
+      : "✓ Se enviaron los " + n + " registros que estaban guardados en el teléfono.");
+    avisoOkHasta = Date.now() + 6000;
+    setTimeout(actualizarEstado, 6100);
+    return true;
+  }
+
+  function iniciarPagina() {
+    if (!avisarEnviados()) actualizarEstado();
+    iniciarPush();
+    precargar();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarPagina);
+  else iniciarPagina();
+  document.addEventListener("htmx:afterSettle", iniciarPagina);
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function () {});
+  window.addEventListener("load", sincronizar);
+})();

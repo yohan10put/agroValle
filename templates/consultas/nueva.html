@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}Nueva consulta{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'consultas:lista' %}">‹ Consultas</a></p>
+<h1>Consultar al agrónomo</h1>
+{% if registro %}<p class="sec">Sobre la actividad «{{ registro.nombre }}».</p>{% endif %}
+{% if not user.agronomo %}<div class="aviso">Aún no tiene un agrónomo asignado; su consulta la verá cualquier agrónomo de la universidad.</div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="form tarjeta" data-sin-conexion="consulta">
+  {% csrf_token %}
+  {% if registro %}<input type="hidden" name="registro" value="{{ registro.pk }}">{% endif %}
+  {% include "includes/campos.html" %}
+  <button class="btn bloque grande" type="submit">Enviar consulta</button>
+</form>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Cosecha{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'productor:ciclo' ciclo.pk %}">‹ {{ ciclo.cultivo }}</a></p>
+<h1>🧺 Cosecha de {{ ciclo.cultivo }}</h1>
+<p class="sec">{{ ciclo.parcela.nombre }} · {{ ciclo.superficie_ha }} ha. Al guardar, el ciclo queda cerrado.</p>
+<form method="post" class="form tarjeta">
+  {% csrf_token %}
+  {% include "includes/campos.html" %}
+  <button class="btn bloque grande" type="submit">Guardar cosecha</button>
+</form>
+{% endblock %}

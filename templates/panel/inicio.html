@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% load humanize %}
+{% block titulo %}Panel{% endblock %}
+{% block contenido %}
+<h1>Panel de administración</h1>
+<div class="cifras">
+  <a class="cifra" href="{% url 'panel:productores' %}"><b>{{ n_productores }}</b><span>productores</span></a>
+  <a class="cifra {% if n_sin_verificar %}rojo{% endif %}" href="{% url 'panel:productores' %}?filtro=sin_verificar"><b>{{ n_sin_verificar }}</b><span>por verificar</span></a>
+  <a class="cifra {% if n_sin_agronomo %}rojo{% endif %}" href="{% url 'panel:productores' %}?filtro=sin_agronomo"><b>{{ n_sin_agronomo }}</b><span>sin agrónomo</span></a>
+  <a class="cifra {% if n_revision %}rojo{% endif %}" href="{% url 'panel:revision' %}"><b>{{ n_revision }}</b><span>contenidos en revisión</span></a>
+  <a class="cifra" href="{% url 'panel:agronomos' %}"><b>{{ n_agronomos }}</b><span>agrónomos activos</span></a>
+  <div class="cifra"><b>{{ n_ciclos }}</b><span>ciclos en curso · {{ superficie|floatformat:1 }} ha</span></div>
+</div>
+
+<div class="botones">
+  <a class="btn chico" href="{% url 'panel:reportes' %}">📊 Reportes completos</a>
+  <a class="btn chico" href="{% url 'alertas:nueva' %}">📢 Aviso masivo</a>
+  <a class="btn sec2 chico" href="{% url 'consultas:lista' %}">Consultas</a>
+  <a class="btn sec2 chico" href="{% url 'panel:agronomos' %}">Agrónomos</a>
+  <a class="btn sec2 chico" href="{% url 'panel:zonas' %}">Zonas y asignación</a>
+  <a class="btn sec2 chico" href="{% url 'agronomo:cultivos' %}">Contenido de cultivos</a>
+  <a class="btn sec2 chico" href="{% url 'admin:index' %}" hx-boost="false">Catálogo base (zonas, comunidades, variedades)</a>
+</div>
+
+<h2>Superficie en curso por cultivo</h2>
+<div class="tarjeta tabla-scroll">
+<table class="tabla">
+  <thead><tr><th>Cultivo</th><th class="num">Ciclos</th><th class="num">Hectáreas</th></tr></thead>
+  <tbody>
+  {% for f in por_cultivo %}<tr><td>{{ f.cultivo__nombre }}</td><td class="num">{{ f.n }}</td><td class="num">{{ f.sup|floatformat:2 }}</td></tr>
+  {% empty %}<tr><td colspan="3" class="sec">Sin ciclos en curso.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Por zona</h2>
+<div class="tarjeta tabla-scroll">
+<table class="tabla">
+  <thead><tr><th>Zona</th><th class="num">Ciclos</th><th class="num">Hectáreas</th></tr></thead>
+  <tbody>
+  {% for f in por_zona %}<tr><td>{{ f.parcela__comunidad__zona__nombre }}</td><td class="num">{{ f.n }}</td><td class="num">{{ f.sup|floatformat:2 }}</td></tr>
+  {% empty %}<tr><td colspan="3" class="sec">Sin ciclos en curso.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

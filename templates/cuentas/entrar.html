@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block contenido %}
+<h1>Entrar</h1>
+<form method="post" class="form" hx-boost="false">
+  {% csrf_token %}
+  {% if form.errors %}<div class="aviso error" role="alert">Celular o contraseña incorrectos. Revise el número y vuelva a intentar.</div>{% endif %}
+  <div class="campo">
+    <label for="id_username">{{ form.username.label }}</label>{{ form.username }}
+  </div>
+  <div class="campo">
+    <label for="id_password">Contraseña</label>{{ form.password }}
+  </div>
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="btn bloque grande" type="submit">Entrar</button>
+</form>
+<p class="centro mt-5">¿No tiene cuenta?<br>
+  <a class="btn sec2" href="{% url 'cuentas:registro' %}">Registrarme como productor</a></p>
+<p class="sec centro">¿Olvidó su contraseña? Pida ayuda a su agrónomo.</p>
+{% endblock %}

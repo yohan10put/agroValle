@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}Alertas{% endblock %}
+{% block contenido %}
+<div class="fila"><h1>Alertas</h1>
+  {% if puede_crear %}<a class="btn chico" href="{% url 'alertas:nueva' %}">+ {% if user.es_admin %}Aviso masivo{% else %}Nueva alerta{% endif %}</a>{% endif %}</div>
+
+{% for a in alertas %}
+<a class="tarjeta alerta {{ a.tipo }}" href="{% url 'alertas:detalle' a.pk %}">
+  <div class="fila"><strong>{{ a.get_tipo_display }} · {{ a.titulo }}</strong><small class="sec">hasta {{ a.vigente_hasta|date:"d/m" }}</small></div>
+  <small>{{ a.mensaje|truncatechars:140 }}</small><br>
+  <small class="sec">{{ a.texto_zonas }}{% if a.cultivo %} · {{ a.cultivo }}{% endif %}{% if puede_crear %} · {{ a.n_destinatarios }} productores{% endif %}</small>
+</a>
+{% empty %}
+<div class="vacio"><div class="grande">🌤️</div><p>No hay alertas vigentes{% if user.es_productor %} para su zona{% endif %}.</p></div>
+{% endfor %}
+
+{% if anteriores %}
+<h2>Anteriores</h2>
+<ul class="lista tarjeta">
+{% for a in anteriores %}<li><a href="{% url 'alertas:detalle' a.pk %}">{{ a.get_tipo_display }} · {{ a.titulo }}</a><small class="sec">{{ a.creada|date:"d/m/Y" }}</small></li>{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

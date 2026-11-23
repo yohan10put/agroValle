@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Avisos{% endblock %}
+{% block contenido %}
+<div class="fila"><h1>Avisos</h1>
+  {% if notificaciones %}<form method="post" action="{% url 'alertas:leer_todas' %}">{% csrf_token %}
+    <button class="btn sec2 chico" type="submit">Marcar todo como leído</button></form>{% endif %}</div>
+
+<div id="push" class="tarjeta" data-vapid="{{ vapid_publica }}" hidden>
+  <div class="fila"><div><strong>🔔 Avisos en el teléfono</strong><br>
+    <small class="sec" id="push-estado">Reciba los avisos aunque no tenga la aplicación abierta.</small></div>
+    <button class="btn chico" type="button" id="push-boton">Activar</button></div>
+</div>
+
+<div class="tarjeta sin-relleno">
+{% for n in notificaciones %}
+  <a class="noti {% if not n.leida %}nueva{% endif %}" href="{% url 'alertas:abrir' n.pk %}">
+    <span class="punto"></span>
+    <span><strong>{{ n.titulo }}</strong>{% if n.texto %}<br><small>{{ n.texto|truncatechars:160 }}</small>{% endif %}
+      <br><small class="sec">{{ n.creada|timesince }}</small></span>
+  </a>
+{% empty %}
+  <p class="vacio">No tiene avisos.</p>
+{% endfor %}
+</div>
+{% endblock %}

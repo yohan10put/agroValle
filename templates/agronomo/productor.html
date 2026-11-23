@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% load agro humanize %}
+{% block titulo %}{{ p }}{% endblock %}
+{% block contenido %}
+<p><a href="{% if user.es_admin %}{% url 'panel:productor' p.pk %}{% else %}{% url 'agronomo:inicio' %}{% endif %}">‹ Volver</a></p>
+<h1>{{ p }}</h1>
+<p class="sec">{{ p.comunidad|default:"Sin comunidad" }} ·
+  <a href="https://wa.me/591{{ p.username }}" hx-boost="false" target="_blank" rel="noopener">WhatsApp {{ p.username }}</a>
+  · {% if p.verificado %}<span class="etq">Verificado</span>{% else %}<span class="etq ambar">Sin verificar</span>{% endif %}</p>
+
+<h2>Cultivos en curso</h2>
+{% for c in p.ciclos_activos %}
+<a class="tarjeta{% if c.n_atrasadas %} franja-peligro{% endif %}" href="{% url 'productor:ciclo' c.pk %}">
+  <div class="fila"><strong>{{ c.cultivo|emoji }} {{ c.cultivo }}</strong>
+    {% if c.n_atrasadas %}<span class="etq rojo">{{ c.n_atrasadas }} atrasada{{ c.n_atrasadas|pluralize }}</span>{% endif %}</div>
+  <small class="sec">{{ c.parcela.nombre }} · {{ c.superficie_ha }} ha · desde {{ c.fecha_inicio|date:"d/m/Y" }} · plan v{{ c.version_plan }}</small><br>
+  {% if c.prox %}<small>Próximo: {{ c.prox.nombre }} ({{ c.prox.fecha_programada|date:"d/m" }})</small>{% endif %}
+</a>
+{% empty %}
+<p class="sec">No tiene cultivos en curso.</p>
+{% endfor %}
+
+<h2>Parcelas</h2>
+<ul class="lista tarjeta">
+{% for pa in parcelas %}<li><span>{{ pa.nombre }} <small class="sec">{{ pa.comunidad.nombre }}</small></span><span>{{ pa.superficie_ha }} ha</span></li>
+{% empty %}<li class="sec">Sin parcelas registradas.</li>{% endfor %}
+</ul>
+
+{% if historial %}
+<h2>Ciclos anteriores</h2>
+<ul class="lista tarjeta">
+{% for c in historial %}<li><a href="{% url 'productor:ciclo' c.pk %}">{{ c.cultivo }} · {{ c.fecha_inicio|date:"m/Y" }}</a>
+  <span>{{ c.get_estado_display }}{% if c.rendimiento_kg %} · {{ c.rendimiento_kg|floatformat:0|intcomma }} kg{% endif %}</span></li>{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

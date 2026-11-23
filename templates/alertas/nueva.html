@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'alertas:lista' %}">‹ Alertas</a></p>
+<h1>{{ titulo }}</h1>
+<p class="sec">Llega a la bandeja de avisos y como notificación al teléfono de los productores elegidos.</p>
+<form method="post" enctype="multipart/form-data" class="form" hx-boost="false" data-confirmar="¿Enviar la alerta ahora?" data-confirmar-detalle="Les llegará enseguida a los productores de las zonas elegidas. No se puede deshacer." data-confirmar-boton="Enviar alerta">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="aviso error" role="alert">{% for e in form.non_field_errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>{% endif %}
+  {% for campo in form %}
+  {% if campo.name == 'zonas' %}
+  <fieldset class="campo"{% if campo.errors or campo.help_text %} aria-describedby="{% if campo.help_text %}{{ campo.auto_id }}_helptext{% endif %}{% if campo.errors %} {{ campo.auto_id }}_error{% endif %}"{% endif %}>
+    <legend>{{ campo.label|capfirst }}{% if not campo.field.required %} <small>(opcional)</small>{% endif %}</legend>
+    <ul class="check-lista">{% for op in campo %}<li><label>{{ op.tag }} {{ op.choice_label }}</label></li>{% endfor %}</ul>
+  {% else %}
+  <div class="campo">
+    <label for="{{ campo.id_for_label }}">{{ campo.label|capfirst }}{% if not campo.field.required %} <small>(opcional)</small>{% endif %}</label>
+    {{ campo }}
+  {% endif %}
+    {% if campo.help_text %}<div class="ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</div>{% endif %}
+    {% if campo.errors %}<div class="err" id="{{ campo.auto_id }}_error">{% for e in campo.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  {% if campo.name == 'zonas' %}</fieldset>{% else %}</div>{% endif %}
+  {% endfor %}
+  <button class="btn bloque grande" type="submit">Enviar alerta</button>
+</form>
+{% endblock %}

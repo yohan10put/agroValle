@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<h1>{{ titulo }}</h1>
+<form method="post" enctype="multipart/form-data" class="form">
+  {% csrf_token %}
+  {% include "includes/campos.html" %}
+  <div class="botones">
+    <button class="btn grande" type="submit">Guardar</button>
+    {% if volver_url %}<a class="btn sec2" href="{{ volver_url }}">Cancelar</a>
+    {% elif volver %}<a class="btn sec2" href="{% url volver %}">Cancelar</a>{% endif %}
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% load static agro %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<section class="heroe">
+  <div class="heroe-escena" aria-hidden="true">
+    <span class="flotante f1"><img class="fruto" src="{% static 'img/cultivos/papa.svg' %}" alt="" width="200" height="200"></span>
+    <span class="flotante f2"><img class="fruto" src="{% static 'img/cultivos/tomate.svg' %}" alt="" width="200" height="200"></span>
+    <span class="flotante f3"><img class="fruto" src="{% static 'img/cultivos/maiz.svg' %}" alt="" width="200" height="200"></span>
+  </div>
+  <div class="heroe-texto">
+  <h1>Cultivemos mejor en Vallegrande</h1>
+  <p>Calendario de su cultivo paso a paso, consejos de agrónomos de la universidad y un lugar para ofrecer su cosecha.</p>
+  {% if not user.is_authenticated %}
+  <div class="botones">
+    <a class="btn" href="{% url 'cuentas:registro' %}">Soy productor: registrarme</a>
+    <a class="btn sec2" href="{% url 'cuentas:login' %}">Ya tengo cuenta</a>
+  </div>
+  {% else %}
+  <div class="botones"><a class="btn" href="{% url 'cuentas:inicio' %}">Ir a mi inicio</a></div>
+  {% endif %}
+  </div>
+</section>
+
+<h2>Cultivos</h2>
+<div class="rejilla">
+  {% for c in cultivos %}
+  <a class="tarjeta cultivo-card" href="{% url 'publico:ficha' c.slug %}">
+    <div class="foto escenario">{% cultivo_figura c %}</div>
+    <div class="txt"><strong>{{ c.nombre }}</strong><small>{{ c.get_tipo_inicio_display }}</small></div>
+  </a>
+  {% empty %}
+  <p class="vacio">Pronto publicaremos las fichas de los cultivos.</p>
+  {% endfor %}
+</div>
+
+<h2>Ofertas de productores</h2>
+<a class="tarjeta" href="{% url 'publico:ofertas' %}">
+  <div class="fila"><div><strong>🧺 Ver productos disponibles</strong><br><small class="sec">Papa, maíz, tomate y más, directo del productor.</small></div><span>›</span></div>
+</a>
+{% endblock %}

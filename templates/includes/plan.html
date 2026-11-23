@@ -1,0 +1,22 @@
+{% load agro %}
+{% for etapa in plan.etapas %}
+<details class="plan" {% if abierto %}open{% endif %}>
+  <summary><span class="etapa-tit compacta"><span class="num">{{ etapa.orden }}</span></span>{{ etapa.nombre }}
+    <small class="sec">· {{ etapa.actividades|length }} actividad{{ etapa.actividades|length|pluralize:"es" }}</small></summary>
+  <div class="det">
+    {% if etapa.imagen %}<img src="{{ etapa.imagen }}" alt="" class="foto-reg">{% endif %}
+    {% if etapa.descripcion %}<p>{{ etapa.descripcion|linebreaksbr }}</p>{% endif %}
+    <ul>
+    {% for a in etapa.actividades %}
+      <li><strong>{{ a.dia|dias_texto }}:</strong> {{ a.nombre }}
+        {% if a.insumos %}<br><small>Insumos: {{ a.insumos }}{% if a.dosis %} · Dosis: {{ a.dosis }}{% endif %}</small>{% endif %}
+        {% if detalle and a.descripcion %}<br><small>{{ a.descripcion }}</small>{% endif %}
+        {% if detalle and a.recomendaciones %}<br><small>💡 {{ a.recomendaciones }}</small>{% endif %}
+      </li>
+    {% endfor %}
+    </ul>
+  </div>
+</details>
+{% empty %}
+<p class="vacio">Este cultivo todavía no tiene etapas.</p>
+{% endfor %}

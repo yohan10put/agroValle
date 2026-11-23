@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="verde" cx="36%" cy="34%" r="78%">
+      <stop offset="0" stop-color="#9fe36a"/>
+      <stop offset=".35" stop-color="#47a52a"/>
+      <stop offset=".75" stop-color="#236a16"/>
+      <stop offset="1" stop-color="#103c08"/>
+    </radialGradient>
+    <linearGradient id="tallo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7dbd52"/>
+      <stop offset="1" stop-color="#2c6a1c"/>
+    </linearGradient>
+    <filter id="suave"><feGaussianBlur stdDeviation="2.4"/></filter>
+    <filter id="muysuave"><feGaussianBlur stdDeviation="4"/></filter>
+  </defs>
+  <path d="M100 66c20-8 50-4 60 20 10 26 4 62-14 80-12 12-28 6-34-2-6 10-20 12-26 2-8 8-26 4-32-10-14-24-16-56-6-74 10-18 34-22 52-16z" fill="url(#verde)"/>
+  <!-- pliegues de los lóbulos -->
+  <g stroke="#0e3406" stroke-width="4" fill="none" opacity=".35" filter="url(#suave)">
+    <path d="M86 74c-6 30-4 62 0 90"/>
+    <path d="M114 72c6 30 4 62-2 90"/>
+  </g>
+  <!-- brillos -->
+  <ellipse cx="66" cy="110" rx="7" ry="28" transform="rotate(8 66 110)" fill="#fff" opacity=".45" filter="url(#suave)"/>
+  <ellipse cx="64" cy="96" rx="2.5" ry="8" transform="rotate(8 64 96)" fill="#fff" opacity=".9"/>
+  <ellipse cx="100" cy="104" rx="5" ry="20" fill="#fff" opacity=".22" filter="url(#suave)"/>
+  <ellipse cx="136" cy="108" rx="5" ry="22" transform="rotate(-8 136 108)" fill="#fff" opacity=".18" filter="url(#suave)"/>
+  <!-- sombra del cáliz -->
+  <ellipse cx="102" cy="72" rx="26" ry="7" fill="#0a2a04" opacity=".45" filter="url(#muysuave)"/>
+  <!-- cáliz y tallo -->
+  <path d="M80 68c6-8 34-8 42 0-6 6-36 6-42 0z" fill="#2f7420"/>
+  <path d="M96 68c-2-14 2-26 16-34 4 0 6 4 2 7-8 6-10 14-8 27z" fill="url(#tallo)" stroke="#24581a" stroke-width=".8"/>
+</svg>

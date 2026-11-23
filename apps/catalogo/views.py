@@ -1,0 +1,209 @@
+from django.contrib import messages
+from django.db.models import Count, Q
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from apps.alertas.servicios import notificar_plan_nuevo
+from apps.cuentas.permisos import rol_requerido, solo_admin
+
+from .forms import ActividadForm, CultivoForm, EtapaForm, RevisionForm, VariedadForm
+from .models import Actividad, Cultivo, Etapa, Variedad
+
+editor = rol_requerido("agronomo")
+
+
+# --- Página pública -----------------------------------------------------------
+
+
+def inicio_publico(request):
+    cultivos = Cultivo.objects.filter(activo=True, version__gt=0)
+    return render(request, "publico/inicio.html", {"cultivos": cultivos})
+
+
+def ficha_cultivo(request, slug):
+    cultivo = get_object_or_404(Cultivo, slug=slug, activo=True)
+    if not cultivo.esta_publicado:
+        raise Http404
+    return render(
+        request,
+        "publico/ficha.html",
+        {"cultivo": cultivo, "plan": cultivo.plan_publicado, "variedades": cultivo.variedades.all()},
+    )
+
+
+def ofertas(request):
+    return render(request, "publico/ofertas.html")
+
+
+def aviso_legal(request):
+    return render(request, "publico/aviso_legal.html")
+
+
+# --- Editor de contenido (agrónomos; el admin también puede) -----------------
+
+
+@editor
+def cultivos(request):
+    lista = Cultivo.objects.annotate(
+        n_etapas=Count("etapas", distinct=True),
+        n_actividades=Count("etapas__actividades", distinct=True),
+        n_ciclos=Count("ciclos", filter=Q(ciclos__estado="activo"), distinct=True),
+    )
+    return render(request, "agronomo/cultivos.html", {"cultivos": lista})
+
+
+@editor
+def cultivo_nuevo(request):
+    form = CultivoForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        c = form.save()
+        messages.success(request, "Cultivo creado. Ahora agregue sus etapas y actividades.")
+        return redirect("agronomo:cultivo", pk=c.pk)
+    return render(request, "form.html", {"form": form, "titulo": "Nuevo cultivo", "volver": "agronomo:cultivos"})
+
+
+@editor
+def cultivo_detalle(request, pk):
+    cultivo = get_object_or_404(Cultivo, pk=pk)
+    etapas = cultivo.etapas.prefetch_related("actividades")
+    return render(
+        request,
+        "agronomo/cultivo.html",
+        {"cultivo": cultivo, "etapas": etapas, "variedades": cultivo.variedades.all(), "form_var": VariedadForm()},
+    )
+
+
+@editor
+def cultivo_editar(request, pk):
+    cultivo = get_object_or_404(Cultivo, pk=pk)
+    form = CultivoForm(request.POST or None, request.FILES or None, instance=cultivo)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        cultivo.marcar_editado()
+        messages.success(request, "Datos del cultivo guardados.")
+        return redirect("agronomo:cultivo", pk=pk)
+    return render(request, "form.html", {"form": form, "titulo": f"Editar {cultivo}", "volver_url": cultivo_url(cultivo)})
+
+
+def cultivo_url(cultivo):
+    return reverse("agronomo:cultivo", args=[cultivo.pk])
+
+
+@editor
+def etapa_form(request, pk, etapa_id=None):
+    cultivo = get_object_or_404(Cultivo, pk=pk)
+    etapa = get_object_or_404(Etapa, pk=etapa_id, cultivo=cultivo) if etapa_id else None
+    inicial = {"orden": (cultivo.etapas.count() + 1)} if not etapa else None
+    form = EtapaForm(request.POST or None, request.FILES or None, instance=etapa, initial=inicial)
+    if request.method == "POST" and form.is_valid():
+        e = form.save(commit=False)
+        e.cultivo = cultivo
+        e.save()
+        cultivo.marcar_editado()
+        messages.success(request, "Etapa guardada.")
+        return redirect("agronomo:cultivo", pk=pk)
+    titulo = f"{'Editar' if etapa else 'Nueva'} etapa – {cultivo}"
+    return render(request, "form.html", {"form": form, "titulo": titulo, "volver_url": cultivo_url(cultivo)})
+
+
+@editor
+def actividad_form(request, pk, actividad_id=None):
+    cultivo = get_object_or_404(Cultivo, pk=pk)
+    actividad = get_object_or_404(Actividad, pk=actividad_id, etapa__cultivo=cultivo) if actividad_id else None
+    inicial = None
+    if not actividad and request.GET.get("etapa"):
+        inicial = {"etapa": request.GET["etapa"]}
+    form = ActividadForm(
+        request.POST or None, request.FILES or None, instance=actividad, initial=inicial, cultivo=cultivo
+    )
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        cultivo.marcar_editado()
+        messages.success(request, "Actividad guardada.")
+        return redirect("agronomo:cultivo", pk=pk)
+    titulo = f"{'Editar' if actividad else 'Nueva'} actividad – {cultivo}"
+    return render(request, "form.html", {"form": form, "titulo": titulo, "volver_url": cultivo_url(cultivo)})
+
+
+@editor
+@require_POST
+def eliminar(request, pk, tipo, obj_id):
+    cultivo = get_object_or_404(Cultivo, pk=pk)
+    modelos = {
+        "etapa": (Etapa, {"cultivo": cultivo}),
+        "actividad": (Actividad, {"etapa__cultivo": cultivo}),
+        "variedad": (Variedad, {"cultivo": cultivo}),
+    }
+    if tipo not in modelos:
+        raise Http404
+    modelo, filtro = modelos[tipo]
+    get_object_or_404(modelo, pk=obj_id, **filtro).delete()
+    if tipo != "variedad":
+        cultivo.marcar_editado()
+    messages.success(request, "Eliminado.")
+    return redirect("agronomo:cultivo", pk=pk)
+
+
+@editor
+@require_POST
+def variedad_nueva(request, pk):
+    cultivo = get_object_or_404(Cultivo, pk=pk)
+    form = VariedadForm(request.POST)
+    if form.is_valid():
+        v = form.save(commit=False)
+        v.cultivo = cultivo
+        if Variedad.objects.filter(cultivo=cultivo, nombre__iexact=v.nombre).exists():
+            messages.error(request, "Esa variedad ya existe.")
+        else:
+            v.save()
+            messages.success(request, "Variedad agregada.")
+    return redirect("agronomo:cultivo", pk=pk)
+
+
+@editor
+@require_POST
+def enviar_revision(request, pk):
+    cultivo = get_object_or_404(Cultivo, pk=pk)
+    if not cultivo.etapas.filter(actividades__isnull=False).exists():
+        messages.error(request, "Agregue al menos una etapa con actividades antes de enviar.")
+        return redirect("agronomo:cultivo", pk=pk)
+    cultivo.estado = Cultivo.Estado.REVISION
+    cultivo.enviado_por = request.user
+    cultivo.enviado_en = timezone.now()
+    cultivo.save(update_fields=["estado", "enviado_por", "enviado_en"])
+    messages.success(request, "Enviado al administrador para su revisión.")
+    return redirect("agronomo:cultivo", pk=pk)
+
+
+# --- Revisión del administrador ----------------------------------------------
+
+
+@solo_admin
+def revision(request):
+    pendientes = Cultivo.objects.filter(estado=Cultivo.Estado.REVISION).select_related("enviado_por")
+    return render(request, "panel/revision.html", {"pendientes": pendientes})
+
+
+@solo_admin
+def revisar(request, pk):
+    cultivo = get_object_or_404(Cultivo, pk=pk)
+    form = RevisionForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        if request.POST.get("accion") == "publicar":
+            cultivo.publicar()
+            n = notificar_plan_nuevo(cultivo)
+            messages.success(
+                request,
+                f"{cultivo} publicado (versión {cultivo.version}). Se avisó a {n} productor{'es' if n != 1 else ''} con ciclos en curso.",
+            )
+        else:
+            cultivo.estado = Cultivo.Estado.BORRADOR
+            cultivo.comentario_revision = form.cleaned_data["comentario"]
+            cultivo.save(update_fields=["estado", "comentario_revision"])
+            messages.success(request, f"{cultivo} devuelto al agrónomo.")
+        return redirect("panel:revision")
+    plan = cultivo.generar_plan()
+    return render(request, "panel/revisar.html", {"cultivo": cultivo, "plan": plan, "form": form})

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}Mis parcelas{% endblock %}
+{% block contenido %}
+<h1>Mis parcelas</h1>
+{% for p in parcelas %}
+<a class="tarjeta" href="{% url 'productor:parcela_editar' p.pk %}">
+  <div class="fila"><strong>🗺️ {{ p.nombre }}</strong><span class="etq">{{ p.superficie_ha }} ha</span></div>
+  <small class="sec">{{ p.comunidad }}{% if p.referencia %} · {{ p.referencia }}{% endif %}</small>
+</a>
+{% empty %}
+<p class="vacio">Aún no registró parcelas.</p>
+{% endfor %}
+<a class="btn bloque grande" href="{% url 'productor:parcela_nueva' %}">+ Nueva parcela</a>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Empezar {{ cultivo }}{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'productor:cultivos' %}">‹ Cultivos</a></p>
+<h1>{{ cultivo|emoji }} {{ cultivo.nombre }}</h1>
+<p><span class="etq">{{ cultivo.get_tipo_inicio_display }}</span>
+  <small class="sec">· unos {{ cultivo.duracion_dias }} días · {{ plan.etapas|length }} etapas</small></p>
+
+<h2>Resumen de etapas</h2>
+{% include "includes/plan.html" %}
+
+<h2>Empezar</h2>
+<form method="post" class="form tarjeta">
+  {% csrf_token %}
+  {% include "includes/campos.html" %}
+  <p class="sec">El sistema armará su calendario a partir de esta fecha. ¿No ve su parcela?
+    <a href="{% url 'productor:parcela_nueva' %}?next={{ request.path|urlencode }}">Registrar otra</a>.</p>
+  <button class="btn bloque grande" type="submit">Empezar</button>
+</form>
+{% endblock %}

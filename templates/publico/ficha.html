@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}{{ cultivo.nombre }}{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'publico:inicio' %}">‹ Cultivos</a></p>
+<div class="tarjeta cultivo-card ficha">
+  <div class="foto escenario">{% cultivo_figura cultivo %}</div>
+  <div class="txt">
+    <h1>{{ cultivo.nombre }}</h1>
+    <p><span class="etq">{{ cultivo.get_tipo_inicio_display }}</span>
+      {% if plan.detalle_inicio %}<small class="sec"> · {{ plan.detalle_inicio }}</small>{% endif %}</p>
+    {% if plan.descripcion %}<p>{{ plan.descripcion|linebreaksbr }}</p>{% endif %}
+    <p class="sec">Ciclo aproximado: {{ cultivo.duracion_dias }} días desde la {% if cultivo.tipo_inicio == 'trasplante' %}plantación{% else %}siembra{% endif %}.</p>
+    {% if variedades %}<p class="sec">Variedades: {% for v in variedades %}{{ v.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  </div>
+</div>
+
+<h2>Etapas del cultivo</h2>
+{% include "includes/plan.html" with detalle=True %}
+
+<div class="botones">
+  {% if user.is_authenticated and user.es_productor %}
+    <a class="btn bloque grande" href="{% url 'productor:empezar' cultivo.slug %}">Empezar este cultivo</a>
+  {% elif not user.is_authenticated %}
+    <a class="btn bloque grande" href="{% url 'cuentas:registro' %}">Registrarme para seguir este calendario</a>
+  {% endif %}
+</div>
+<p class="sec centro">Contenido revisado por la Carrera de Agropecuaria · versión {{ cultivo.version }}</p>
+{% endblock %}

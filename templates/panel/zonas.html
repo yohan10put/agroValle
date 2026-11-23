@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}Zonas{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'panel:inicio' %}">‹ Panel</a></p>
+<h1>Zonas y agrónomos</h1>
+<p class="sec">Cada zona puede tener un agrónomo responsable. Los productores que se registren en esa zona se le asignan automáticamente.
+  Las zonas y comunidades se crean en el <a href="{% url 'admin:catalogo_zona_changelist' %}" hx-boost="false">catálogo base</a>.</p>
+{% for z in zonas %}
+<a class="tarjeta" href="{% url 'panel:zona' z.pk %}">
+  <div class="fila"><strong>{{ z.nombre }}</strong><span class="etq {% if not z.agronomo %}ambar{% endif %}">{{ z.agronomo|default:"Sin agrónomo" }}</span></div>
+  <small class="sec">{{ z.n_productores }} productores</small>
+</a>
+{% empty %}
+<p class="vacio">No hay zonas.</p>
+{% endfor %}
+{% endblock %}

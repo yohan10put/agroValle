@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Registrar productor{% endblock %}
+{% block contenido %}
+<h1>Registrar productor en campo</h1>
+<p class="sec">El productor quedará asignado a usted. Anote la contraseña y entréguesela; podrá entrar con su celular.</p>
+<form method="post" class="form">
+  {% csrf_token %}
+  {% include "includes/campos.html" %}
+  <button class="btn bloque grande" type="submit">Registrar productor</button>
+</form>
+{% endblock %}

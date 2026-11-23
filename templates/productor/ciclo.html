@@ -1,0 +1,71 @@
+{% extends "base.html" %}{% load agro humanize %}
+{% block titulo %}{{ ciclo.cultivo }}{% endblock %}
+{% block contenido %}
+{% if es_dueno %}<p><a href="{% url 'productor:inicio' %}">‹ Inicio</a></p>
+{% else %}<p><a href="{% url 'agronomo:productor' ciclo.productor_id %}">‹ {{ ciclo.productor }}</a></p>{% endif %}
+
+<h1>{{ ciclo.cultivo|emoji }} {{ ciclo.cultivo }} <small class="sec">{% if ciclo.variedad %}· {{ ciclo.variedad }}{% endif %}</small></h1>
+<p class="sec">{{ ciclo.parcela.nombre }} · {{ ciclo.superficie_ha }} ha ·
+  {% if ciclo.cultivo.tipo_inicio == 'trasplante' %}trasplante{% else %}siembra{% endif %} el {{ ciclo.fecha_inicio|date:"d/m/Y" }}
+  {% if ciclo.origen_plantin %}({{ ciclo.get_origen_plantin_display|lower }}){% endif %}</p>
+
+{% if ciclo.estado != 'activo' %}
+<div class="aviso exito"><strong>{{ ciclo.get_estado_display }}</strong>
+  {% if ciclo.estado == 'cosechado' %} el {{ ciclo.fecha_cosecha|date:"d/m/Y" }}: {{ ciclo.rendimiento_kg|floatformat:0|intcomma }} kg
+  {% if ciclo.nota_cierre %}<br>{{ ciclo.nota_cierre }}{% endif %}{% endif %}</div>
+{% endif %}
+
+{% if ciclo.hay_plan_nuevo and es_dueno %}
+<div class="aviso alerta">
+  <strong>Hay una versión nueva del plan de {{ ciclo.cultivo }}</strong> (usted sigue la versión {{ ciclo.version_plan }},
+  la nueva es la {{ ciclo.cultivo.version }}). Si la aplica, solo cambian las actividades que aún no hizo.
+  <form method="post" action="{% url 'productor:actualizar_plan' ciclo.pk %}">{% csrf_token %}
+    <button class="btn chico" type="submit">Aplicar el plan nuevo</button></form>
+</div>
+{% elif ciclo.hay_plan_nuevo %}
+<div class="aviso alerta">El productor sigue la versión {{ ciclo.version_plan }} del plan; hay una versión {{ ciclo.cultivo.version }} publicada.</div>
+{% endif %}
+
+<div class="cifras">
+  <div class="cifra"><b>{{ pct }}%</b><span>avance</span></div>
+  <div class="cifra {% if n_atrasadas %}rojo{% endif %}"><b>{{ n_atrasadas }}</b><span>atrasadas</span></div>
+  <div class="cifra"><b>{{ gasto|floatformat:0|intcomma }}</b><span>Bs gastados</span></div>
+</div>
+<div class="barra"><i style="width:{{ pct }}%"></i></div>
+{% if cosecha_estimada %}<p class="sec">🧺 Cosecha estimada: {{ cosecha_estimada|date:"F \d\e Y" }}{% if ciclo.kg_estimados %} · unos {{ ciclo.kg_estimados|floatformat:0|intcomma }} kg{% endif %}</p>{% endif %}
+
+{% if es_dueno and ciclo.estado == 'activo' %}
+<a class="btn sec2 bloque" href="{% url 'consultas:nueva' %}?ciclo={{ ciclo.pk }}">💬 Consultar al agrónomo sobre este cultivo</a>
+{% endif %}
+{% if consultas %}
+<h2>Consultas</h2>
+<ul class="lista tarjeta">
+{% for q in consultas %}<li><a href="{% url 'consultas:detalle' q.pk %}">{{ q.asunto }}</a><span class="etq {% if q.estado == 'abierta' %}ambar{% elif q.estado == 'cerrada' %}gris{% endif %}">{{ q.get_estado_display }}</span></li>{% endfor %}
+</ul>
+{% endif %}
+
+{% for e in etapas %}
+<section class="etapa">
+  <div class="etapa-tit"><span class="num">{{ e.orden }}</span><h3>{{ e.nombre }}</h3>
+    <small class="sec">{{ e.hechas }}/{{ e.registros|length }}</small></div>
+  {% for r in e.registros %}
+  <a class="act {{ r.estado_hoy }}" href="{% url 'productor:actividad' ciclo.pk r.pk %}">
+    <span class="ico">{% if r.estado_hoy == 'hecha' %}✓{% elif r.estado_hoy == 'atrasada' %}!{% else %}{{ forloop.counter }}{% endif %}</span>
+    <span class="cuerpo"><strong>{{ r.nombre }}</strong>
+      {% if r.confirmada %}<small class="sec">Hecha el {{ r.fecha_real|date:"d/m/Y" }}{% if r.gasto_bs %} · {{ r.gasto_bs|floatformat:0 }} Bs{% endif %}</small>
+      {% elif r.estado_hoy == 'atrasada' %}<small class="texto-peligro">Atrasada {{ r.dias_atraso }} días</small>{% endif %}</span>
+    <span class="fecha">{% if not r.confirmada %}{{ r.fecha_programada|date:"D d/m" }}{% endif %}</span>
+  </a>
+  {% endfor %}
+</section>
+{% endfor %}
+
+{% if es_dueno and ciclo.estado == 'activo' %}
+<div class="botones">
+  <a class="btn bloque grande" href="{% url 'productor:cosecha' ciclo.pk %}">🧺 Registrar cosecha</a>
+</div>
+<form method="post" action="{% url 'productor:cancelar' ciclo.pk %}" data-confirmar="¿Cancelar este ciclo?" data-confirmar-detalle="Úselo si se perdió el cultivo. El ciclo deja de estar en curso y pasa a su historial." data-confirmar-boton="Sí, cancelar ciclo" data-confirmar-peligro>
+  {% csrf_token %}<button class="btn peligro chico" type="submit">Cancelar este ciclo</button>
+</form>
+{% endif %}
+{% endblock %}

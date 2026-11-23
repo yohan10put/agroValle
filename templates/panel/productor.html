@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}{{ p }}{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'panel:productores' %}">‹ Productores</a></p>
+<h1>{{ p }}</h1>
+<div class="tarjeta">
+  <dl class="ficha-det">
+    <dt>Celular</dt><dd><a href="https://wa.me/591{{ p.username }}" hx-boost="false" target="_blank" rel="noopener">{{ p.username }}</a></dd>
+    <dt>Comunidad</dt><dd>{{ p.comunidad|default:"—" }}</dd>
+    <dt>Registrado</dt><dd>{{ p.date_joined|date:"d/m/Y" }}{% if p.registrado_por %} por {{ p.registrado_por }}{% else %} (autoregistro){% endif %}</dd>
+    <dt>Estado</dt><dd>{% if p.verificado %}<span class="etq">Verificado el {{ p.verificado_en|date:"d/m/Y" }}</span>{% else %}<span class="etq ambar">Sin verificar</span>{% endif %}
+      {% if not p.is_active %}<span class="etq gris">Cuenta desactivada</span>{% endif %}</dd>
+  </dl>
+  <div class="botones">
+    <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="verificar">
+      <button class="btn {% if p.verificado %}sec2{% endif %} chico" type="submit">{% if p.verificado %}Quitar verificación{% else %}✓ Verificar productor{% endif %}</button></form>
+    <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="activo">
+      <button class="btn {% if p.is_active %}peligro{% else %}sec2{% endif %} chico" type="submit">{% if p.is_active %}Desactivar cuenta{% else %}Activar cuenta{% endif %}</button></form>
+    <a class="btn sec2 chico" href="{% url 'agronomo:productor' p.pk %}">Ver seguimiento</a>
+  </div>
+</div>
+
+<h2>Agrónomo asignado</h2>
+<form method="post" class="form tarjeta">
+  {% csrf_token %}
+  {% include "includes/campos.html" %}
+  <button class="btn chico" type="submit">Guardar</button>
+</form>
+
+<h2>Ciclos</h2>
+<ul class="lista tarjeta">
+{% for c in ciclos %}<li><a href="{% url 'productor:ciclo' c.pk %}">{{ c.cultivo }} · {{ c.parcela.nombre }}</a><span>{{ c.fecha_inicio|date:"d/m/Y" }} · {{ c.get_estado_display }}</span></li>
+{% empty %}<li class="sec">Sin ciclos.</li>{% endfor %}
+</ul>
+{% endblock %}
