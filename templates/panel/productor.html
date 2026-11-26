@@ -27,6 +27,8 @@
   <button class="btn chico" type="submit">Guardar</button>
 </form>
 
+{% include "includes/ofertas_productor.html" %}
+
 <h2>Ciclos</h2>
 <ul class="lista tarjeta">
 {% for c in ciclos %}<li><a href="{% url 'productor:ciclo' c.pk %}">{{ c.cultivo }} · {{ c.parcela.nombre }}</a><span>{{ c.fecha_inicio|date:"d/m/Y" }} · {{ c.get_estado_display }}</span></li>

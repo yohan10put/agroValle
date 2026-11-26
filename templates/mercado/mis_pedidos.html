@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Mis pedidos{% endblock %}
+{% block contenido %}
+<p class="volver"><a href="{% url 'publico:ofertas' %}?tipo=compradores">{% icono "atras" %}Mercado</a></p>
+<div class="fila"><h1>Mis pedidos de compra</h1>
+  <a class="btn petrol chico" href="{% url 'mercado:pedido_nuevo' %}">{{ sitio.mercado.boton_pedido }}</a></div>
+{% for p in pedidos %}
+<div class="tarjeta{% if not p.activo %} inactivo{% endif %}">
+  <div class="fila"><strong class="t-lg">{{ p.cultivo.nombre }} · {{ p.cantidad_texto }}</strong>
+    {% if p.activo %}<span class="etq">Publicado</span>{% else %}<span class="etq gris">Retirado</span>{% endif %}</div>
+  <p class="sec">{{ p.titulo }} · {{ p.zona }} · {{ p.get_plazo_display }} · presupuesto {{ p.presupuesto_texto }} · publicado el {{ p.creado|date:"d/m/Y" }}</p>
+  <form method="post" action="{% url 'mercado:pedido_retirar' p.pk %}"{% if p.activo %} data-confirmar="¿Retirar este pedido?" data-confirmar-detalle="Ya no se mostrará a los productores. Puede volver a publicarlo después." data-confirmar-boton="Sí, retirar"{% endif %}>
+    {% csrf_token %}<button class="btn sec2 chico" type="submit">{% if p.activo %}Retirar (ya compré){% else %}Publicar de nuevo{% endif %}</button>
+  </form>
+</div>
+{% empty %}
+<div class="tarjeta vacio-tarjeta">
+  <span class="pilar-ico" aria-hidden="true">{% icono "lupa" %}</span>
+  <h2 class="mt-2">Todavía no publicó ningún pedido</h2>
+  <p>Cuente qué producto necesita, cuánto y en qué plazo. Los productores de Vallegrande le escribirán por WhatsApp.</p>
+  <div class="botones centrados"><a class="btn petrol" href="{% url 'mercado:pedido_nuevo' %}">+ Publicar primer pedido</a></div>
+</div>
+{% endfor %}
+{% endblock %}

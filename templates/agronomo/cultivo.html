@@ -22,7 +22,7 @@
   <form method="post" action="{% url 'agronomo:enviar_revision' cultivo.pk %}">{% csrf_token %}
     <button class="btn chico" type="submit">Enviar a revisión</button></form>
   {% endif %}
-  {% if user.es_admin and cultivo.estado != 'publicado' %}<a class="btn chico" href="{% url 'panel:revisar' cultivo.pk %}">Revisar y publicar</a>{% endif %}
+  {% if user.es_admin and cultivo.estado != 'publicado' %}<a class="btn petrol chico" href="{% url 'panel:revisar' cultivo.pk %}">Revisar y publicar</a>{% endif %}
 </div>
 
 {% for e in etapas %}
@@ -31,7 +31,7 @@
     <div class="etapa-tit compacta"><span class="num">{{ e.orden }}</span><h3>{{ e.nombre }}</h3></div>
     <span class="acciones">
       <a class="btn sec2 chico" href="{% url 'agronomo:etapa_editar' cultivo.pk e.pk %}">Editar</a>
-      <a class="btn chico" href="{% url 'agronomo:actividad_nueva' cultivo.pk %}?etapa={{ e.pk }}">+ Actividad</a>
+      <a class="btn sec2 chico" href="{% url 'agronomo:actividad_nueva' cultivo.pk %}?etapa={{ e.pk }}">+ Actividad</a>
     </span>
   </div>
   {% if e.descripcion %}<p class="sec">{{ e.descripcion|truncatechars:180 }}</p>{% endif %}
@@ -70,7 +70,7 @@
     {% csrf_token %}
     <input type="text" name="nombre" placeholder="Nueva variedad" required>
     <input type="text" name="descripcion" placeholder="Descripción (opcional)">
-    <button class="btn chico" type="submit">Agregar</button>
+    <button class="btn sec2 chico" type="submit">Agregar</button>
   </form>
 </div>
 {% endblock %}

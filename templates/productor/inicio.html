@@ -62,6 +62,11 @@
       <span><strong>Mis parcelas</strong><small>Los terrenos donde siembra.</small></span></span>
     <span class="ir">Ver parcelas {% icono "flecha" %}</span>
   </a>
+  <a class="modulo" href="{% url 'productor:ofertas' %}">
+    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "canasta" %}</span>
+      <span><strong>Mis ofertas</strong><small>Publique su cosecha para los compradores.</small></span></span>
+    <span class="ir">Ver ofertas {% icono "flecha" %}</span>
+  </a>
 </div>
 
 {% include "includes/identidad.html" %}

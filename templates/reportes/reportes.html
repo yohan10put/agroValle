@@ -90,4 +90,23 @@
 </table>
 </div>
 <p class="sec">Los gastos son los que anotan los productores al confirmar actividades; no todos los registran.</p>
+
+<h2>Mercado</h2>
+<div class="cifras">
+  <a class="cifra" href="{% url 'panel:mercado' %}"><b>{{ n_ofertas }}</b><span>ofertas visibles</span></a>
+  <a class="cifra" href="{% url 'panel:mercado' %}?tipo=compradores"><b>{{ n_pedidos }}</b><span>pedidos de compra</span></a>
+  <div class="cifra"><b>{{ n_vendedores }}</b><span>productores vendiendo</span></div>
+  <a class="cifra" href="{% url 'panel:compradores' %}"><b>{{ n_compradores }}</b><span>compradores registrados</span></a>
+</div>
+<div class="tarjeta tabla-scroll">
+<table class="tabla">
+  <thead><tr><th>Cultivo</th><th class="num">Ofertas</th><th class="num">Pedidos</th></tr></thead>
+  <tbody>
+  {% for m in mercado %}
+    <tr><td>{{ m.cultivo }}</td><td class="num">{{ m.ofertas }}</td><td class="num">{{ m.pedidos }}</td></tr>
+  {% empty %}<tr><td colspan="3" class="sec">Todavía no hay publicaciones en el mercado.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="sec">Ofertas filtradas por la zona elegida arriba; los pedidos se cuentan en todas las zonas.</p>
 {% endblock %}

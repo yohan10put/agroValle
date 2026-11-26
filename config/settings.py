@@ -4,6 +4,7 @@ Los valores sensibles se leen de variables de entorno (ver .env.example).
 La base de datos es siempre PostgreSQL (DATABASE_URL), en desarrollo y en producción.
 """
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -55,6 +56,8 @@ INSTALLED_APPS = [
     "apps.consultas",
     "apps.alertas",
     "apps.reportes",
+    "apps.sitio",
+    "apps.mercado",
 ]
 
 MIDDLEWARE = [
@@ -83,7 +86,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "apps.cuentas.context_processors.menu",
                 # EDITABLE: los textos de portada, Misión, Visión y contacto están en config/contenido_sitio.py
-                "config.contenido_sitio.contenido",
+                "apps.sitio.context_processors.contenido",
             ],
         },
     },
@@ -116,6 +119,9 @@ USE_I18N = True
 USE_TZ = True
 # Traducciones propias (textos nuevos de Django que aún no vienen en español)
 LOCALE_PATHS = [BASE_DIR / "locale"]
+
+# Clima en vivo de la portada (Open-Meteo). Se apaga en los tests para no usar la red.
+CLIMA_ACTIVO = os.environ.get("CLIMA_ACTIVO", "1") == "1" and "test" not in sys.argv[1:2]
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]

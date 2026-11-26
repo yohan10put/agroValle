@@ -43,6 +43,21 @@
       <span><strong>Contenido de cultivos</strong><small>Etapas y actividades de cada calendario.</small></span></span>
     <span class="ir">Editar {% icono "flecha" %}</span>
   </a>
+  <a class="modulo" href="{% url 'panel:mercado' %}">
+    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "canasta" %}</span>
+      <span><strong>Mercado</strong><small>Ofertas de productores y pedidos de compra.</small></span></span>
+    <span class="ir">Moderar {% icono "flecha" %}</span>
+  </a>
+  <a class="modulo" href="{% url 'panel:compradores' %}">
+    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "lupa" %}</span>
+      <span><strong>Compradores</strong><small>Cuentas de mayoristas, acopiadores y comerciantes.</small></span></span>
+    <span class="ir">Ver cuentas {% icono "flecha" %}</span>
+  </a>
+  <a class="modulo" href="{% url 'sitio:textos' %}">
+    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "lista" %}</span>
+      <span><strong>Textos de la portada</strong><small>Título, subtítulo, Misión y Visión.</small></span></span>
+    <span class="ir">Editar textos {% icono "flecha" %}</span>
+  </a>
 </div>
 <p class="sec mt-3"><a href="{% url 'admin:index' %}" hx-boost="false">Catálogo base (zonas, comunidades, variedades) en el administrador de Django</a></p>
 

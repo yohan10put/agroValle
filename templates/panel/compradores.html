@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Compradores{% endblock %}
+{% block contenido %}
+<p class="volver"><a href="{% url 'panel:inicio' %}">{% icono "atras" %}Panel</a></p>
+<div class="fila"><h1>Compradores</h1>
+  <a class="btn sec2 chico" href="{% url 'panel:mercado' %}?tipo=compradores">Ver sus pedidos</a></div>
+<p class="sec">Se registran solos desde el mercado para escribir a los productores y publicar pedidos. Si desactiva una cuenta, sus pedidos dejan de verse.</p>
+{% for c in compradores %}
+<div class="tarjeta{% if not c.is_active %} inactivo{% endif %}">
+  <div class="fila"><strong>{{ c }}</strong>
+    {% if c.is_active %}<span class="etq">Activo</span>{% else %}<span class="etq gris">Inactivo</span>{% endif %}</div>
+  <small class="sec">Celular: {{ c.telefono|default:c.username }} · {{ c.n_pedidos }} pedido{{ c.n_pedidos|pluralize }} activo{{ c.n_pedidos|pluralize }} · registrado el {{ c.date_joined|date:"d/m/Y" }}</small>
+  <form method="post" action="{% url 'panel:comprador_estado' c.pk %}" class="mt-2"{% if c.is_active %} data-confirmar="¿Desactivar a {{ c }}?" data-confirmar-detalle="No podrá entrar y sus pedidos dejarán de verse en el mercado." data-confirmar-boton="Sí, desactivar" data-confirmar-peligro{% endif %}>{% csrf_token %}
+    <button class="btn {% if c.is_active %}peligro{% else %}sec2{% endif %} chico" type="submit">{% if c.is_active %}Desactivar{% else %}Activar{% endif %}</button></form>
+</div>
+{% empty %}
+<p class="vacio">Todavía no hay compradores registrados.</p>
+{% endfor %}
+{% endblock %}

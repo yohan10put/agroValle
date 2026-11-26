@@ -18,9 +18,38 @@ editor = rol_requerido("agronomo")
 # --- Página pública -----------------------------------------------------------
 
 
+def _etapas_calendario(cultivo):
+    """Etapas del plan publicado con el día en que empiezan y terminan (relativo a la siembra)."""
+    etapas = []
+    for etapa in cultivo.plan_publicado.get("etapas", []):
+        dias = [a["dia"] for a in etapa["actividades"]]
+        if not dias:
+            continue
+        fin = max(a["dia"] + (a.get("ventana") or 0) for a in etapa["actividades"])
+        etapas.append({"nombre": etapa["nombre"], "desde": min(dias), "hasta": fin})
+    return etapas
+
+
 def inicio_publico(request):
-    cultivos = Cultivo.objects.filter(activo=True, version__gt=0)
-    return render(request, "publico/inicio.html", {"cultivos": cultivos})
+    from apps.mercado.models import Oferta, Pedido
+    from apps.sitio.clima import clima_actual
+
+    cultivos = list(Cultivo.objects.filter(activo=True, version__gt=0))
+    return render(
+        request,
+        "publico/inicio.html",
+        {
+            "cultivos": cultivos,
+            "calendarios": {
+                c.slug: {"nombre": c.nombre, "inicio": c.get_tipo_inicio_display(), "etapas": _etapas_calendario(c)}
+                for c in cultivos
+            },
+            # La portada solo informa del mercado (sin productos): cuántas publicaciones hay
+            "n_ofertas": Oferta.objects.visibles().count(),
+            "n_pedidos": Pedido.objects.visibles().count(),
+            "clima": clima_actual(),
+        },
+    )
 
 
 def ficha_cultivo(request, slug):
@@ -32,10 +61,6 @@ def ficha_cultivo(request, slug):
         "publico/ficha.html",
         {"cultivo": cultivo, "plan": cultivo.plan_publicado, "variedades": cultivo.variedades.all()},
     )
-
-
-def ofertas(request):
-    return render(request, "publico/ofertas.html")
 
 
 def aviso_legal(request):

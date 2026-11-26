@@ -1,0 +1,23 @@
+{% load agro %}
+{# Tarjeta de oferta. Contacto: con cuenta, WhatsApp directo; sin cuenta, registro simple de comprador. #}
+<article class="oferta" data-cultivo="{{ o.cultivo.slug }}">
+  <div class="oferta-cab">
+    <span class="oferta-foto" aria-hidden="true">{% with src=o.cultivo|cultivo_img %}{% if src %}<img src="{{ src }}" alt="" width="40" height="40">{% else %}{{ o.cultivo|emoji }}{% endif %}{% endwith %}</span>
+    <div>
+      <h3>{{ o.cultivo.nombre }}</h3>
+      <span class="estado-disponible">Disponible</span>
+    </div>
+  </div>
+  <p class="oferta-cantidad">{{ o.cantidad_texto }}</p>
+  <p class="oferta-precio"><strong>{{ o.precio_texto }}</strong> por {{ o.get_unidad_display }} <small>(referencial)</small></p>
+  {% if o.detalle %}<p class="oferta-detalle">{{ o.detalle }}</p>{% endif %}
+  <dl class="oferta-datos">
+    <div><dt>{% icono "mapa" %}<span class="visualmente-oculto">Comunidad</span></dt><dd>{{ o.productor.comunidad.nombre|default:"Vallegrande" }}</dd></div>
+    <div><dt>{% icono "persona" %}<span class="visualmente-oculto">Productor</span></dt><dd>{{ o.productor.get_full_name|default:o.productor.first_name }}</dd></div>
+  </dl>
+  {% if user.is_authenticated %}
+  <a class="btn petrol bloque" href="{{ o.whatsapp }}" target="_blank" rel="noopener" hx-boost="false">Contactar productor</a>
+  {% else %}
+  <a class="btn petrol bloque" href="{% url 'cuentas:registro_comprador' %}?next={{ request.get_full_path|urlencode }}">Contactar productor</a>
+  {% endif %}
+</article>

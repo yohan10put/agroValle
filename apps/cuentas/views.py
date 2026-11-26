@@ -10,7 +10,14 @@ from django.views.decorators.http import require_POST
 from apps.catalogo.models import Cultivo, Zona
 from apps.ciclos.models import CicloCultivo
 
-from .forms import AgronomoForm, AsignarAgronomoForm, EntrarForm, RegistroProductorForm, ZonaAgronomoForm
+from .forms import (
+    AgronomoForm,
+    AsignarAgronomoForm,
+    EntrarForm,
+    RegistroCompradorForm,
+    RegistroProductorForm,
+    ZonaAgronomoForm,
+)
 from .models import Usuario
 from .permisos import solo_admin, solo_agronomo
 
@@ -31,6 +38,24 @@ def registro(request):
         messages.success(request, "¡Bienvenido! Su cuenta fue creada. Ya puede registrar sus cultivos.")
         return redirect("productor:inicio")
     return render(request, "cuentas/registro.html", {"form": form})
+
+
+def registro_comprador(request):
+    """Registro simple para compradores: con la cuenta ven el contacto de los productores."""
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    siguiente = request.POST.get("next") or request.GET.get("next") or ""
+    if not url_has_allowed_host_and_scheme(siguiente, allowed_hosts={request.get_host()}):
+        siguiente = ""
+    if request.user.is_authenticated:
+        return redirect(siguiente or "cuentas:inicio")
+    form = RegistroCompradorForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        usuario = form.guardar()
+        login(request, usuario)
+        messages.success(request, "Cuenta creada. Ya puede contactar a los productores por WhatsApp.")
+        return redirect(siguiente or "publico:ofertas")
+    return render(request, "cuentas/registro_comprador.html", {"form": form, "next": siguiente})
 
 
 @login_required
@@ -149,6 +174,10 @@ def productor_admin(request, pk):
             p.verificado = not p.verificado
             p.verificado_en = timezone.now() if p.verificado else None
             p.save(update_fields=["verificado", "verificado_en"])
+            if p.verificado:
+                from apps.mercado.avisos import productor_verificado
+
+                productor_verificado(p)
             messages.success(request, f"{p} {'verificado' if p.verificado else 'marcado como no verificado'}.")
             return redirect("panel:productor", pk=p.pk)
         if accion == "activo":

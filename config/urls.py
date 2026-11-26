@@ -9,7 +9,9 @@ from apps.catalogo import views as catalogo
 from apps.ciclos import views as ciclos
 from apps.consultas import views as consultas
 from apps.cuentas import views as cuentas
+from apps.mercado import views as mercado
 from apps.reportes import views as reportes
+from apps.sitio import views as sitio
 
 admin.site.site_header = "AgroValle – Catálogo base"
 admin.site.site_title = "AgroValle"
@@ -17,7 +19,7 @@ admin.site.site_title = "AgroValle"
 publico = [
     path("", catalogo.inicio_publico, name="inicio"),
     path("cultivos/<slug:slug>/", catalogo.ficha_cultivo, name="ficha"),
-    path("ofertas/", catalogo.ofertas, name="ofertas"),
+    path("ofertas/", mercado.ofertas, name="ofertas"),
     path("aviso-legal/", catalogo.aviso_legal, name="aviso_legal"),
 ]
 
@@ -34,6 +36,10 @@ panel = [
     path("revision/<int:pk>/", catalogo.revisar, name="revisar"),
     path("reportes/", reportes.reportes, name="reportes"),
     path("reportes/ciclos.csv", reportes.exportar_ciclos, name="exportar_ciclos"),
+    path("mercado/", mercado.panel_mercado, name="mercado"),
+    path("mercado/<str:tipo>/<int:pk>/estado/", mercado.panel_mercado_estado, name="mercado_estado"),
+    path("compradores/", mercado.panel_compradores, name="compradores"),
+    path("compradores/<int:pk>/estado/", mercado.panel_comprador_estado, name="comprador_estado"),
 ]
 
 consultas_urls = [
@@ -84,15 +90,31 @@ productor = [
     path("ciclos/<int:pk>/cosecha/", ciclos.cosecha, name="cosecha"),
     path("ciclos/<int:pk>/cancelar/", ciclos.cancelar, name="cancelar"),
     path("historial/", ciclos.historial, name="historial"),
+    path("ofertas/", mercado.mis_ofertas, name="ofertas"),
+    path("ofertas/nueva/", mercado.nueva, name="oferta_nueva"),
+    path("ofertas/<int:pk>/retirar/", mercado.retirar, name="oferta_retirar"),
     path("sin-conexion/paginas.json", ciclos.paginas_sin_conexion, name="paginas_sin_conexion"),
+]
+
+sitio_urls = [
+    path("textos/", sitio.editar_textos, name="textos"),
+]
+
+# Pedidos de compra (compradores). El mercado público es publico:ofertas (/ofertas/).
+mercado_urls = [
+    path("mis-pedidos/", mercado.mis_pedidos, name="mis_pedidos"),
+    path("mis-pedidos/nuevo/", mercado.pedido_nuevo, name="pedido_nuevo"),
+    path("mis-pedidos/<int:pk>/retirar/", mercado.pedido_retirar, name="pedido_retirar"),
 ]
 
 urlpatterns = [
     path("", include((publico, "publico"))),
     path("cuentas/", include("apps.cuentas.urls")),
     path("panel/", include((panel, "panel"))),
+    path("panel/", include((sitio_urls, "sitio"))),
     path("agronomo/", include((agronomo, "agronomo"))),
     path("mi/", include((productor, "productor"))),
+    path("mercado/", include((mercado_urls, "mercado"))),
     path("consultas/", include((consultas_urls, "consultas"))),
     path("", include((alertas_urls, "alertas"))),
     path("admin/", admin.site.urls),

@@ -125,3 +125,33 @@ class ZonaAgronomoForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["agronomo"].queryset = Usuario.objects.filter(rol=Usuario.Rol.AGRONOMO, is_active=True)
+
+
+class RegistroCompradorForm(forms.Form):
+    """Registro simple del comprador: solo para ver el contacto de los productores."""
+
+    first_name = forms.CharField(label="Nombre", max_length=60)
+    last_name = forms.CharField(label="Apellidos", max_length=80, required=False)
+    telefono = forms.CharField(label="Celular (WhatsApp)", widget=forms.TextInput(attrs={"inputmode": "tel"}))
+    password = forms.CharField(
+        label="Contraseña", min_length=6, widget=forms.PasswordInput, help_text="Mínimo 6 caracteres."
+    )
+
+    def clean_telefono(self):
+        cel = normalizar_celular(self.cleaned_data["telefono"])
+        if Usuario.objects.filter(username=cel).exists():
+            raise forms.ValidationError("Ya existe una cuenta con este celular. Use “Entrar”.")
+        return cel
+
+    def guardar(self):
+        d = self.cleaned_data
+        u = Usuario(
+            username=d["telefono"],
+            telefono=d["telefono"],
+            first_name=d["first_name"].strip(),
+            last_name=d["last_name"].strip(),
+            rol=Usuario.Rol.COMPRADOR,
+        )
+        u.set_password(d["password"])
+        u.save()
+        return u

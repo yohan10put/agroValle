@@ -1,0 +1,24 @@
+{% load agro %}
+{# Tarjeta de pedido de compra (mismo estilo que la de oferta). "Ofrecer cosecha" abre WhatsApp del comprador #}
+{# con cuenta; sin cuenta, pide entrar.                                                                       #}
+<article class="oferta oferta-pedido" data-cultivo="{{ p.cultivo.slug }}">
+  <div class="oferta-cab">
+    <span class="oferta-foto" aria-hidden="true">{% with src=p.cultivo|cultivo_img %}{% if src %}<img src="{{ src }}" alt="" width="40" height="40">{% else %}{{ p.cultivo|emoji }}{% endif %}{% endwith %}</span>
+    <div>
+      <h3>{{ p.cultivo.nombre }}</h3>
+      <span class="estado-busca">Busca · {{ p.get_plazo_display }}</span>
+    </div>
+  </div>
+  <p class="oferta-cantidad">{{ p.cantidad_texto }}</p>
+  <p class="oferta-precio">{% if p.presupuesto is None %}Presupuesto <strong>a convenir</strong>{% else %}Paga hasta <strong>{{ p.presupuesto_texto }}</strong>{% endif %}</p>
+  <p class="oferta-detalle">{{ p.titulo }} · {{ p.get_tipo_comprador_display }} · {{ p.get_logistica_display }}</p>
+  <dl class="oferta-datos">
+    <div><dt>{% icono "mapa" %}<span class="visualmente-oculto">Zona</span></dt><dd>{{ p.zona }}</dd></div>
+    <div><dt>{% icono "persona" %}<span class="visualmente-oculto">Comprador</span></dt><dd>{{ p.nombre }}</dd></div>
+  </dl>
+  {% if user.is_authenticated %}
+  <a class="btn petrol bloque" href="{{ p.whatsapp }}" target="_blank" rel="noopener" hx-boost="false">Ofrecer cosecha</a>
+  {% else %}
+  <a class="btn petrol bloque" href="{% url 'cuentas:login' %}?next={{ request.get_full_path|urlencode }}">Ofrecer cosecha</a>
+  {% endif %}
+</article>

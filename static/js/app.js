@@ -86,6 +86,160 @@
   }
   window.confirmar = confirmar;
 
+  // ------------------------------------------------- portada: elegir cultivo
+  // El selector en arco cambia el cultivo grande y sus datos.
+  document.addEventListener("click", function (e) {
+    var opcion = e.target.closest(".portada-opcion");
+    if (!opcion) return;
+    var portada = opcion.closest("[data-portada]");
+    var n = opcion.getAttribute("data-cultivo");
+    portada.querySelectorAll(".portada-opcion").forEach(function (b) {
+      b.setAttribute("aria-pressed", b === opcion ? "true" : "false");
+    });
+    portada.querySelectorAll(".portada-figura").forEach(function (f) {
+      f.classList.toggle("activa", f.getAttribute("data-cultivo") === n);
+    });
+    portada.querySelectorAll(".portada-ficha").forEach(function (d) {
+      d.hidden = d.getAttribute("data-cultivo") !== n;
+    });
+  });
+
+  // ------------------------------------------- diálogos simples (publicar, calendario)
+  // <a data-abrir-dialogo="id"> abre el <dialog id="id">; sin JS, el enlace va a su página.
+  document.addEventListener("click", function (e) {
+    var abrir = e.target.closest("[data-abrir-dialogo]");
+    if (abrir) {
+      var d = document.getElementById(abrir.getAttribute("data-abrir-dialogo"));
+      if (d && d.showModal) {
+        e.preventDefault();
+        // "¿Qué quiere publicar?": preselecciona productor o comprador según la pestaña
+        var rol = abrir.getAttribute("data-rol");
+        var opcion = rol && d.querySelector("#rol-" + rol);
+        if (opcion) opcion.checked = true;
+        d.showModal();
+      }
+      return;
+    }
+    var cerrar = e.target.closest("[data-cerrar-dialogo]");
+    if (cerrar) { cerrar.closest("dialog").close(); return; }
+    // Tocar el fondo oscuro cierra el diálogo
+    if (e.target.matches("dialog.dialogo-form, dialog.dialogo-calendario")) e.target.close();
+  });
+
+  // ---------------------------------------- calculador del calendario (portada)
+  function fechaISO(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function sumarDias(base, dias) {
+    var d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+    d.setDate(d.getDate() + dias);
+    return d;
+  }
+  function textoFecha(d) {
+    return d.toLocaleDateString("es-BO", { day: "numeric", month: "short", year: "numeric" });
+  }
+  function pintarCalendario(dialogo) {
+    var datos = dialogo._cultivo;
+    var partes = dialogo.querySelector("#cal-fecha").value.split("-");
+    var lista = dialogo.querySelector("[data-cal-etapas]");
+    lista.innerHTML = "";
+    if (partes.length !== 3) return;
+    var base = new Date(+partes[0], +partes[1] - 1, +partes[2]);
+    datos.etapas.forEach(function (et, i) {
+      var li = document.createElement("li");
+      var num = document.createElement("span");
+      num.className = "cal-num";
+      num.textContent = String(i + 1);
+      var cuerpo = document.createElement("span");
+      var nombre = document.createElement("strong");
+      nombre.textContent = et.nombre;
+      var fechas = document.createElement("small");
+      var desde = sumarDias(base, et.desde), hasta = sumarDias(base, et.hasta);
+      fechas.textContent = et.desde === et.hasta ? textoFecha(desde) : textoFecha(desde) + " – " + textoFecha(hasta);
+      cuerpo.appendChild(nombre);
+      cuerpo.appendChild(fechas);
+      li.appendChild(num);
+      li.appendChild(cuerpo);
+      lista.appendChild(li);
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var enlace = e.target.closest("[data-calendario]");
+    var dialogo = document.getElementById("dialogo-calendario");
+    var fuente = document.getElementById("datos-calendario");
+    if (!enlace || !dialogo || !fuente || !dialogo.showModal) return;
+    var datos = JSON.parse(fuente.textContent)[enlace.getAttribute("data-calendario")];
+    if (!datos || !datos.etapas.length) return;   // sin etapas: va a la ficha
+    e.preventDefault();
+    dialogo._cultivo = datos;
+    dialogo.querySelector("#t-calendario").textContent = "Calendario de " + datos.nombre.toLowerCase();
+    dialogo.querySelector("[data-cal-inicio]").textContent = datos.inicio + " · " + datos.etapas.length + " etapas";
+    dialogo.querySelector("[data-cal-etiqueta]").textContent =
+      datos.inicio === "Trasplante" ? "Fecha de trasplante" : "Fecha de siembra";
+    dialogo.querySelector("[data-cal-ficha]").href = enlace.href;
+    var fecha = dialogo.querySelector("#cal-fecha");
+    if (!fecha.value) fecha.value = fechaISO(new Date());
+    pintarCalendario(dialogo);
+    dialogo.showModal();
+  });
+  document.addEventListener("input", function (e) {
+    if (e.target.id === "cal-fecha") pintarCalendario(document.getElementById("dialogo-calendario"));
+  });
+
+  // ------------------------------------------------ filtros de ofertas (portada)
+  document.addEventListener("click", function (e) {
+    var boton = e.target.closest("[data-filtro-ofertas] [data-filtro]");
+    if (!boton) return;
+    var grupo = boton.closest("[data-filtro-ofertas]");
+    var seccion = grupo.parentNode;
+    var filtro = boton.getAttribute("data-filtro");
+    grupo.querySelectorAll("[data-filtro]").forEach(function (b) {
+      b.setAttribute("aria-pressed", b === boton ? "true" : "false");
+    });
+    var visibles = 0;
+    seccion.querySelectorAll("[data-lista-ofertas] .oferta").forEach(function (o) {
+      var ver = !filtro || o.getAttribute("data-cultivo") === filtro;
+      o.hidden = !ver;
+      if (ver) visibles++;
+    });
+    var vacio = seccion.querySelector("[data-sin-ofertas]");
+    if (vacio) vacio.hidden = visibles > 0;
+  });
+
+  // ------------------------------- menú: marca la sección de la portada que se ve
+  var observador = null;
+  function seguirSecciones() {
+    if (observador) { observador.disconnect(); observador = null; }
+    var enlaces = document.querySelectorAll(".nav-principal a[data-seccion]");
+    if (!enlaces.length || !("IntersectionObserver" in window)) return;
+    var inicio = document.querySelector(".nav-principal a:not([data-seccion])");
+    var secciones = [];
+    enlaces.forEach(function (a) {
+      var s = document.getElementById(a.getAttribute("data-seccion"));
+      if (s) secciones.push(s);
+    });
+    if (!secciones.length) return;   // no estamos en la portada
+    function marcar(id) {
+      [inicio].concat(Array.prototype.slice.call(enlaces)).forEach(function (a) {
+        if (!a) return;
+        var activo = id ? a.getAttribute("data-seccion") === id : a === inicio;
+        a.classList.toggle("activo", activo);
+        if (activo) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      });
+    }
+    observador = new IntersectionObserver(function () {
+      // La sección activa es la última cuyo inicio ya pasó el 40 % superior de la pantalla
+      var actual = "";
+      secciones.forEach(function (s) {
+        if (s.getBoundingClientRect().top < window.innerHeight * 0.4) actual = s.id;
+      });
+      marcar(actual);
+    }, { threshold: [0, 0.25, 0.5, 0.75, 1] });
+    secciones.forEach(function (s) { observador.observe(s); });
+  }
+  document.addEventListener("DOMContentLoaded", seguirSecciones);
+  document.addEventListener("htmx:afterSettle", seguirSecciones);
+
   // ------------------------------------------------------- menú del celular
   // Un solo botón abre y cierra el menú. Se cierra con Escape, tocando fuera
   // o al elegir una opción. En escritorio el menú está siempre visible.

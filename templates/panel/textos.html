@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Editar textos{% endblock %}
+{% block contenido %}
+<p class="volver"><a href="{% url 'publico:inicio' %}#nosotros">{% icono "atras" %}Página de inicio</a></p>
+<div class="form-pagina">
+  <h1>Editar textos de la portada</h1>
+  <p class="sec">Los cambios se ven enseguida en la página de inicio, para todos. “Restaurar” vuelve a los textos originales del archivo <code>config/contenido_sitio.py</code>.</p>
+  <form method="post" class="form tarjeta">
+    {% csrf_token %}
+    {% include "includes/campos.html" %}
+    <div class="botones">
+      <button class="btn grande" type="submit" name="accion" value="guardar">Guardar textos</button>
+      <a class="btn sec2" href="{% url 'publico:inicio' %}#nosotros">Cancelar</a>
+    </div>
+  </form>
+  {% if hay_cambios %}
+  <form method="post" class="mt-5" data-confirmar="¿Restaurar los textos originales?" data-confirmar-detalle="Se borran los cambios hechos desde la web y vuelven los textos del archivo." data-confirmar-boton="Sí, restaurar" data-confirmar-peligro>
+    {% csrf_token %}<button class="btn peligro chico" type="submit" name="accion" value="restaurar">Restaurar textos originales</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

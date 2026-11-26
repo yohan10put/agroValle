@@ -3,65 +3,156 @@
 {% block contenido %}
 {# EDITABLE: los textos de esta página (portada, cómo funciona, Misión y Visión) están en config/contenido_sitio.py #}
 
-<section class="heroe">
-  <div class="heroe-escena" aria-hidden="true">
-    <span class="flotante f1"><img class="fruto" src="{% static 'img/cultivos/papa.svg' %}" alt="" width="200" height="200"></span>
-    <span class="flotante f2"><img class="fruto" src="{% static 'img/cultivos/tomate.svg' %}" alt="" width="200" height="200"></span>
-    <span class="flotante f3"><img class="fruto" src="{% static 'img/cultivos/maiz.svg' %}" alt="" width="200" height="200"></span>
+{# Portada: el cultivo es el protagonista. El selector en arco (derecha) cambia el #}
+{# cultivo que se ve al centro y sus datos (arriba a la izquierda).                 #}
+{# Textos: config/contenido_sitio.py → SITIO["portada"]. Cultivos: los publicados.  #}
+<section class="portada" id="inicio" aria-labelledby="t-portada" data-portada>
+  <div class="portada-escena" aria-hidden="true">
+    {% for c in cultivos %}
+    <div class="portada-figura{% if forloop.first %} activa{% endif %}" data-cultivo="{{ forloop.counter0 }}">{% cultivo_figura c perezosa=False %}</div>
+    {% empty %}
+    <div class="portada-figura activa"><span class="flotante"><img class="fruto" src="{% static 'img/cultivos/papa.svg' %}" alt="" width="200" height="200"></span><span class="sombra-suelo"></span></div>
+    {% endfor %}
   </div>
-  <div class="heroe-texto">
-    <span class="eyebrow eyebrow-claro">{{ sitio.lema }}</span>
-    <h1>{{ sitio.portada.titulo }}</h1>
-    <p>{{ sitio.portada.subtitulo }}</p>
-    {% if not user.is_authenticated %}
-    <div class="botones">
-      <a class="btn" href="{% url 'cuentas:registro' %}">{{ sitio.portada.boton_registro }}</a>
-      <a class="btn sec2" href="{% url 'cuentas:login' %}">{{ sitio.portada.boton_entrar }}</a>
+
+  <div class="portada-datos">
+    {# Clima real de Vallegrande (Open-Meteo, apps/sitio/clima.py). Si no hay datos, no se muestra. #}
+    {% if clima %}<p class="clima" title="Clima actual estimado: promedio de 3 modelos meteorológicos (Open-Meteo), se actualiza cada 15 minutos"><span class="clima-punto" aria-hidden="true"></span>{{ clima.lugar }} · {{ clima.temperatura }}°C{% if clima.estado %} {{ clima.estado }}{% endif %} · Humedad {{ clima.humedad }}%</p>{% endif %}
+    {% if cultivos %}
+    <div aria-live="polite">
+    {% for c in cultivos %}
+    <dl class="portada-ficha" data-cultivo="{{ forloop.counter0 }}" {% if not forloop.first %}hidden{% endif %}>
+      <dt class="visualmente-oculto">Cultivo</dt><dd class="portada-ficha-nombre">{{ c.nombre }}</dd>
+      <dt class="visualmente-oculto">Inicio</dt><dd>{{ c.get_tipo_inicio_display }}</dd>
+      <dt class="visualmente-oculto">Duración</dt><dd>Unos {{ c.duracion_dias }} días</dd>
+      <dd><a href="{% url 'publico:ficha' c.slug %}">Ver su calendario</a></dd>
+    </dl>
+    {% endfor %}
     </div>
+    {% endif %}
+  </div>
+
+  {% if cultivos %}
+  <div class="portada-selector" role="group" aria-label="Elegir cultivo">
+    {% for c in cultivos %}
+    <button type="button" class="portada-opcion" data-cultivo="{{ forloop.counter0 }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"
+            style="--i: {{ forloop.counter0 }}; --n: {{ cultivos|length }}">
+      {% with src=c|cultivo_img %}{% if src %}<img src="{{ src }}" alt="" width="40" height="40">{% else %}<span aria-hidden="true">{{ c|emoji }}</span>{% endif %}{% endwith %}
+      <span class="visualmente-oculto">{{ c.nombre }}</span>
+    </button>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="portada-texto">
+    <p class="portada-lema">{{ sitio.lema }}</p>
+    <h1 id="t-portada">{{ sitio.portada.titulo }}</h1>
+    <p class="portada-sub">{{ sitio.portada.subtitulo }}</p>
+  </div>
+
+  <div class="portada-accion">
+    {% if not user.is_authenticated %}
+    <a class="portada-cta" href="{% url 'cuentas:registro' %}">{{ sitio.portada.boton_registro }}</a>
+    <a class="portada-secundario" href="{% url 'cuentas:login' %}">{{ sitio.portada.boton_entrar }}</a>
     {% else %}
-    <div class="botones"><a class="btn" href="{% url 'cuentas:inicio' %}">{{ sitio.portada.boton_inicio }}</a></div>
+    <a class="portada-cta" href="{% url 'cuentas:inicio' %}">{{ sitio.portada.boton_inicio }}</a>
     {% endif %}
   </div>
 </section>
 
-<section class="seccion" aria-labelledby="t-como">
-  <div class="seccion-cab"><span class="eyebrow">Paso a paso</span><h2 id="t-como">{{ sitio.como_funciona.titulo }}</h2></div>
+{# ----------------------------------------------------- 2. Cómo funciona (fondo blanco) #}
+<section class="banda banda-blanca" id="como-funciona" aria-labelledby="t-como">
+  <div class="seccion-cab"><span class="eyebrow">{{ sitio.como_funciona.etiqueta }}</span><h2 id="t-como">{{ sitio.como_funciona.titulo }}</h2></div>
   <ol class="pilares">
     {% for p in sitio.como_funciona.pilares %}
     <li class="tarjeta pilar">
+      <span class="pilar-num" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>
       <span class="pilar-ico" aria-hidden="true">{% icono p.icono %}</span>
-      <span class="pilar-num" aria-hidden="true">{{ forloop.counter }}</span>
-      <h3>{{ p.titulo }}</h3>
+      <h3><span class="visualmente-oculto">Paso {{ forloop.counter }}: </span>{{ p.titulo }}</h3>
       <p>{{ p.texto }}</p>
     </li>
     {% endfor %}
   </ol>
 </section>
 
-<section class="seccion" aria-labelledby="t-cultivos">
-  <div class="seccion-cab"><span class="eyebrow">Calendarios</span><h2 id="t-cultivos">Cultivos</h2>
-    <p class="sec">Toque un cultivo para ver sus etapas y actividades.</p></div>
-  <div class="rejilla">
+{# ----------------------------------------------------------- 3. Cultivos (fondo alabastro) #}
+<section class="banda" id="cultivos" aria-labelledby="t-cultivos">
+  <div class="seccion-cab">
+    <span class="eyebrow">{{ sitio.cultivos.etiqueta }}</span><h2 id="t-cultivos">{{ sitio.cultivos.titulo }}</h2>
+    {% if sitio.cultivos.subtitulo %}<p class="seccion-sub">{{ sitio.cultivos.subtitulo }}</p>{% endif %}
+  </div>
+  {# Grilla 3 × 2 (escritorio) / 2 (tablet y celular). Cada tarjeta: cabecera visual · cuerpo · pie de acción. #}
+  {# Toda la tarjeta es clicable: el enlace "Ver calendario" se estira sobre ella (abre el calculador).     #}
+  <div class="rejilla rejilla-cultivos">
     {% for c in cultivos %}
-    <a class="tarjeta cultivo-card" href="{% url 'publico:ficha' c.slug %}">
-      <div class="foto escenario">{% cultivo_figura c %}</div>
-      <div class="txt"><strong>{{ c.nombre }}</strong><small>{{ c.get_tipo_inicio_display }}</small>
-        <span class="ir">Ver calendario {% icono "flecha" %}</span></div>
-    </a>
+    <article class="tarjeta cultivo-card">
+      <div class="cultivo-visual escenario">{% cultivo_figura c %}</div>
+      <div class="cultivo-cuerpo">
+        <h3>{{ c.nombre }}</h3>
+        <p class="cultivo-meta"><span class="etq azul">{{ c.get_tipo_inicio_display }}</span><span>Ciclo de unos {{ c.duracion_dias }} días</span></p>
+      </div>
+      <div class="cultivo-pie">
+        <a class="ir cultivo-enlace" href="{% url 'publico:ficha' c.slug %}" data-calendario="{{ c.slug }}" hx-boost="false">Ver calendario {% icono "flecha" %}<span class="visualmente-oculto"> de {{ c.nombre|lower }}</span></a>
+      </div>
+    </article>
     {% empty %}
     <p class="vacio">Pronto publicaremos las fichas de los cultivos.</p>
     {% endfor %}
   </div>
 </section>
 
-{% include "includes/identidad.html" %}
-
-<section class="seccion" aria-labelledby="t-ofertas">
-  <div class="seccion-cab"><span class="eyebrow">Comercialización</span><h2 id="t-ofertas">Ofertas de productores</h2></div>
-  <a class="modulo" href="{% url 'publico:ofertas' %}">
-    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "canasta" %}</span>
-      <span><strong>Ver productos disponibles</strong><small>Papa, maíz, tomate y más, directo del productor.</small></span></span>
-    <span class="ir">Ver ofertas {% icono "flecha" %}</span>
-  </a>
+{# -------------------------------------------------- 4. Mercado (fondo blanco, solo informativo) #}
+{# Aquí NO se muestran productos: solo se explica la función y se lleva al mercado (/ofertas/).   #}
+{# EDITABLE: textos en config/contenido_sitio.py → SITIO["mercado"].                              #}
+<section class="banda banda-blanca" id="mercado" aria-labelledby="t-mercado-inicio">
+  <div class="mercado-info">
+    <div class="mercado-info-texto">
+      <span class="eyebrow">{{ sitio.mercado.etiqueta }}</span>
+      <h2 id="t-mercado-inicio">{{ sitio.mercado.titulo }}</h2>
+      <p class="mercado-info-lead">{{ sitio.mercado.texto }}</p>
+      <div class="mercado-info-cta">
+        <a class="btn petrol" href="{% url 'publico:ofertas' %}">{{ sitio.mercado.boton }} {% icono "flecha" %}</a>
+        <p class="sec">{{ sitio.mercado.nota }}</p>
+      </div>
+    </div>
+    <ul class="mercado-lados">
+      <li class="mercado-lado mercado-lado-vende">
+        <span class="mercado-lado-ico" aria-hidden="true">{% icono "canasta" %}</span>
+        <div>
+          <h3>{{ sitio.mercado.vende_titulo }}</h3>
+          <p>{{ sitio.mercado.vende_texto }}</p>
+          {% if n_ofertas %}<p class="mercado-lado-n"><strong>{{ n_ofertas }}</strong> cosecha{{ n_ofertas|pluralize }} publicada{{ n_ofertas|pluralize }} ahora</p>{% endif %}
+        </div>
+      </li>
+      <li class="mercado-lado mercado-lado-busca">
+        <span class="mercado-lado-ico" aria-hidden="true">{% icono "lupa" %}</span>
+        <div>
+          <h3>{{ sitio.mercado.busca_titulo }}</h3>
+          <p>{{ sitio.mercado.busca_texto }}</p>
+          {% if n_pedidos %}<p class="mercado-lado-n"><strong>{{ n_pedidos }}</strong> pedido{{ n_pedidos|pluralize }} de compra activo{{ n_pedidos|pluralize }}</p>{% endif %}
+        </div>
+      </li>
+    </ul>
+  </div>
 </section>
+
+{# ---------------------------------------------------------- 5. Nosotros (fondo alabastro) #}
+{% include "includes/identidad.html" with clase_seccion="banda" editable=True %}
+
+{# Calculador del calendario: lo abre "Ver calendario" (app.js). Datos del plan publicado. #}
+{{ calendarios|json_script:"datos-calendario" }}
+<dialog id="dialogo-calendario" class="dialogo dialogo-calendario" aria-labelledby="t-calendario">
+  <h2 id="t-calendario"></h2>
+  <p class="sec" data-cal-inicio></p>
+  <div class="campo">
+    <label for="cal-fecha" data-cal-etiqueta>Fecha de siembra</label>
+    <input type="date" id="cal-fecha">
+  </div>
+  <ol class="cal-etapas" data-cal-etapas></ol>
+  <p class="sec">Fechas aproximadas. Al registrarse, el calendario le avisa cada actividad.</p>
+  <div class="botones">
+    <button type="button" class="btn sec2" data-cerrar-dialogo>Cerrar</button>
+    <a class="btn petrol" href="#" data-cal-ficha>Ver ficha completa</a>
+  </div>
+</dialog>
 {% endblock %}

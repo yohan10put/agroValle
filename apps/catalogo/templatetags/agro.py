@@ -1,4 +1,5 @@
 from django import template
+from django.contrib.staticfiles import finders
 from django.utils.html import format_html
 from django.templatetags.static import static
 from django.utils.safestring import mark_safe
@@ -26,6 +27,8 @@ ICONOS = {
     "flecha": '<path d="M5 12h14M13 6l6 6-6 6"/>',
     "atras": '<path d="M15 6l-6 6 6 6"/>',
     "descarga": '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/>',
+    "lupa": '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+    "whatsapp": '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9.5 9.5c.3 1.6 1.4 3.2 3 4.1l1.2-1 2 .8-.4 1.6c-3 .2-6.6-3.2-6.6-6.4l1.6-.4.8 2z"/>',
     "lista":'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
 }
 
@@ -66,29 +69,59 @@ def dias_texto(dia):
 ILUSTRADOS = set(EMOJIS)
 
 
-@register.simple_tag
-def cultivo_figura(cultivo):
-    """Figura del cultivo "suspendida en el aire" con su sombra en el suelo.
+def _foto_estatica(slug):
+    """Foto real del cultivo (fondo transparente) en static/img/cultivos/fotos/<slug>.webp, si existe."""
+    ruta = f"img/cultivos/fotos/{slug}.webp"
+    return static(ruta) if slug and finders.find(ruta) else ""
 
-    - Foto subida en PNG/WebP/SVG (fondo transparente): flota como la ilustración.
-    - Foto subida en JPG: se muestra a lo ancho (una foto rectangular no puede flotar).
-    - Sin foto: la ilustración del cultivo, o el emoji si no hay ilustración.
-    """
+
+@register.filter
+def cultivo_img(cultivo):
+    """Imagen pequeña del cultivo (íconos del selector y de las ofertas): siempre la
+    ilustración; si no hay, la foto subida; si tampoco, "" (se usa el emoji)."""
+    slug = getattr(cultivo, "slug", "")
+    if slug in ILUSTRADOS:
+        return static(f"img/cultivos/{slug}.svg")
     imagen = getattr(cultivo, "imagen", None)
+    return imagen.url if imagen else ""
+
+
+@register.simple_tag
+def cultivo_figura(cultivo, perezosa=True):
+    """Figura grande del cultivo (portada y tarjetas).
+
+    Prioridad: foto subida desde el sistema → foto en static/img/cultivos/fotos/
+    → ilustración → emoji.
+    - Fotos con fondo transparente (PNG/WebP/SVG): se apoyan en el suelo con su
+      propia sombra y tienen una animación de "asentarse" (no flotan).
+    - Foto JPG: se muestra a lo ancho (una foto rectangular no puede flotar).
+    - Ilustración: flota sobre su sombra.
+    perezosa=False carga la imagen enseguida (portada: se ve apenas se elige).
+    """
+    carga = "lazy" if perezosa else "eager"
+    imagen = getattr(cultivo, "imagen", None)
+    slug = getattr(cultivo, "slug", "")
     if imagen:
         if not imagen.name.lower().endswith((".png", ".webp", ".svg")):
-            return format_html('<img class="foto-cubre" src="{}" alt="" loading="lazy">', imagen.url)
-        src = imagen.url
-    elif getattr(cultivo, "slug", "") in ILUSTRADOS:
-        src = static(f"img/cultivos/{cultivo.slug}.svg")
+            return format_html('<img class="foto-cubre" src="{}" alt="" loading="{}">', imagen.url, carga)
+        foto = imagen.url
     else:
+        foto = _foto_estatica(slug)
+    if foto:
         return format_html(
-            '<span class="flotante"><span class="fruto fruto-emoji">{}</span></span>'
+            '<span class="flotante flotante-foto"><img class="fruto fruto-foto" src="{}" alt="" loading="{}"></span>',
+            foto,
+            carga,
+        )
+    if slug in ILUSTRADOS:
+        return format_html(
+            '<span class="flotante"><img class="fruto" src="{}" alt="" width="200" height="200" loading="{}"></span>'
             '<span class="sombra-suelo" aria-hidden="true"></span>',
-            emoji(cultivo),
+            static(f"img/cultivos/{slug}.svg"),
+            carga,
         )
     return format_html(
-        '<span class="flotante"><img class="fruto" src="{}" alt="" width="200" height="200" loading="lazy"></span>'
+        '<span class="flotante"><span class="fruto fruto-emoji">{}</span></span>'
         '<span class="sombra-suelo" aria-hidden="true"></span>',
-        src,
+        emoji(cultivo),
     )

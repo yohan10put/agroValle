@@ -132,8 +132,31 @@ def reportes(request):
         "cultivos_sin_ref": [c.nombre for c in cultivos if not c.rendimiento_ref_kg_ha],
         "cosechas_reales": cosechas_reales,
         "gastos": gastos,
+        **_mercado(zona_id),
     }
     return render(request, "reportes/reportes.html", contexto)
+
+
+def _mercado(zona_id):
+    """6. Mercado: ofertas y pedidos visibles por cultivo. Las ofertas se filtran por la
+    zona del productor; los pedidos no (su zona es texto libre, a veces fuera de Vallegrande)."""
+    from apps.mercado.models import Oferta, Pedido
+
+    ofertas = _filtrar_zona(Oferta.objects.visibles(), zona_id, "productor__comunidad__zona_id")
+    pedidos = Pedido.objects.visibles()
+    n_of = dict(ofertas.values_list("cultivo__nombre").annotate(n=Count("id")))
+    n_pe = dict(pedidos.values_list("cultivo__nombre").annotate(n=Count("id")))
+    filas = [
+        {"cultivo": nombre, "ofertas": n_of.get(nombre, 0), "pedidos": n_pe.get(nombre, 0)}
+        for nombre in sorted(set(n_of) | set(n_pe))
+    ]
+    return {
+        "mercado": filas,
+        "n_ofertas": ofertas.count(),
+        "n_pedidos": pedidos.count(),
+        "n_compradores": Usuario.objects.filter(rol=Usuario.Rol.COMPRADOR, is_active=True).count(),
+        "n_vendedores": ofertas.values("productor").distinct().count(),
+    }
 
 
 @solo_admin

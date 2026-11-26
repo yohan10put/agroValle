@@ -20,7 +20,7 @@
   <strong>Hay una versión nueva del plan de {{ ciclo.cultivo }}</strong> (usted sigue la versión {{ ciclo.version_plan }},
   la nueva es la {{ ciclo.cultivo.version }}). Si la aplica, solo cambian las actividades que aún no hizo.
   <form method="post" action="{% url 'productor:actualizar_plan' ciclo.pk %}">{% csrf_token %}
-    <button class="btn chico" type="submit">Aplicar el plan nuevo</button></form>
+    <button class="btn petrol chico" type="submit">Aplicar el plan nuevo</button></form>
 </div>
 {% elif ciclo.hay_plan_nuevo %}
 <div class="aviso alerta">El productor sigue la versión {{ ciclo.version_plan }} del plan; hay una versión {{ ciclo.cultivo.version }} publicada.</div>

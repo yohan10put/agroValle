@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Registro de comprador{% endblock %}
+{% block clase_registrarme %}petrol {% endblock %}{% block clase_registrarme_menu %}petrol {% endblock %}
+{% block contenido %}
+<div class="acceso">
+  <div class="acceso-cab">
+    <span class="marca-logo" aria-hidden="true">{% icono "canasta" %}</span>
+    <h1>Registro de comprador</h1>
+    <p>Con una cuenta simple puede escribir a los productores por WhatsApp.</p>
+  </div>
+  <form method="post" class="form tarjeta" hx-boost="false">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% include "includes/campos.html" %}
+    <button class="btn bloque grande" type="submit">Crear mi cuenta</button>
+  </form>
+  <div class="acceso-pie">
+    <p class="sec">¿Ya tiene cuenta? <a href="{% url 'cuentas:login' %}?next={{ next|urlencode }}">Entrar</a></p>
+    <p class="sec">¿Es productor? <a href="{% url 'cuentas:registro' %}">Regístrese como productor</a></p>
+    <p class="sec">Al registrarse acepta el <a href="{% url 'publico:aviso_legal' %}">aviso legal</a>.</p>
+  </div>
+</div>
+{% endblock %}

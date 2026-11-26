@@ -9,11 +9,27 @@ def menu(request):
     u = request.user
     contexto = {"n_avisos": 0}
     if not u.is_authenticated:
-        items = [
-            ("Inicio", reverse("publico:inicio"), "casa"),
-            ("Ofertas", reverse("publico:ofertas"), "canasta"),
+        # Visitantes: cada enlace lleva a una sección de la portada. En la portada,
+        # app.js marca el enlace de la sección que se está viendo.
+        inicio = reverse("publico:inicio")
+        secciones = [
+            ("Inicio", inicio, "casa", ""),
+            ("Cómo funciona", inicio + "#como-funciona", "lista", "como-funciona"),
+            ("Cultivos", inicio + "#cultivos", "hoja", "cultivos"),
+            ("Ofertas", reverse("publico:ofertas"), "canasta", ""),   # página del mercado
+            ("Nosotros", inicio + "#nosotros", "personas", "nosotros"),
         ]
-        contexto["menu_items"] = _marcar(request, items)
+        contexto["menu_items"] = [
+            {
+                "texto": texto,
+                "url": url,
+                "icono": icono,
+                "contador": 0,
+                "seccion": seccion,
+                "activo": url == request.path,
+            }
+            for texto, url, icono, seccion in secciones
+        ]
         return contexto
 
     from apps.consultas.views import n_pendientes
@@ -27,6 +43,7 @@ def menu(request):
             ("Productores", reverse("panel:productores"), "personas"),
             ("Revisión", reverse("panel:revision"), "check"),
             ("Alertas", reverse("alertas:lista"), "campana"),
+            ("Mercado", reverse("panel:mercado"), "canasta"),
             ("Reportes", reverse("panel:reportes"), "grafico"),
         ]
     elif u.es_agronomo:
@@ -36,6 +53,7 @@ def menu(request):
             ("Alertas", reverse("alertas:lista"), "campana"),
             ("Registrar", reverse("agronomo:registrar_productor"), "mas"),
             ("Cultivos", reverse("agronomo:cultivos"), "hoja"),
+            ("Mercado", reverse("publico:ofertas"), "canasta"),
         ]
     elif u.es_productor:
         items = [
@@ -44,9 +62,14 @@ def menu(request):
             ("Consultas", reverse("consultas:lista"), "chat"),
             ("Parcelas", reverse("productor:parcelas"), "mapa"),
             ("Historial", reverse("productor:historial"), "lista"),
+            ("Ofertas", reverse("productor:ofertas"), "canasta"),
         ]
     else:
-        items = [("Ofertas", reverse("publico:ofertas"), "canasta")]
+        # Comprador: el mercado y sus pedidos de compra
+        items = [
+            ("Mercado", reverse("publico:ofertas"), "canasta"),
+            ("Mis pedidos", reverse("mercado:mis_pedidos"), "lupa"),
+        ]
     contexto["menu_items"] = _marcar(request, items)
     contexto["rol"] = u.rol if not u.is_superuser else "admin"
     return contexto

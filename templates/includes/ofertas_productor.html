@@ -1,0 +1,12 @@
+{# Ofertas de un productor en el mercado (lo ven su agrónomo y el administrador). Requiere `p`. #}
+<h2>Cosecha en el mercado</h2>
+{% if not p.verificado %}<p class="sec">Todavía no está verificado: no puede publicar cosecha hasta que el administrador lo verifique.</p>{% endif %}
+{% for o in p.ofertas.all %}
+<div class="tarjeta{% if not o.activa %} inactivo{% endif %}">
+  <div class="fila"><strong>{{ o.cultivo.nombre }} · {{ o.cantidad_texto }} · {{ o.precio_texto }} / {{ o.get_unidad_display }}</strong>
+    {% if o.activa %}<span class="etq">Publicada</span>{% else %}<span class="etq gris">Retirada</span>{% endif %}</div>
+  <small class="sec">Publicada el {{ o.creada|date:"d/m/Y" }}{% if o.detalle %} · {{ o.detalle }}{% endif %}</small>
+</div>
+{% empty %}
+<p class="sec">No tiene ofertas publicadas.</p>
+{% endfor %}

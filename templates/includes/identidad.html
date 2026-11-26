@@ -1,8 +1,12 @@
 {% load agro %}
-{# Bloque de Misión y Visión. Se usa en la portada y en los paneles de inicio. #}
-{# EDITABLE: el texto NO se cambia aquí, sino en config/contenido_sitio.py (claves "identidad_titulo", "mision" y "vision"). #}
-<section class="seccion" aria-labelledby="t-identidad">
-  <div class="seccion-cab"><span class="eyebrow">{{ sitio.nombre }}</span><h2 id="t-identidad">{{ sitio.identidad_titulo }}</h2></div>
+{# Bloque de Misión y Visión. Se usa en la portada (sección Nosotros) y en los paneles de inicio. #}
+{# EDITABLE: el texto NO se cambia aquí, sino en config/contenido_sitio.py ("identidad_titulo", "mision", "vision") #}
+{# o, para el administrador, con el botón "Editar textos".                                                          #}
+<section class="{{ clase_seccion|default:'seccion' }}" id="nosotros" aria-labelledby="t-identidad">
+  <div class="seccion-cab seccion-cab-accion">
+    <div><span class="eyebrow">{{ sitio.nombre }}</span><h2 id="t-identidad">{{ sitio.identidad_titulo }}</h2></div>
+    {% if editable and user.is_authenticated and user.es_admin %}<a class="btn sec2 chico" href="{% url 'sitio:textos' %}">{% icono "lista" %} Editar textos</a>{% endif %}
+  </div>
   <div class="identidad-rejilla">
     <article class="tarjeta identidad-tarjeta">
       <h3>{% icono "brote" %} Misión</h3>

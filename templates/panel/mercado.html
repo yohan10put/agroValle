@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Mercado{% endblock %}
+{% block contenido %}
+<p class="volver"><a href="{% url 'panel:inicio' %}">{% icono "atras" %}Panel</a></p>
+<div class="fila"><h1>Mercado</h1>
+  <a class="btn sec2 chico" href="{% url 'publico:ofertas' %}">Ver como el público</a></div>
+<p class="sec">Aquí ve todas las publicaciones, también las ocultas. "Ocultar" la saca del mercado sin borrarla.</p>
+
+<div class="cifras">
+  <div class="cifra"><b>{{ n_ofertas_visibles }}</b><span>ofertas visibles</span></div>
+  <div class="cifra"><b>{{ n_pedidos_visibles }}</b><span>pedidos visibles</span></div>
+  <a class="cifra" href="{% url 'panel:compradores' %}"><b>{{ n_compradores }}</b><span>compradores activos</span></a>
+</div>
+
+<nav class="mercado-tabs" aria-label="Tipo de publicación">
+  <a href="?tipo=productores" class="mercado-tab mercado-tab-vende" {% if tipo == "productores" %}aria-current="page"{% endif %}>
+    <span class="mercado-tab-ico" aria-hidden="true">{% icono "canasta" %}</span>
+    <span class="mercado-tab-txt"><strong>Ofertas de productores</strong><small>Cosechas publicadas</small></span>
+    <span class="mercado-tab-n">{{ n_ofertas }}</span>
+  </a>
+  <a href="?tipo=compradores" class="mercado-tab mercado-tab-busca" {% if tipo == "compradores" %}aria-current="page"{% endif %}>
+    <span class="mercado-tab-ico" aria-hidden="true">{% icono "lupa" %}</span>
+    <span class="mercado-tab-txt"><strong>Pedidos de compradores</strong><small>Lo que buscan los compradores</small></span>
+    <span class="mercado-tab-n">{{ n_pedidos }}</span>
+  </a>
+</nav>
+
+{% if tipo == "productores" %}
+  {% for o in ofertas %}
+  <div class="tarjeta{% if not o.activa %} inactivo{% endif %}">
+    <div class="fila"><strong>{{ o.cultivo.nombre }} · {{ o.cantidad_texto }} · {{ o.precio_texto }} / {{ o.get_unidad_display }}</strong>
+      {% if not o.activa %}<span class="etq gris">Oculta</span>{% elif not o.productor.verificado %}<span class="etq ambar">Productor sin verificar</span>{% else %}<span class="etq">Visible</span>{% endif %}</div>
+    <small class="sec"><a href="{% url 'panel:productor' o.productor_id %}">{{ o.productor }}</a> · {{ o.productor.comunidad.nombre|default:"sin comunidad" }} · {{ o.productor.username }} · publicada el {{ o.creada|date:"d/m/Y" }}{% if o.detalle %} · {{ o.detalle }}{% endif %}</small>
+    <form method="post" action="{% url 'panel:mercado_estado' 'oferta' o.pk %}" class="mt-2"{% if o.activa %} data-confirmar="¿Ocultar esta oferta?" data-confirmar-detalle="Deja de verse en el mercado. Puede volver a mostrarla después." data-confirmar-boton="Sí, ocultar"{% endif %}>{% csrf_token %}
+      <button class="btn {% if o.activa %}peligro{% else %}sec2{% endif %} chico" type="submit">{% if o.activa %}Ocultar{% else %}Mostrar de nuevo{% endif %}</button></form>
+  </div>
+  {% empty %}
+  <p class="vacio">Todavía no hay ofertas publicadas.</p>
+  {% endfor %}
+{% else %}
+  {% for p in pedidos %}
+  <div class="tarjeta{% if not p.activo %} inactivo{% endif %}">
+    <div class="fila"><strong>{{ p.cultivo.nombre }} · {{ p.cantidad_texto }} · {{ p.presupuesto_texto }}</strong>
+      {% if p.activo %}<span class="etq">Visible</span>{% else %}<span class="etq gris">Oculto</span>{% endif %}</div>
+    <small class="sec">{{ p.titulo }} · {{ p.nombre }} ({{ p.comprador }}) · {{ p.zona }} · {{ p.get_plazo_display }} · {{ p.telefono }} · publicado el {{ p.creado|date:"d/m/Y" }}</small>
+    <form method="post" action="{% url 'panel:mercado_estado' 'pedido' p.pk %}" class="mt-2"{% if p.activo %} data-confirmar="¿Ocultar este pedido?" data-confirmar-detalle="Deja de verse en el mercado. Puede volver a mostrarlo después." data-confirmar-boton="Sí, ocultar"{% endif %}>{% csrf_token %}
+      <button class="btn {% if p.activo %}peligro{% else %}sec2{% endif %} chico" type="submit">{% if p.activo %}Ocultar{% else %}Mostrar de nuevo{% endif %}</button></form>
+  </div>
+  {% empty %}
+  <p class="vacio">Todavía no hay pedidos de compra.</p>
+  {% endfor %}
+{% endif %}
+{% endblock %}

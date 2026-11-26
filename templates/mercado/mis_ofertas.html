@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Mis ofertas{% endblock %}
+{% block contenido %}
+<p class="volver"><a href="{% url 'productor:inicio' %}">{% icono "atras" %}Inicio</a></p>
+<div class="fila"><h1>Mis ofertas</h1>
+  {% if puede_publicar %}<a class="btn chico" href="{% url 'productor:oferta_nueva' %}">{{ sitio.ofertas.boton_publicar }}</a>{% endif %}</div>
+{% if not puede_publicar %}
+<div class="aviso alerta">Su cuenta todavía no está verificada. Cuando la universidad la verifique podrá publicar su cosecha.</div>
+{% endif %}
+{% for o in ofertas %}
+<div class="tarjeta{% if not o.activa %} inactivo{% endif %}">
+  <div class="fila"><strong class="t-lg">{{ o.cultivo.nombre }} · {{ o.cantidad_texto }}</strong>
+    {% if o.activa %}<span class="etq">Publicada</span>{% else %}<span class="etq gris">Retirada</span>{% endif %}</div>
+  <p class="sec">{{ o.precio_texto }} por {{ o.get_unidad_display }} · publicada el {{ o.creada|date:"d/m/Y" }}{% if o.detalle %} · {{ o.detalle }}{% endif %}</p>
+  <form method="post" action="{% url 'productor:oferta_retirar' o.pk %}"{% if o.activa %} data-confirmar="¿Retirar esta oferta?" data-confirmar-detalle="Ya no se mostrará a los compradores. Puede volver a publicarla después." data-confirmar-boton="Sí, retirar"{% endif %}>
+    {% csrf_token %}<button class="btn sec2 chico" type="submit">{% if o.activa %}Retirar (ya vendí){% else %}Publicar de nuevo{% endif %}</button>
+  </form>
+</div>
+{% empty %}
+<div class="tarjeta vacio-tarjeta">
+  <span class="pilar-ico" aria-hidden="true">{% icono "canasta" %}</span>
+  <h2 class="mt-2">Todavía no publicó ninguna cosecha</h2>
+  <p>Cuando tenga producto para vender, publíquelo aquí y los compradores le escribirán por WhatsApp.</p>
+</div>
+{% endfor %}
+{% endblock %}

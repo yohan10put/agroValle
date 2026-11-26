@@ -1,0 +1,77 @@
+{# Botón de publicar del mercado (cambia con la pestaña) y sus diálogos.                       #}
+{# - Pestaña productores: "+ Publicar mi cosecha" (coral). Pestaña compradores: "+ Publicar     #}
+{#   pedido de compra" (petróleo).                                                              #}
+{# - Productor verificado / comprador: abre su formulario en un diálogo (sin JS va a la página). #}
+{# - Visitante: abre un diálogo que pregunta "Soy productor / Soy comprador" y lleva al registro.#}
+{# - Otros roles no ven el botón de la pestaña que no les corresponde.                          #}
+{% if tipo == "compradores" %}
+  {% if pedido_form %}
+  <a class="btn petrol" href="{% url 'mercado:pedido_nuevo' %}" data-abrir-dialogo="dialogo-pedido" hx-boost="false">{{ sitio.mercado.boton_pedido }}</a>
+  {% elif not user.is_authenticated %}
+  <a class="btn petrol" href="{% url 'cuentas:registro_comprador' %}" data-abrir-dialogo="dialogo-rol" data-rol="comprador" hx-boost="false">{{ sitio.mercado.boton_pedido }}</a>
+  {% endif %}
+{% else %}
+  {% if oferta_form %}
+  <a class="btn" href="{% url 'productor:oferta_nueva' %}" data-abrir-dialogo="dialogo-publicar" hx-boost="false">{{ sitio.ofertas.boton_publicar }}</a>
+  {% elif user.is_authenticated and user.es_productor %}
+  <a class="btn" href="{% url 'productor:ofertas' %}">{{ sitio.ofertas.boton_publicar }}</a>
+  {% elif not user.is_authenticated %}
+  <a class="btn" href="{% url 'cuentas:registro' %}" data-abrir-dialogo="dialogo-rol" data-rol="productor" hx-boost="false">{{ sitio.ofertas.boton_publicar }}</a>
+  {% endif %}
+{% endif %}
+
+{% if oferta_form %}
+<dialog id="dialogo-publicar" class="dialogo dialogo-form" aria-labelledby="t-publicar">
+  <h2 id="t-publicar">Publicar mi cosecha</h2>
+  <p>Los compradores le escribirán a su WhatsApp. El precio es referencial: lo pueden conversar.</p>
+  <form method="post" action="{% url 'productor:oferta_nueva' %}" class="form" hx-boost="false">
+    {% csrf_token %}
+    {% with form=oferta_form %}{% include "includes/campos.html" %}{% endwith %}
+    <div class="botones">
+      <button type="button" class="btn sec2" data-cerrar-dialogo>Cancelar</button>
+      <button type="submit" class="btn">Publicar</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+
+{% if pedido_form %}
+<dialog id="dialogo-pedido" class="dialogo dialogo-form" aria-labelledby="t-pedido">
+  <h2 id="t-pedido">Publicar pedido de compra</h2>
+  <p>Los productores le ofrecerán su cosecha por WhatsApp. Sin pagos ni comisiones en el sistema.</p>
+  <form method="post" action="{% url 'mercado:pedido_nuevo' %}" class="form" hx-boost="false">
+    {% csrf_token %}
+    {% with form=pedido_form %}{% include "includes/campos.html" %}{% endwith %}
+    <div class="botones">
+      <button type="button" class="btn sec2" data-cerrar-dialogo>Cancelar</button>
+      <button type="submit" class="btn petrol">Publicar pedido</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+
+{% if not user.is_authenticated %}
+<dialog id="dialogo-rol" class="dialogo dialogo-form dialogo-rol" aria-labelledby="t-rol">
+  <h2 id="t-rol">¿Qué quiere publicar?</h2>
+  <p>Para publicar necesita una cuenta. Elija cómo participa en el mercado:</p>
+  <div class="rol-selector" role="radiogroup" aria-label="Tipo de cuenta">
+    <label><input type="radio" name="rol-publicar" value="productor" id="rol-productor" checked><span><strong>Soy productor</strong><small>Vendo mi cosecha</small></span></label>
+    <label><input type="radio" name="rol-publicar" value="comprador" id="rol-comprador"><span><strong>Soy comprador</strong><small>Busco producto</small></span></label>
+  </div>
+  <div class="rol-panel rol-panel-productor">
+    <p>Regístrese como productor. Cuando la universidad verifique su cuenta podrá publicar su cosecha y recibir mensajes de compradores.</p>
+    <div class="botones">
+      <a class="btn" href="{% url 'cuentas:registro' %}">Registrarme como productor</a>
+      <a class="btn sec2" href="{% url 'cuentas:login' %}?next={{ request.get_full_path|urlencode }}">Ya tengo cuenta</a>
+    </div>
+  </div>
+  <div class="rol-panel rol-panel-comprador">
+    <p>Cree una cuenta simple de comprador: con ella publica sus pedidos y escribe a los productores por WhatsApp.</p>
+    <div class="botones">
+      <a class="btn petrol" href="{% url 'cuentas:registro_comprador' %}?next={{ request.get_full_path|urlencode }}">Crear cuenta de comprador</a>
+      <a class="btn sec2" href="{% url 'cuentas:login' %}?next={{ request.get_full_path|urlencode }}">Ya tengo cuenta</a>
+    </div>
+  </div>
+  <div class="botones"><button type="button" class="btn sec2 chico" data-cerrar-dialogo>Cerrar</button></div>
+</dialog>
+{% endif %}

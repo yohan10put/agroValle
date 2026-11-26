@@ -4,7 +4,7 @@
 //   pre-carga el calendario completo del productor en la caché de páginas.
 // - Notificaciones push.
 // Los registros hechos sin señal los guarda y envía app.js (IndexedDB).
-const ESTATICOS = "agrovalle-static-v9";
+const ESTATICOS = "agrovalle-static-v21";
 const PAGINAS = "agrovalle-paginas";
 const ARCHIVOS = [
   "{% static 'css/app.css' %}",
@@ -16,10 +16,10 @@ const ARCHIVOS = [
 
 const SIN_CONEXION = `<!doctype html><html lang="es"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Sin conexión</title>
-<body style="font:18px/1.5 system-ui;padding:32px 20px;text-align:center;color:#1d211c;background:#f7f6f1">
+<body style="font:18px/1.5 system-ui;padding:32px 20px;text-align:center;color:#0F172A;background:#F8F9FB">
 <div style="font-size:3rem">📶</div><h1 style="font-size:1.4rem">Sin conexión</h1>
 <p>Esta página no está guardada en su teléfono. Vuelva a intentar cuando tenga señal.</p>
-<p><a href="/mi/" style="display:inline-block;padding:14px 22px;background:#2f6b2f;color:#fff;border-radius:12px;text-decoration:none;font-weight:700">Ir a mi inicio</a></p>
+<p><a href="/mi/" style="display:inline-block;padding:14px 22px;background:#0F2942;color:#fff;border-radius:12px;text-decoration:none;font-weight:700">Ir a mi inicio</a></p>
 </body></html>`;
 
 self.addEventListener("install", (e) => {
