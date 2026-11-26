@@ -1,17 +1,32 @@
 {% extends "base.html" %}{% load agro %}
-{% block titulo %}Zonas{% endblock %}
+{% block titulo %}Zonas y comunidades{% endblock %}
 {% block contenido %}
 <p class="volver"><a href="{% url 'panel:inicio' %}">{% icono "atras" %}Panel</a></p>
-<h1>Zonas y agrónomos</h1>
-<p class="sec">Cada zona puede tener un agrónomo responsable. Los productores que se registren en esa zona se le asignan automáticamente.
-  Las zonas y comunidades se crean en el <a href="{% url 'admin:catalogo_zona_changelist' %}" hx-boost="false">catálogo base</a>.</p>
+<h1>Zonas y comunidades</h1>
+<p class="sec">Cada zona agrupa comunidades y puede tener un agrónomo responsable: los productores que se registren en ella se le asignan solos.
+  Una zona o comunidad desactivada deja de ofrecerse al registrarse o crear parcelas, pero no se borra nada.</p>
+
+<form method="post" class="tarjeta filtros mt-3">
+  {% csrf_token %}
+  <input type="text" name="nueva-nombre" placeholder="Nueva zona" maxlength="80" required aria-label="Nombre de la nueva zona" value="{{ form.nombre.value|default:'' }}">
+  <select name="nueva-agronomo" aria-label="Agrónomo responsable">
+    <option value="">Sin agrónomo</option>
+    {% for a in form.fields.agronomo.queryset %}<option value="{{ a.pk }}">{{ a }}</option>{% endfor %}
+  </select>
+  <button class="btn chico" type="submit">Crear zona</button>
+</form>
+{% if form.errors %}{% for e in form.nombre.errors %}<div class="aviso error" role="alert">{{ e }}</div>{% endfor %}{% endif %}
+
 {% for z in zonas %}
-<a class="tarjeta" href="{% url 'panel:zona' z.pk %}">
-  <div class="fila"><strong>{{ z.nombre }}</strong><span class="etq {% if not z.agronomo %}ambar{% endif %}">{{ z.agronomo|default:"Sin agrónomo" }}</span></div>
-  <small class="sec">{{ z.n_productores }} productores</small>
-  <span class="ir">Asignar agrónomo {% icono "flecha" %}</span>
+<a class="tarjeta{% if not z.activa %} inactivo{% endif %}" href="{% url 'panel:zona' z.pk %}">
+  <div class="fila"><strong>{{ z.nombre }}</strong>
+    <span>{% if not z.activa %}<span class="etq gris">Inactiva</span> {% endif %}<span class="etq {% if not z.agronomo %}ambar{% endif %}">{{ z.agronomo|default:"Sin agrónomo" }}</span></span></div>
+  <small class="sec">{{ z.n_productores }} productor{{ z.n_productores|pluralize:"es" }} ·
+    {% with cs=z.comunidades.all %}{{ cs|length }} comunidad{{ cs|length|pluralize:"es" }}{% if cs %}:
+    {% for c in cs %}{% if c.activa %}{{ c.nombre }}{% else %}<s>{{ c.nombre }}</s>{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% endwith %}</small>
+  <span class="ir">Administrar {% icono "flecha" %}</span>
 </a>
 {% empty %}
-<p class="vacio">No hay zonas.</p>
+<p class="vacio">Todavía no hay zonas. Cree la primera arriba.</p>
 {% endfor %}
 {% endblock %}

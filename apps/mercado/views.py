@@ -60,7 +60,7 @@ def ofertas(request):
 
     ofertas_qs, pedidos_qs = _filtrar(Oferta.objects.visibles(), Pedido.objects.visibles(), cultivo, texto, zona)
     usuario = request.user
-    zonas = sorted(set(SITIO["mercado"]["zonas"]) | set(Comunidad.objects.values_list("nombre", flat=True)))
+    zonas = sorted(set(SITIO["mercado"]["zonas"]) | set(Comunidad.disponibles().values_list("nombre", flat=True)))
 
     return render(
         request,

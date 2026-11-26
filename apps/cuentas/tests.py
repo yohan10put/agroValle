@@ -90,3 +90,59 @@ class RevisionTests(TestCase):
         self.client.post(reverse("panel:revisar", args=[self.c.pk]), {"accion": "devolver", "comentario": "Falta dosis"})
         self.c.refresh_from_db()
         self.assertEqual((self.c.estado, self.c.comentario_revision), ("borrador", "Falta dosis"))
+
+
+class ZonasComunidadesTests(TestCase):
+    """Sección del panel para crear, renombrar y desactivar zonas y comunidades."""
+
+    def setUp(self):
+        self.admin = Usuario.objects.create_user("adm", password="x123456", rol="admin")
+        self.agro = Usuario.objects.create_user("agro", password="x123456", rol="agronomo")
+        self.zona = Zona.objects.create(nombre="Norte")
+        self.com = Comunidad.objects.create(nombre="El Pajonal", zona=self.zona)
+        self.client.force_login(self.admin)
+
+    def test_solo_el_admin_entra(self):
+        self.client.force_login(self.agro)
+        r = self.client.get(reverse("panel:zonas"))
+        self.assertNotEqual(r.status_code, 200)
+
+    def test_crear_zona_y_comunidad(self):
+        r = self.client.post(reverse("panel:zonas"), {"nueva-nombre": "Sur", "nueva-agronomo": self.agro.pk})
+        sur = Zona.objects.get(nombre="Sur")
+        self.assertRedirects(r, reverse("panel:zona", args=[sur.pk]))
+        self.assertEqual(sur.agronomo, self.agro)
+        self.assertTrue(sur.activa)
+        self.client.post(reverse("panel:zona", args=[sur.pk]), {"com-nombre": "Guadalupe", "com-zona": sur.pk})
+        self.assertTrue(Comunidad.objects.filter(nombre="Guadalupe", zona=sur, activa=True).exists())
+
+    def test_nombres_repetidos_se_rechazan(self):
+        r = self.client.post(reverse("panel:zonas"), {"nueva-nombre": "Norte"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(Zona.objects.filter(nombre="Norte").count(), 1)
+        r = self.client.post(reverse("panel:zona", args=[self.zona.pk]), {"com-nombre": "El Pajonal", "com-zona": self.zona.pk})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(Comunidad.objects.filter(nombre="El Pajonal").count(), 1)
+
+    def test_renombrar_zona_y_comunidad(self):
+        self.client.post(reverse("panel:zona", args=[self.zona.pk]), {"nombre": "Zona Norte", "agronomo": ""})
+        self.zona.refresh_from_db()
+        self.assertEqual(self.zona.nombre, "Zona Norte")
+        r = self.client.post(reverse("panel:comunidad", args=[self.com.pk]), {"nombre": "Pajonal", "zona": self.zona.pk})
+        self.assertRedirects(r, reverse("panel:zona", args=[self.zona.pk]))
+        self.com.refresh_from_db()
+        self.assertEqual(self.com.nombre, "Pajonal")
+
+    def test_desactivar_quita_la_comunidad_del_registro(self):
+        registro = reverse("cuentas:registro")
+        self.client.post(reverse("panel:comunidad_estado", args=[self.com.pk]))
+        self.com.refresh_from_db()
+        self.assertFalse(self.com.activa)
+        self.client.logout()
+        self.assertNotContains(self.client.get(registro), "El Pajonal")
+        # Reactivar la comunidad pero desactivar la zona: tampoco se ofrece
+        self.client.force_login(self.admin)
+        self.client.post(reverse("panel:comunidad_estado", args=[self.com.pk]))
+        self.client.post(reverse("panel:zona_estado", args=[self.zona.pk]))
+        self.client.logout()
+        self.assertNotContains(self.client.get(registro), "El Pajonal")

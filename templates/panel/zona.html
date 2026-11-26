@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Zona {{ zona.nombre }}{% endblock %}
+{% block contenido %}
+<p class="volver"><a href="{% url 'panel:zonas' %}">{% icono "atras" %}Zonas</a></p>
+<div class="fila"><h1>Zona {{ zona.nombre }}</h1>
+  {% if zona.activa %}<span class="etq">Activa</span>{% else %}<span class="etq gris">Inactiva</span>{% endif %}</div>
+
+<h2>Datos de la zona</h2>
+<form method="post" class="form tarjeta">
+  {% csrf_token %}
+  {% include "includes/campos.html" %}
+  <div class="botones"><button class="btn" type="submit">Guardar cambios</button></div>
+</form>
+
+<h2>Comunidades</h2>
+<div class="tarjeta">
+  <ul class="lista">
+    {% for c in comunidades %}
+    <li{% if not c.activa %} class="inactivo"{% endif %}>
+      <span><strong>{{ c.nombre }}</strong>{% if not c.activa %} <span class="etq gris">Inactiva</span>{% endif %}<br>
+        <small class="sec">{{ c.n_productores }} productor{{ c.n_productores|pluralize:"es" }} · {{ c.n_parcelas }} parcela{{ c.n_parcelas|pluralize }}</small></span>
+      <span class="botones">
+        <a class="btn sec2 chico" href="{% url 'panel:comunidad' c.pk %}">Renombrar</a>
+        <form method="post" action="{% url 'panel:comunidad_estado' c.pk %}"{% if c.activa %} data-confirmar="¿Desactivar la comunidad «{{ c.nombre }}»?" data-confirmar-detalle="Ya no se ofrecerá al registrarse ni al crear parcelas. Los productores y parcelas que ya tiene no cambian." data-confirmar-boton="Sí, desactivar" data-confirmar-peligro{% endif %}>{% csrf_token %}
+          <button class="btn {% if c.activa %}peligro{% else %}sec2{% endif %} chico" type="submit">{% if c.activa %}Desactivar{% else %}Activar{% endif %}</button></form>
+      </span>
+    </li>
+    {% empty %}<li class="sec">Esta zona aún no tiene comunidades.</li>{% endfor %}
+  </ul>
+  <form method="post" class="filtros mt-3">
+    {% csrf_token %}
+    <input type="hidden" name="com-zona" value="{{ zona.pk }}">
+    <input type="text" name="com-nombre" placeholder="Nueva comunidad" maxlength="80" required aria-label="Nombre de la nueva comunidad">
+    <button class="btn sec2 chico" type="submit">Agregar</button>
+  </form>
+  {% for e in form_comunidad.non_field_errors %}<div class="aviso error" role="alert">{{ e }}</div>{% endfor %}
+  {% for e in form_comunidad.nombre.errors %}<div class="aviso error" role="alert">{{ e }}</div>{% endfor %}
+  {% for e in form_comunidad.zona.errors %}<div class="aviso error" role="alert">{{ e }}</div>{% endfor %}
+</div>
+
+<h2>Estado</h2>
+<div class="tarjeta">
+  {% if zona.activa %}
+  <p class="sec">Si desactiva la zona, ella y sus comunidades dejan de ofrecerse en registros, parcelas y avisos. No se borra nada y puede volver a activarla.</p>
+  <form method="post" action="{% url 'panel:zona_estado' zona.pk %}" data-confirmar="¿Desactivar la zona {{ zona.nombre }}?" data-confirmar-detalle="Sus comunidades dejarán de ofrecerse en registros y parcelas. Los productores y ciclos actuales no cambian." data-confirmar-boton="Sí, desactivar" data-confirmar-peligro>{% csrf_token %}
+    <button class="btn peligro chico" type="submit">Desactivar zona</button></form>
+  {% else %}
+  <p class="sec">La zona está inactiva: sus comunidades no se ofrecen en registros ni parcelas.</p>
+  <form method="post" action="{% url 'panel:zona_estado' zona.pk %}">{% csrf_token %}
+    <button class="btn chico" type="submit">Activar zona</button></form>
+  {% endif %}
+</div>
+{% endblock %}

@@ -2,17 +2,19 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Prefetch, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from apps.catalogo.models import Cultivo, Zona
+from apps.catalogo.models import Comunidad, Cultivo, Zona
 from apps.ciclos.models import CicloCultivo
 
 from .forms import (
     AgronomoForm,
     AsignarAgronomoForm,
+    ComunidadForm,
     EntrarForm,
     RegistroCompradorForm,
     RegistroProductorForm,
@@ -193,24 +195,87 @@ def productor_admin(request, pk):
     return render(request, "panel/productor.html", {"p": p, "form": form, "ciclos": ciclos})
 
 
+PRODUCTORES = Q(usuarios__rol="productor")
+
+
 @solo_admin
 def zonas(request):
-    lista = Zona.objects.select_related("agronomo").annotate(
-        n_productores=Count("comunidades__usuarios", filter=Q(comunidades__usuarios__rol="productor"))
+    """Zonas y comunidades: crear, renombrar, desactivar y asignar agrónomo."""
+    comunidades = Comunidad.objects.order_by("-activa", "nombre")
+    lista = (
+        Zona.objects.select_related("agronomo")
+        .annotate(n_productores=Count("comunidades__usuarios", filter=Q(comunidades__usuarios__rol="productor")))
+        .prefetch_related(Prefetch("comunidades", queryset=comunidades))
+        .order_by("-activa", "nombre")
     )
-    return render(request, "panel/zonas.html", {"zonas": lista})
+    form = ZonaAgronomoForm(prefix="nueva")
+    if request.method == "POST":
+        form = ZonaAgronomoForm(request.POST, prefix="nueva")
+        if form.is_valid():
+            zona = form.save()
+            messages.success(request, f"Zona «{zona}» creada. Ahora agregue sus comunidades.")
+            return redirect("panel:zona", pk=zona.pk)
+    return render(request, "panel/zonas.html", {"zonas": lista, "form": form})
 
 
 @solo_admin
 def zona_editar(request, pk):
+    zona = get_object_or_404(Zona.objects.select_related("agronomo"), pk=pk)
+    form = ZonaAgronomoForm(instance=zona)
+    form_comunidad = ComunidadForm(initial={"zona": zona}, prefix="com")
+    if request.method == "POST" and "com-nombre" in request.POST:
+        form_comunidad = ComunidadForm(request.POST, prefix="com")
+        if form_comunidad.is_valid():
+            c = form_comunidad.save()
+            messages.success(request, f"Comunidad «{c.nombre}» agregada a {c.zona}.")
+            return redirect("panel:zona", pk=c.zona_id)
+    elif request.method == "POST":
+        form = ZonaAgronomoForm(request.POST, instance=zona)
+        if form.is_valid():
+            zona = form.save()
+            if form.cleaned_data["aplicar_existentes"]:
+                n = Usuario.objects.filter(rol=Usuario.Rol.PRODUCTOR, comunidad__zona=zona).update(agronomo=zona.agronomo)
+                messages.success(request, f"Zona actualizada y {n} productores asignados a {zona.agronomo or 'nadie'}.")
+            else:
+                messages.success(request, "Zona actualizada. Los productores nuevos se asignarán automáticamente.")
+            return redirect("panel:zona", pk=zona.pk)
+    comunidades = zona.comunidades.annotate(
+        n_productores=Count("usuarios", filter=PRODUCTORES, distinct=True), n_parcelas=Count("parcelas", distinct=True)
+    ).order_by("-activa", "nombre")
+    contexto = {"zona": zona, "form": form, "form_comunidad": form_comunidad, "comunidades": comunidades}
+    return render(request, "panel/zona.html", contexto)
+
+
+@solo_admin
+@require_POST
+def zona_estado(request, pk):
     zona = get_object_or_404(Zona, pk=pk)
-    form = ZonaAgronomoForm(request.POST or None, instance=zona)
+    zona.activa = not zona.activa
+    zona.save(update_fields=["activa"])
+    if zona.activa:
+        messages.success(request, f"Zona «{zona}» activada.")
+    else:
+        messages.success(request, f"Zona «{zona}» desactivada. Sus productores y parcelas siguen igual.")
+    return redirect("panel:zona", pk=zona.pk)
+
+
+@solo_admin
+def comunidad_editar(request, pk):
+    c = get_object_or_404(Comunidad.objects.select_related("zona"), pk=pk)
+    form = ComunidadForm(request.POST or None, instance=c)
     if request.method == "POST" and form.is_valid():
-        zona = form.save()
-        if form.cleaned_data["aplicar_existentes"]:
-            n = Usuario.objects.filter(rol=Usuario.Rol.PRODUCTOR, comunidad__zona=zona).update(agronomo=zona.agronomo)
-            messages.success(request, f"Zona actualizada y {n} productores asignados a {zona.agronomo or 'nadie'}.")
-        else:
-            messages.success(request, "Zona actualizada. Los productores nuevos se asignarán automáticamente.")
-        return redirect("panel:zonas")
-    return render(request, "form.html", {"form": form, "titulo": f"Agrónomo de la zona {zona}", "volver": "panel:zonas"})
+        c = form.save()
+        messages.success(request, f"Comunidad «{c.nombre}» guardada.")
+        return redirect("panel:zona", pk=c.zona_id)
+    volver = reverse("panel:zona", args=[c.zona_id])
+    return render(request, "form.html", {"form": form, "titulo": f"Comunidad {c.nombre}", "volver_url": volver})
+
+
+@solo_admin
+@require_POST
+def comunidad_estado(request, pk):
+    c = get_object_or_404(Comunidad, pk=pk)
+    c.activa = not c.activa
+    c.save(update_fields=["activa"])
+    messages.success(request, f"Comunidad «{c.nombre}» {'activada' if c.activa else 'desactivada'}.")
+    return redirect("panel:zona", pk=c.zona_id)

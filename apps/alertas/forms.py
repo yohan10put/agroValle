@@ -23,7 +23,7 @@ class AlertaForm(forms.ModelForm):
         self.usuario = usuario
         self.fields["cultivo"].queryset = Cultivo.objects.filter(activo=True)
         self.fields["cultivo"].empty_label = "Todos los cultivos"
-        self.fields["zonas"].queryset = Zona.objects.all()
+        self.fields["zonas"].queryset = Zona.objects.filter(activa=True)
         if not usuario.es_admin:
             # El agrónomo emite alertas técnicas para zonas concretas.
             self.fields["tipo"].choices = [c for c in Alerta.Tipo.choices if c[0] != Alerta.Tipo.FERIA]

@@ -273,6 +273,8 @@ a.tarjeta:active, a.cifra:active, a.modulo:active { translate: 0 1px; box-shadow
 .ir svg { width: 18px; height: 18px; transition: translate var(--dur-2) var(--curva-salida); }
 .tarjeta.sin-relleno { padding: 0; overflow: hidden; }
 .tarjeta.inactivo { opacity: .6; }
+.lista > li.inactivo { opacity: .6; }
+.lista > li > .botones { margin: 0; }
 /* Franja de estado a la izquierda */
 .franja-peligro { border-left: 6px solid var(--peligro); }
 .franja-aviso { border-left: 6px solid var(--aviso); }

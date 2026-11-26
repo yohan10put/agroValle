@@ -16,6 +16,9 @@ class Zona(models.Model):
         verbose_name="agrónomo responsable",
         help_text="Los productores nuevos de esta zona se asignan a este agrónomo.",
     )
+    activa = models.BooleanField(
+        db_default=True, help_text="Una zona inactiva y sus comunidades no se ofrecen en registros, parcelas ni avisos."
+    )
 
     class Meta:
         ordering = ["nombre"]
@@ -27,6 +30,7 @@ class Zona(models.Model):
 class Comunidad(models.Model):
     nombre = models.CharField(max_length=80)
     zona = models.ForeignKey(Zona, on_delete=models.PROTECT, related_name="comunidades")
+    activa = models.BooleanField(db_default=True, help_text="Una comunidad inactiva no se ofrece en registros ni parcelas.")
 
     class Meta:
         ordering = ["zona__nombre", "nombre"]
@@ -35,6 +39,11 @@ class Comunidad(models.Model):
 
     def __str__(self):
         return f"{self.nombre} ({self.zona})"
+
+    @classmethod
+    def disponibles(cls):
+        """Comunidades que se pueden elegir: activas y de una zona activa."""
+        return cls.objects.filter(activa=True, zona__activa=True).select_related("zona")
 
 
 class Cultivo(models.Model):
