@@ -67,9 +67,92 @@ class AlertasTests(Base):
         self.ciclo(date.today())
         self.client.force_login(self.admin)
         self.client.post(reverse("alertas:nueva"), {
-            "tipo": "enfermedad", "titulo": "Tizón", "mensaje": "m", "cultivo": self.cultivo.pk, "vigente_hasta": "2099-01-01",
+            "tipo": "enfermedad", "titulo": "Tizón", "mensaje": "m", "cultivos": [self.cultivo.pk], "vigente_hasta": "2099-01-01",
         })
         self.assertEqual(list(Notificacion.objects.values_list("usuario__username", flat=True)), ["71111111"])
+
+    def _cultivo(self, nombre, productor, comunidad):
+        """Crea un cultivo publicado y un ciclo activo de ese productor."""
+        c = Cultivo.objects.create(nombre=nombre, tipo_inicio="directa")
+        e = Etapa.objects.create(cultivo=c, orden=1, nombre="Siembra")
+        Actividad.objects.create(etapa=e, nombre="Sembrar", dia_relativo=0, ventana_dias=2)
+        c.publicar()
+        parcela = Parcela.objects.create(productor=productor, nombre=nombre, comunidad=comunidad, superficie_ha=1)
+        CicloCultivo.objects.create(
+            productor=productor, cultivo=c, parcela=parcela, superficie_ha=1, fecha_inicio=date.today(),
+            plan=c.plan_publicado, version_plan=c.version,
+        )
+        return c
+
+    def test_varios_cultivos_llega_a_quien_tenga_cualquiera(self):
+        self.ciclo(date.today())  # p1 con papa
+        maiz = self._cultivo("Maíz", self.p2, self.p2.comunidad)  # p2 con maíz
+        tomate = Cultivo.objects.create(nombre="Tomate", tipo_inicio="trasplante")  # nadie lo tiene
+        self.client.force_login(self.admin)
+        r = self.client.post(reverse("alertas:nueva"), {
+            "tipo": "plaga", "urgencia": "alta", "titulo": "Gusano", "mensaje": "Revise",
+            "cultivos": [self.cultivo.pk, maiz.pk, tomate.pk], "vigente_hasta": "2099-01-01",
+        })
+        alerta = Alerta.objects.get()
+        self.assertRedirects(r, reverse("alertas:detalle", args=[alerta.pk]))
+        self.assertEqual(alerta.n_destinatarios, 2)
+        self.assertEqual(alerta.urgencia, "alta")
+        self.assertEqual(set(alerta.cultivos.values_list("pk", flat=True)), {self.cultivo.pk, maiz.pk, tomate.pk})
+        self.assertTrue(Notificacion.objects.filter(titulo__startswith="⚠️ URGENTE").count() == 2)
+
+    def test_zonas_y_cultivos_combinados(self):
+        self.ciclo(date.today())
+        maiz = self._cultivo("Maíz", self.p2, self.p2.comunidad)
+        self.client.force_login(self.admin)
+        self.client.post(reverse("alertas:nueva"), {
+            "tipo": "helada", "urgencia": "preventiva", "titulo": "Helada", "mensaje": "m",
+            "zonas": [self.z2.pk], "cultivos": [self.cultivo.pk, maiz.pk], "vigente_hasta": "2099-01-01",
+        })
+        self.assertEqual(list(Notificacion.objects.values_list("usuario__username", flat=True)), ["72222222"])
+        self.assertFalse(Notificacion.objects.filter(titulo__startswith="⚠️").exists())
+
+    def test_productor_solo_ve_alertas_de_sus_cultivos(self):
+        self.ciclo(date.today())
+        otro = Cultivo.objects.create(nombre="Pepino", tipo_inicio="directa")
+        a = Alerta.objects.create(tipo="plaga", titulo="Para la papa", mensaje="m")
+        a.cultivos.add(self.cultivo, otro)
+        b = Alerta.objects.create(tipo="plaga", titulo="Solo pepino", mensaje="m")
+        b.cultivos.add(otro)
+        self.client.force_login(self.p1)
+        r = self.client.get(reverse("productor:inicio"))
+        self.assertContains(r, "Para la papa")
+        self.assertNotContains(r, "Solo pepino")
+
+    def test_alcance_en_vivo(self):
+        self.ciclo(date.today())
+        self.client.force_login(self.admin)
+        url = reverse("alertas:alcance")
+        self.assertEqual(self.client.get(url).json(), {"productores": 2})
+        self.assertEqual(self.client.get(url, {"zonas": [self.z2.pk]}).json(), {"productores": 1})
+        self.assertEqual(self.client.get(url, {"cultivos": [self.cultivo.pk]}).json(), {"productores": 1})
+        self.assertEqual(self.client.get(url, {"zonas": [self.z2.pk], "cultivos": [self.cultivo.pk]}).json(), {"productores": 0})
+        self.client.force_login(self.p1)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_limites_de_texto_y_fecha_pasada(self):
+        self.client.force_login(self.admin)
+        r = self.client.post(reverse("alertas:nueva"), {
+            "tipo": "otro", "titulo": "x" * 71, "mensaje": "y" * 321, "vigente_hasta": "2000-01-01",
+        })
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(Alerta.objects.exists())
+        self.assertContains(r, "La fecha ya pasó")
+
+    def test_pantalla_muestra_plantillas_y_conteos(self):
+        from .models import PlantillaAlerta
+
+        p = PlantillaAlerta.objects.create(nombre="Helada test", emoji="❄️", tipo="helada", titulo="t", mensaje="m")
+        p.cultivos.add(self.cultivo)
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("alertas:nueva"))
+        self.assertContains(r, "Helada test")
+        self.assertContains(r, "Todas las zonas")
+        self.assertContains(r, f'"cultivos": [{self.cultivo.pk}]')
 
     def test_productor_ve_alertas_de_su_zona_en_inicio(self):
         a = Alerta.objects.create(tipo="helada", titulo="Helada fuerte", mensaje="m")

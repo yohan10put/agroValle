@@ -4,18 +4,20 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from apps.catalogo.models import Cultivo, Zona
+from apps.cuentas.models import Usuario
 from apps.cuentas.permisos import rol_requerido
 
 from .forms import AlertaForm, SuscripcionForm
-from .models import Alerta, Notificacion, SuscripcionPush
-from .servicios import publicar_alerta
+from .models import Alerta, Notificacion, PlantillaAlerta, SuscripcionPush
+from .servicios import productores_para, publicar_alerta
 
 
 # --- Bandeja de avisos (todos los roles) ---------------------------------------
@@ -88,12 +90,12 @@ def desuscribir(request):
 
 def alertas_visibles(usuario):
     """Alertas vigentes que corresponden al usuario."""
-    qs = Alerta.objects.filter(vigente_hasta__gte=timezone.localdate()).prefetch_related("zonas")
+    qs = Alerta.objects.filter(vigente_hasta__gte=timezone.localdate()).prefetch_related("zonas", "cultivos")
     if usuario.es_productor:
         zona = usuario.comunidad.zona_id if usuario.comunidad_id else None
         qs = qs.filter(Q(zonas__isnull=True) | Q(zonas=zona))
         cultivos = usuario.ciclos.filter(estado="activo").values("cultivo_id")
-        qs = qs.filter(Q(cultivo__isnull=True) | Q(cultivo__in=cultivos))
+        qs = qs.filter(Q(cultivos__isnull=True) | Q(cultivos__in=cultivos))
     return qs.distinct()
 
 
@@ -103,7 +105,7 @@ def lista(request):
     alertas = alertas_visibles(u)
     anteriores = None
     if not u.es_productor:
-        anteriores = Alerta.objects.filter(vigente_hasta__lt=timezone.localdate()).prefetch_related("zonas")[:30]
+        anteriores = Alerta.objects.filter(vigente_hasta__lt=timezone.localdate()).prefetch_related("zonas", "cultivos")[:30]
     return render(
         request,
         "alertas/lista.html",
@@ -113,13 +115,17 @@ def lista(request):
 
 @login_required
 def detalle(request, pk):
-    alerta = get_object_or_404(Alerta.objects.prefetch_related("zonas"), pk=pk)
+    alerta = get_object_or_404(Alerta.objects.prefetch_related("zonas", "cultivos"), pk=pk)
     u = request.user
     if u.es_productor:
         zonas = [z.pk for z in alerta.zonas.all()]
         if zonas and (not u.comunidad_id or u.comunidad.zona_id not in zonas):
             raise PermissionDenied
     return render(request, "alertas/detalle.html", {"alerta": alerta})
+
+
+def _ids(request, nombre):
+    return [int(v) for v in request.GET.getlist(nombre) if v.isdigit()]
 
 
 @rol_requerido("agronomo")
@@ -133,5 +139,56 @@ def nueva(request):
         n = publicar_alerta(alerta)
         messages.success(request, f"Alerta enviada a {n} productor{'es' if n != 1 else ''}.")
         return redirect("alertas:detalle", pk=alerta.pk)
-    titulo = "Aviso masivo" if request.user.es_admin else "Alerta fitosanitaria"
-    return render(request, "alertas/nueva.html", {"form": form, "titulo": titulo})
+    activos = Q(comunidades__usuarios__rol=Usuario.Rol.PRODUCTOR, comunidades__usuarios__is_active=True)
+    zonas = form.fields["zonas"].queryset.annotate(
+        n_productores=Count("comunidades__usuarios", filter=activos)
+    ).order_by("nombre")
+    plantillas = PlantillaAlerta.objects.filter(activa=True).prefetch_related("zonas", "cultivos")
+    plantillas_datos = [
+        {
+            "id": p.pk,
+            "tipo": p.tipo,
+            "urgencia": p.urgencia,
+            "titulo": p.titulo,
+            "mensaje": p.mensaje,
+            "dias": p.dias_vigencia,
+            "zonas": [z.pk for z in p.zonas.all()],
+            "cultivos": [c.pk for c in p.cultivos.all()],
+        }
+        for p in plantillas
+        if request.user.es_admin or p.tipo in dict(form.fields["tipo"].choices)
+    ]
+    ids = {d["id"] for d in plantillas_datos}
+
+    def elegidos(campo):
+        return {str(v) for v in (form[campo].value() or [])}
+
+    tipos = []
+    for valor, etiqueta in form.fields["tipo"].choices:
+        if not valor:
+            continue
+        emoji, _, texto = str(etiqueta).partition(" ")
+        tipos.append({"valor": valor, "emoji": emoji, "texto": texto})
+    contexto = {
+        "form": form,
+        "titulo": "Aviso masivo" if request.user.es_admin else "Alerta fitosanitaria",
+        "tipos": tipos,
+        "tipo_elegido": form["tipo"].value() or Alerta.Tipo.OTRO,
+        "zonas": zonas,
+        "zonas_elegidas": elegidos("zonas"),
+        "cultivos": form.fields["cultivos"].queryset,
+        "cultivos_elegidos": elegidos("cultivos"),
+        "plantillas": [p for p in plantillas if p.pk in ids],
+        "plantillas_datos": plantillas_datos,
+        "n_total": productores_para().count(),
+        "hoy": timezone.localdate(),
+    }
+    return render(request, "alertas/nueva.html", contexto)
+
+
+@rol_requerido("agronomo")
+def alcance(request):
+    """Cuántos productores recibirían la alerta con esas zonas y cultivos (contador en vivo)."""
+    zonas = Zona.objects.filter(pk__in=_ids(request, "zonas"))
+    cultivos = Cultivo.objects.filter(pk__in=_ids(request, "cultivos"))
+    return JsonResponse({"productores": productores_para(list(zonas), list(cultivos)).count()})

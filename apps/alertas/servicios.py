@@ -76,27 +76,32 @@ def enviar_push_pendientes(limite=500):
 # --- Destinatarios ------------------------------------------------------------
 
 
-def destinatarios_alerta(alerta):
+def productores_para(zonas=(), cultivos=()):
+    """Productores activos de esas zonas con alguno de esos cultivos en curso (vacío = sin filtro)."""
     from apps.ciclos.models import CicloCultivo
     from apps.cuentas.models import Usuario
 
     qs = Usuario.objects.filter(rol=Usuario.Rol.PRODUCTOR, is_active=True)
-    zonas = list(alerta.zonas.all())
     if zonas:
         qs = qs.filter(comunidad__zona__in=zonas)
-    if alerta.cultivo_id:
+    if cultivos:
         con_cultivo = CicloCultivo.objects.filter(
-            cultivo_id=alerta.cultivo_id, estado=CicloCultivo.Estado.ACTIVO
+            cultivo__in=cultivos, estado=CicloCultivo.Estado.ACTIVO
         ).values("productor_id")
         qs = qs.filter(pk__in=con_cultivo)
     return qs.distinct()
 
 
+def destinatarios_alerta(alerta):
+    return productores_para(list(alerta.zonas.all()), list(alerta.cultivos.all()))
+
+
 @transaction.atomic
 def publicar_alerta(alerta):
     usuarios = list(destinatarios_alerta(alerta))
-    tipo = alerta.get_tipo_display()
-    notificar(usuarios, f"{tipo}: {alerta.titulo}", alerta.mensaje[:300], f"/alertas/{alerta.pk}/")
+    prefijo = "⚠️ URGENTE · " if alerta.es_urgente else ""
+    titulo = f"{prefijo}{alerta.get_tipo_display()}: {alerta.titulo}"
+    notificar(usuarios, titulo, alerta.mensaje[:300], f"/alertas/{alerta.pk}/")
     alerta.n_destinatarios = len(usuarios)
     alerta.save(update_fields=["n_destinatarios"])
     return len(usuarios)

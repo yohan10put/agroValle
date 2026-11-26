@@ -5,7 +5,7 @@
 
 {% for a in alertas %}
 <a class="tarjeta alerta {{ a.tipo }}" href="{% url 'alertas:detalle' a.pk %}">
-  <strong>{{ a.get_tipo_display }} · {{ a.titulo }}</strong><br><small>{{ a.mensaje|truncatechars:120 }}</small>
+  <strong>{% if a.es_urgente %}<span class="etq rojo">Urgente</span> {% endif %}{{ a.get_tipo_display }} · {{ a.titulo }}</strong><br><small>{{ a.mensaje|truncatechars:120 }}</small>
 </a>
 {% endfor %}
 

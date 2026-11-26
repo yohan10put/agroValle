@@ -17,22 +17,31 @@ class Alerta(models.Model):
         GRANIZO = "granizo", "🌨️ Granizo / tormenta"
         PLAGA = "plaga", "🐛 Plaga"
         ENFERMEDAD = "enfermedad", "🍂 Enfermedad"
+        SEQUIA = "sequia", "☀️ Sequía / riego"
+        PRECIOS = "precios", "💲 Precios / acopio"
         FERIA = "feria", "🧺 Feria"
-        OTRO = "otro", "📢 Aviso"
+        OTRO = "otro", "📢 Aviso general"
+
+    class Urgencia(models.TextChoices):
+        ALTA = "alta", "Alta / Urgente"
+        PREVENTIVA = "preventiva", "Preventiva"
+        INFORMATIVA = "informativa", "Informativa"
 
     tipo = models.CharField(max_length=12, choices=Tipo.choices)
+    urgencia = models.CharField(
+        max_length=12, choices=Urgencia.choices, default=Urgencia.PREVENTIVA, db_default=Urgencia.PREVENTIVA
+    )
     titulo = models.CharField("título", max_length=120)
     mensaje = models.TextField()
     foto = models.ImageField(upload_to="alertas/%Y/%m/", blank=True)
     zonas = models.ManyToManyField(
         "catalogo.Zona", blank=True, related_name="alertas", help_text="Si no marca ninguna, va a todas las zonas."
     )
-    cultivo = models.ForeignKey(
+    cultivos = models.ManyToManyField(
         "catalogo.Cultivo",
-        on_delete=models.SET_NULL,
-        null=True,
         blank=True,
-        help_text="Opcional: solo a quienes tienen este cultivo en curso.",
+        related_name="alertas",
+        help_text="Si no marca ninguno, va a todos los cultivos. Si marca varios, llega a quien tenga cualquiera en curso.",
     )
     vigente_hasta = models.DateField(default=en_una_semana)
     autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
@@ -52,6 +61,40 @@ class Alerta(models.Model):
     def texto_zonas(self):
         nombres = [z.nombre for z in self.zonas.all()]
         return ", ".join(nombres) if nombres else "Todas las zonas"
+
+    def texto_cultivos(self):
+        nombres = [c.nombre for c in self.cultivos.all()]
+        return ", ".join(nombres) if nombres else "Todos los cultivos"
+
+    @property
+    def es_urgente(self):
+        return self.urgencia == self.Urgencia.ALTA
+
+
+class PlantillaAlerta(models.Model):
+    """Plantilla rápida del aviso masivo: precarga tipo, urgencia, textos, vigencia y destinatarios."""
+
+    nombre = models.CharField(max_length=40)
+    emoji = models.CharField(max_length=8, blank=True)
+    tipo = models.CharField(max_length=12, choices=Alerta.Tipo.choices)
+    urgencia = models.CharField(max_length=12, choices=Alerta.Urgencia.choices, default=Alerta.Urgencia.PREVENTIVA)
+    titulo = models.CharField("título", max_length=70)
+    mensaje = models.TextField(max_length=320)
+    dias_vigencia = models.PositiveSmallIntegerField("días de vigencia", default=7)
+    zonas = models.ManyToManyField("catalogo.Zona", blank=True, related_name="+", help_text="Vacío: todas las zonas.")
+    cultivos = models.ManyToManyField(
+        "catalogo.Cultivo", blank=True, related_name="+", help_text="Vacío: todos los cultivos."
+    )
+    orden = models.PositiveSmallIntegerField(default=0)
+    activa = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["orden", "nombre"]
+        verbose_name = "plantilla de alerta"
+        verbose_name_plural = "plantillas de alerta"
+
+    def __str__(self):
+        return self.nombre
 
 
 class Notificacion(models.Model):

@@ -55,6 +55,7 @@ consultas_urls = [
 alertas_urls = [
     path("alertas/", alertas.lista, name="lista"),
     path("alertas/nueva/", alertas.nueva, name="nueva"),
+    path("alertas/alcance/", alertas.alcance, name="alcance"),
     path("alertas/<int:pk>/", alertas.detalle, name="detalle"),
     path("avisos/", alertas.bandeja, name="bandeja"),
     path("avisos/<int:pk>/", alertas.abrir, name="abrir"),

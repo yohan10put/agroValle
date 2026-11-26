@@ -1,12 +1,20 @@
 from django.contrib import admin
 
-from .models import Alerta, Notificacion, SuscripcionPush
+from .models import Alerta, Notificacion, PlantillaAlerta, SuscripcionPush
 
 
 @admin.register(Alerta)
 class AlertaAdmin(admin.ModelAdmin):
-    list_display = ["titulo", "tipo", "autor", "creada", "vigente_hasta", "n_destinatarios"]
-    list_filter = ["tipo", "zonas"]
+    list_display = ["titulo", "tipo", "urgencia", "autor", "creada", "vigente_hasta", "n_destinatarios"]
+    list_filter = ["tipo", "urgencia", "zonas", "cultivos"]
+    filter_horizontal = ["zonas", "cultivos"]
+
+
+@admin.register(PlantillaAlerta)
+class PlantillaAlertaAdmin(admin.ModelAdmin):
+    list_display = ["nombre", "tipo", "urgencia", "dias_vigencia", "orden", "activa"]
+    list_editable = ["orden", "activa"]
+    filter_horizontal = ["zonas", "cultivos"]
 
 
 @admin.register(Notificacion)
