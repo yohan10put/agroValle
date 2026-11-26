@@ -1,9 +1,12 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Case, IntegerField, Q, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.alertas.servicios import notificar
@@ -12,7 +15,7 @@ from apps.cuentas.models import Usuario
 from apps.cuentas.permisos import solo_productor
 
 from .forms import MensajeForm, NuevaConsultaForm
-from .models import Consulta, Mensaje
+from .models import Consulta, Mensaje, RespuestaRapida
 
 
 def consultas_de(usuario):
@@ -103,11 +106,24 @@ def detalle(request, pk):
         messages.success(request, "Mensaje enviado.")
         return redirect("consultas:detalle", pk=pk)
 
-    return render(
-        request,
-        "consultas/detalle.html",
-        {"c": c, "mensajes": c.mensajes.select_related("autor"), "form": form, "es_productor": es_productor},
-    )
+    mensajes = list(c.mensajes.select_related("autor"))
+    for m in mensajes:
+        # A la derecha van los mensajes "de mi lado": los propios del productor o los del equipo técnico.
+        m.de_mi_lado = (m.autor_id == c.productor_id) == es_productor
+    hoy = timezone.localdate()
+    contexto = {
+        "c": c,
+        "mensajes": mensajes,
+        "fotos": [m for m in mensajes if m.foto],
+        "form": form,
+        "es_productor": es_productor,
+        "es_tecnico": c.es_del_agronomo(request.user) and not es_productor,
+        "puede_cerrar": es_productor or c.es_del_agronomo(request.user),
+        "respuestas": [] if es_productor else RespuestaRapida.objects.filter(activa=True),
+        "hoy": hoy,
+        "ayer": hoy - timedelta(days=1),
+    }
+    return render(request, "consultas/detalle.html", contexto)
 
 
 @login_required

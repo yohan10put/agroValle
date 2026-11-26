@@ -55,3 +55,21 @@ class Mensaje(models.Model):
 
     def __str__(self):
         return self.texto[:50]
+
+
+class RespuestaRapida(models.Model):
+    """Texto base que el agrónomo inserta en su respuesta con un toque (luego lo edita)."""
+
+    etiqueta = models.CharField(max_length=40)
+    emoji = models.CharField(max_length=8, blank=True)
+    texto = models.TextField()
+    orden = models.PositiveSmallIntegerField(default=0)
+    activa = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["orden", "etiqueta"]
+        verbose_name = "respuesta rápida"
+        verbose_name_plural = "respuestas rápidas"
+
+    def __str__(self):
+        return self.etiqueta
