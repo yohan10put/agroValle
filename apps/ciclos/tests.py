@@ -116,6 +116,34 @@ class CultivoNuevoTests(Base):
             self.assertContains(r, "Ya existe el cultivo")
         self.assertEqual(Cultivo.objects.count(), 1)
 
+    def test_variedad_repetida_se_muestra_junto_al_campo(self):
+        from apps.catalogo.models import Variedad
+
+        Variedad.objects.create(cultivo=self.cultivo, nombre="Blanco")
+        self.client.force_login(self.agro)
+        url = reverse("agronomo:variedad_nueva", args=[self.cultivo.pk])
+        r = self.client.post(url, {"nombre": "BLANCO"})
+        self.assertContains(r, "ya existe en este cultivo")
+        self.assertContains(r, 'aria-invalid="true"')
+        r = self.client.post(url, {"nombre": ""})
+        self.assertContains(r, 'class="err"')
+        self.assertRedirects(self.client.get(url), reverse("agronomo:cultivo", args=[self.cultivo.pk]))
+        self.assertEqual(Variedad.objects.count(), 1)
+
+    def test_fechas_fuera_de_rango_avisan(self):
+        self.client.force_login(self.prod)
+        r = self.client.post(
+            reverse("productor:empezar", args=[self.cultivo.slug]),
+            {"parcela": self.parcela.pk, "superficie_ha": "1", "fecha_inicio": "0001-01-01"},
+        )
+        self.assertContains(r, "hace más de un año")
+        self.assertContains(r, "data-resumen-errores")
+        c = self.nuevo_ciclo()
+        r = self.client.post(
+            reverse("productor:cosecha", args=[c.pk]), {"fecha_cosecha": "2020-01-01", "rendimiento_kg": "100"}
+        )
+        self.assertContains(r, "antes del inicio del ciclo")
+
     def test_editar_conserva_su_nombre(self):
         self.client.force_login(self.agro)
         r = self.client.post(

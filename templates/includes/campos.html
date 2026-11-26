@@ -1,7 +1,14 @@
-{% if form.non_field_errors %}<div class="aviso error" role="alert">{% for e in form.non_field_errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>{% endif %}
+{% if form.errors %}<div class="aviso error resumen-errores" role="alert" tabindex="-1" data-resumen-errores>
+  <strong>Revise {% if form.errors|length == 1 %}el dato marcado{% else %}los datos marcados{% endif %} para poder guardar:</strong>
+  <ul>
+    {% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}
+    {% for h in form.hidden_fields %}{% for e in h.errors %}<li>{{ e }}</li>{% endfor %}{% endfor %}
+    {% for campo in form.visible_fields %}{% if campo.errors %}<li><a href="#{{ campo.id_for_label }}" data-ir-a-error>{{ campo.label }}</a>: {{ campo.errors.0 }}</li>{% endif %}{% endfor %}
+  </ul>
+</div>{% endif %}
 {% for h in form.hidden_fields %}{{ h }}{% endfor %}
 {% for campo in form.visible_fields %}
-<div class="campo">
+<div class="campo{% if campo.errors %} con-error{% endif %}">
   {% if campo.widget_type == 'checkbox' %}
     <label>{{ campo }} {{ campo.label }}</label>
   {% else %}

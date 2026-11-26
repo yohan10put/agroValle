@@ -92,13 +92,18 @@ def cultivo_nuevo(request):
 
 @editor
 def cultivo_detalle(request, pk):
-    cultivo = get_object_or_404(Cultivo, pk=pk)
+    return pagina_cultivo(request, get_object_or_404(Cultivo, pk=pk))
+
+
+def pagina_cultivo(request, cultivo, form_var=None):
     etapas = cultivo.etapas.prefetch_related("actividades")
-    return render(
-        request,
-        "agronomo/cultivo.html",
-        {"cultivo": cultivo, "etapas": etapas, "variedades": cultivo.variedades.all(), "form_var": VariedadForm()},
-    )
+    contexto = {
+        "cultivo": cultivo,
+        "etapas": etapas,
+        "variedades": cultivo.variedades.all(),
+        "form_var": form_var or VariedadForm(),
+    }
+    return render(request, "agronomo/cultivo.html", contexto)
 
 
 @editor
@@ -173,19 +178,22 @@ def eliminar(request, pk, tipo, obj_id):
 
 
 @editor
-@require_POST
 def variedad_nueva(request, pk):
     cultivo = get_object_or_404(Cultivo, pk=pk)
+    if request.method != "POST":  # p. ej. al recargar tras un error: volver a la ficha
+        return redirect("agronomo:cultivo", pk=pk)
     form = VariedadForm(request.POST)
     if form.is_valid():
         v = form.save(commit=False)
         v.cultivo = cultivo
         if Variedad.objects.filter(cultivo=cultivo, nombre__iexact=v.nombre).exists():
-            messages.error(request, "Esa variedad ya existe.")
+            form.add_error("nombre", f"La variedad «{v.nombre}» ya existe en este cultivo.")
         else:
             v.save()
             messages.success(request, "Variedad agregada.")
-    return redirect("agronomo:cultivo", pk=pk)
+            return redirect("agronomo:cultivo", pk=pk)
+    # Se vuelve a mostrar la página con el error junto al campo (antes se perdía).
+    return pagina_cultivo(request, cultivo, form_var=form)
 
 
 @editor
