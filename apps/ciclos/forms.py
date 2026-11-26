@@ -41,6 +41,10 @@ class EmpezarCicloForm(forms.ModelForm):
         self.fields["variedad"].queryset = Variedad.objects.filter(cultivo=cultivo)
         self.fields["variedad"].empty_label = "No sé / otra"
         self.fields["fecha_inicio"].initial = hoy()
+        # Límites también en el calendario del navegador, para avisar antes de enviar.
+        self.fields["fecha_inicio"].widget.attrs.update(
+            min=(hoy() - timedelta(days=365)).isoformat(), max=(hoy() + timedelta(days=60)).isoformat()
+        )
         if cultivo.tipo_inicio == Cultivo.Inicio.TRASPLANTE:
             self.fields["fecha_inicio"].label = "Fecha de trasplante"
             self.fields["origen_plantin"].required = True
@@ -56,6 +60,8 @@ class EmpezarCicloForm(forms.ModelForm):
         fecha = datos.get("fecha_inicio")
         if fecha and (fecha - hoy()).days > 60:
             self.add_error("fecha_inicio", "La fecha no puede estar a más de 60 días en el futuro.")
+        elif fecha and (hoy() - fecha).days > 365:
+            self.add_error("fecha_inicio", "La fecha es de hace más de un año. Revise el año que escribió.")
         return datos
 
 
@@ -104,3 +110,16 @@ class CosechaForm(forms.ModelForm):
         # El ciclo trae fecha_cosecha=None: setdefault no la reemplazaría.
         if not self.initial.get("fecha_cosecha"):
             self.initial["fecha_cosecha"] = hoy()
+        self.fields["fecha_cosecha"].widget.attrs.update(max=hoy().isoformat())
+        if self.instance.fecha_inicio:
+            self.fields["fecha_cosecha"].widget.attrs.update(min=self.instance.fecha_inicio.isoformat())
+
+    def clean_fecha_cosecha(self):
+        fecha = self.cleaned_data["fecha_cosecha"]
+        if fecha > hoy():
+            raise forms.ValidationError("No puede registrar una cosecha en una fecha futura.")
+        if self.instance.fecha_inicio and fecha < self.instance.fecha_inicio:
+            raise forms.ValidationError(
+                f"La cosecha no puede ser antes del inicio del ciclo ({self.instance.fecha_inicio:%d/%m/%Y})."
+            )
+        return fecha

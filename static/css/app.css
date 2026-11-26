@@ -735,9 +735,20 @@ form.form { max-width: 560px; }
 fieldset.campo { border: 0; padding: 0; margin: 0 0 var(--e-4); min-width: 0; }
 fieldset.campo legend { padding: 0; }
 .campo .ayuda { font-size: .85rem; color: var(--texto-2); margin-top: var(--e-1); }
-.campo .err, .errorlist { color: var(--peligro); font-size: var(--t-sm); font-weight: 600; margin: 6px 0 0; padding: 0; list-style: none; }
-.campo .err p { margin: 0; }
-.campo .err p::before { content: "✕ "; }
+.err, .errorlist { color: var(--peligro); font-size: var(--t-sm); font-weight: 600; margin: 6px 0 0; padding: 0; list-style: none; }
+.err p { margin: 0; }
+.err p::before { content: "✕ "; }
+.err.err-corregido { display: none; }
+/* Llevar al dato con problema: resumen arriba, campo señalado y opciones ocultas marcadas */
+.resumen-errores ul { margin: 6px 0 0; padding-left: 1.2em; }
+.resumen-errores li { margin: 2px 0; }
+.resumen-errores a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.resumen-errores:focus { outline: 3px solid var(--accent-coral); outline-offset: 2px; }
+.campo-senalado { animation: campo-senalado 1.6s ease-out; border-radius: var(--r-2); }
+@keyframes campo-senalado { 0%, 40% { box-shadow: 0 0 0 4px var(--accent-coral-soft), 0 0 0 6px var(--accent-coral); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .campo-senalado { animation: none; outline: 3px solid var(--accent-coral); outline-offset: 4px; } }
+label:has(> input[aria-invalid="true"]:is(.visualmente-oculto, [type=radio], [type=checkbox])) { border-color: var(--accent-coral) !important; }
+label:has(> input.visualmente-oculto[aria-invalid="true"]) { box-shadow: 0 0 0 2px var(--accent-coral-soft); }
 input[type=text], input[type=password], input[type=number], input[type=date], input[type=tel], input[type=email], input[type=search], select, textarea {
   width: 100%; min-height: 52px; padding: var(--e-3) 14px; font: inherit;
   border: 2px solid var(--borde-control); border-radius: var(--r-2); background: var(--superficie); color: var(--texto);

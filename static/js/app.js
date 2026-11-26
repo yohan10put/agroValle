@@ -674,6 +674,153 @@
     });
   }
 
+  // ------------------------------------------ 5) llevar al dato con problema
+  // En todo el sistema: si falta un dato o está mal (lo diga el navegador o el
+  // servidor), la página se desplaza hasta ese campo, lo marca y pone el cursor ahí.
+  // Cubre también los campos que se ven como tarjetas, chips o botones de foto
+  // (inputs ocultos), donde el aviso del navegador no aparece.
+  var CAJA_CAMPO = ".campo, .am-campo, fieldset, [data-campo]";
+  var ENFOCABLE = "input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]";
+  var moverSuave = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  function seVe(el) {
+    if (!el || !el.getClientRects().length) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== "hidden";
+  }
+
+  function cajaDe(el) {
+    return (el.closest && el.closest(CAJA_CAMPO)) || el.parentElement || el;
+  }
+
+  // El control al que conviene llevar el cursor: el propio campo si se ve; si
+  // no, su etiqueta visible (tarjeta, chip, botón de foto) o lo primero enfocable.
+  function controlVisible(el) {
+    if (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(el.tagName) && seVe(el)) return el;
+    if (el.id) {
+      var etiqueta = document.querySelector('label[for="' + el.id + '"]');
+      if (seVe(etiqueta)) return etiqueta;
+    }
+    var envoltura = el.closest && el.closest("label");
+    if (seVe(envoltura)) return envoltura;
+    var candidatos = cajaDe(el).querySelectorAll(ENFOCABLE);
+    for (var i = 0; i < candidatos.length; i++) if (seVe(candidatos[i])) return candidatos[i];
+    return cajaDe(el);
+  }
+
+  function irAlError(el) {
+    if (!el) return;
+    var destino = controlVisible(el);
+    var caja = cajaDe(el);
+    (seVe(caja) ? caja : destino).scrollIntoView({ block: "center", behavior: moverSuave ? "smooth" : "auto" });
+    // Enfocar el campo real si se puede (el lector de pantalla lee su error);
+    // si está oculto, enfocar lo visible que lo representa.
+    var aEnfocar = /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && el.type !== "file" ? el : destino;
+    if (!aEnfocar.matches(ENFOCABLE)) aEnfocar.setAttribute("tabindex", "-1");
+    try { aEnfocar.focus({ preventScroll: true }); } catch (e) { aEnfocar.focus(); }
+    caja.classList.remove("campo-senalado");
+    void caja.offsetWidth; // reinicia la animación si se repite
+    caja.classList.add("campo-senalado");
+    setTimeout(function () { caja.classList.remove("campo-senalado"); }, 1800);
+  }
+
+  // Errores que vienen del servidor al volver a mostrar el formulario.
+  function llevarAlErrorDelServidor() {
+    var main = document.querySelector("main") || document.body;
+    var primero = main.querySelector('[aria-invalid="true"], .err, .errorlist');
+    if (primero) {
+      if (!/^(INPUT|SELECT|TEXTAREA)$/.test(primero.tagName)) {
+        var campo = cajaDe(primero).querySelector('[aria-invalid="true"], input:not([type=hidden]), select, textarea');
+        if (campo) primero = campo;
+      }
+      setTimeout(function () { irAlError(primero); }, 60);
+      return;
+    }
+    // Errores generales del formulario (sin campo concreto): mostrar el aviso.
+    var general = main.querySelector('form .aviso.error, .aviso.error[role="alert"]');
+    if (general && !general.closest(".avisos-pagina")) {
+      setTimeout(function () {
+        general.setAttribute("tabindex", "-1");
+        general.scrollIntoView({ block: "center", behavior: moverSuave ? "smooth" : "auto" });
+        try { general.focus({ preventScroll: true }); } catch (e) {}
+      }, 60);
+    }
+  }
+
+  // Enlaces del resumen "Revise los datos marcados".
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("[data-ir-a-error]");
+    if (!a) return;
+    var campo = document.getElementById(a.getAttribute("href").slice(1));
+    if (!campo) return;
+    e.preventDefault();
+    irAlError(campo);
+  });
+
+  // Validación del navegador (dato obligatorio vacío, formato incorrecto...).
+  function textoValidacion(el) {
+    var v = el.validity;
+    if (v.valueMissing) {
+      if (el.type === "radio") return "Elija una opción.";
+      if (el.type === "checkbox") return el.name && el.form && el.form.querySelectorAll('[name="' + el.name + '"]').length > 1 ? "Marque al menos una opción." : "Marque esta casilla para continuar.";
+      if (el.type === "file") return "Adjunte el archivo.";
+      if (el.tagName === "SELECT") return "Elija una opción de la lista.";
+      return "Este dato es obligatorio.";
+    }
+    if (v.tooShort) return "Escriba al menos " + el.minLength + " caracteres (lleva " + el.value.length + ").";
+    if (v.tooLong) return "Escriba como máximo " + el.maxLength + " caracteres.";
+    if (v.rangeUnderflow) return "El valor mínimo es " + el.min + ".";
+    if (v.rangeOverflow) return "El valor máximo es " + el.max + ".";
+    if (v.stepMismatch) return el.type === "number" ? "Revise los decimales del número." : el.validationMessage;
+    if (v.badInput) return el.type === "number" ? "Escriba solo números." : "Revise el dato escrito.";
+    if (v.typeMismatch) return el.type === "email" ? "Escriba un correo válido (ej.: nombre@correo.com)." : el.validationMessage;
+    return el.validationMessage || "Revise este dato.";
+  }
+
+  function marcarErrorCliente(el, texto) {
+    var grupo = el.type === "radio" && el.form ? el.form.querySelectorAll('input[type=radio][name="' + el.name + '"]') : [el];
+    Array.prototype.forEach.call(grupo, function (g) { g.setAttribute("aria-invalid", "true"); });
+    var caja = cajaDe(el);
+    var err = caja.querySelector("[data-err-cliente]");
+    if (!err) {
+      err = document.createElement("div");
+      err.className = "err";
+      err.setAttribute("data-err-cliente", "");
+      err.setAttribute("role", "alert");
+      err.id = (el.id || el.name || "campo") + "_err_cliente";
+      caja.appendChild(err);
+    }
+    err.innerHTML = "<p>" + esc(texto) + "</p>";
+    el.setAttribute("aria-describedby", ((el.getAttribute("aria-describedby") || "").replace(err.id, "") + " " + err.id).trim());
+  }
+
+  var primerInvalido = null;
+  document.addEventListener("invalid", function (e) {
+    var el = e.target;
+    if (!el || !el.validity) return;
+    e.preventDefault(); // el globo del navegador no aparece en campos ocultos; se muestra el propio
+    marcarErrorCliente(el, textoValidacion(el));
+    if (!primerInvalido) {
+      primerInvalido = el;
+      setTimeout(function () { irAlError(primerInvalido); primerInvalido = null; }, 0);
+    }
+  }, true);
+
+  // Al corregir el dato, se quita la marca.
+  function alCorregir(e) {
+    var el = e.target;
+    if (!el || !el.validity || el.getAttribute("aria-invalid") !== "true") return;
+    if (!el.checkValidity || !el.validity.valid) return;
+    var grupo = el.type === "radio" && el.form ? el.form.querySelectorAll('input[type=radio][name="' + el.name + '"]') : [el];
+    Array.prototype.forEach.call(grupo, function (g) { g.removeAttribute("aria-invalid"); });
+    var caja = cajaDe(el);
+    caja.querySelectorAll("[data-err-cliente]").forEach(function (n) { n.remove(); });
+    caja.classList.remove("con-error");
+    caja.querySelectorAll(".err").forEach(function (n) { n.classList.add("err-corregido"); });
+  }
+  document.addEventListener("input", alCorregir);
+  document.addEventListener("change", alCorregir);
+
   // ----------------------------------------------------------------- arranque
   function avisarEnviados() {
     var n = 0;
@@ -689,6 +836,7 @@
 
   function iniciarPagina() {
     if (!avisarEnviados()) actualizarEstado();
+    llevarAlErrorDelServidor();
     iniciarPush();
     precargar();
   }
