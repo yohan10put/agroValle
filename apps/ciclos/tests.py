@@ -101,6 +101,29 @@ class VersionesTests(Base):
         self.assertEqual(c.registros.get(nombre="Sembrar").fecha_real, INICIO)  # se conserva lo hecho
 
 
+class CultivoNuevoTests(Base):
+    def test_crea_cultivo(self):
+        self.client.force_login(self.agro)
+        r = self.client.post(reverse("agronomo:cultivo_nuevo"), {"nombre": "Haba", "tipo_inicio": "directa"})
+        c = Cultivo.objects.get(nombre="Haba")
+        self.assertRedirects(r, reverse("agronomo:cultivo", args=[c.pk]))
+
+    def test_nombre_repetido_avisa_sin_error(self):
+        self.client.force_login(self.agro)
+        for nombre in ("prueba", " Prueba ", "Prúeba"):
+            r = self.client.post(reverse("agronomo:cultivo_nuevo"), {"nombre": nombre, "tipo_inicio": "directa"})
+            self.assertEqual(r.status_code, 200, nombre)
+            self.assertContains(r, "Ya existe el cultivo")
+        self.assertEqual(Cultivo.objects.count(), 1)
+
+    def test_editar_conserva_su_nombre(self):
+        self.client.force_login(self.agro)
+        r = self.client.post(
+            reverse("agronomo:cultivo_editar", args=[self.cultivo.pk]), {"nombre": "Prueba", "tipo_inicio": "trasplante"}
+        )
+        self.assertEqual(r.status_code, 302)
+
+
 class VistasTests(Base):
     def test_productor_empieza_y_confirma(self):
         self.client.force_login(self.prod)
