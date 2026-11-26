@@ -37,7 +37,7 @@ class RegistroProductorForm(forms.Form):
     first_name = forms.CharField(label="Nombre", max_length=60)
     last_name = forms.CharField(label="Apellidos", max_length=80)
     telefono = forms.CharField(label="Celular (WhatsApp)", widget=forms.TextInput(attrs={"inputmode": "tel"}))
-    comunidad = forms.ModelChoiceField(label="Comunidad", queryset=Comunidad.objects.select_related("zona"))
+    comunidad = forms.ModelChoiceField(label="Comunidad", queryset=Comunidad.disponibles())
     password = forms.CharField(
         label="Contraseña", min_length=6, widget=forms.PasswordInput, help_text="Mínimo 6 caracteres."
     )
@@ -120,7 +120,8 @@ class ZonaAgronomoForm(forms.ModelForm):
 
     class Meta:
         model = Zona
-        fields = ["agronomo"]
+        fields = ["nombre", "agronomo"]
+        labels = {"nombre": "Nombre de la zona"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -155,3 +156,20 @@ class RegistroCompradorForm(forms.Form):
         u.set_password(d["password"])
         u.save()
         return u
+
+
+class ComunidadForm(forms.ModelForm):
+    """Crear o renombrar una comunidad; también permite pasarla a otra zona."""
+
+    class Meta:
+        model = Comunidad
+        fields = ["nombre", "zona"]
+        labels = {"nombre": "Nombre de la comunidad"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        zonas = Zona.objects.filter(activa=True)
+        if self.instance.pk:
+            zonas = zonas | Zona.objects.filter(pk=self.instance.zona_id)
+        self.fields["zona"].queryset = zonas.distinct()
+        self.fields["zona"].empty_label = None

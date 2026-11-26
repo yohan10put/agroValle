@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django import forms
 
-from apps.catalogo.models import Cultivo, Variedad
+from apps.catalogo.models import Comunidad, Cultivo, Variedad
 
 from .models import CicloCultivo, Parcela, RegistroActividad, hoy
 
@@ -14,6 +14,14 @@ class ParcelaForm(forms.ModelForm):
         model = Parcela
         fields = ["nombre", "comunidad", "superficie_ha", "referencia"]
         widgets = {"superficie_ha": forms.NumberInput(attrs={"step": "0.01", "inputmode": "decimal"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Solo comunidades activas; si la parcela ya está en una desactivada, se conserva como opción.
+        qs = Comunidad.disponibles()
+        if self.instance.pk and self.instance.comunidad_id:
+            qs = qs | Comunidad.objects.filter(pk=self.instance.comunidad_id)
+        self.fields["comunidad"].queryset = qs.distinct()
 
 
 class EmpezarCicloForm(forms.ModelForm):

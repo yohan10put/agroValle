@@ -6,9 +6,9 @@
 
 {% for a in alertas %}
 <a class="tarjeta alerta {{ a.tipo }}" href="{% url 'alertas:detalle' a.pk %}">
-  <div class="fila"><strong>{{ a.get_tipo_display }} · {{ a.titulo }}</strong><small class="sec">hasta {{ a.vigente_hasta|date:"d/m" }}</small></div>
+  <div class="fila"><strong>{% if a.es_urgente %}<span class="etq rojo">Urgente</span> {% endif %}{{ a.get_tipo_display }} · {{ a.titulo }}</strong><small class="sec">hasta {{ a.vigente_hasta|date:"d/m" }}</small></div>
   <small>{{ a.mensaje|truncatechars:140 }}</small><br>
-  <small class="sec">{{ a.texto_zonas }}{% if a.cultivo %} · {{ a.cultivo }}{% endif %}{% if puede_crear %} · {{ a.n_destinatarios }} productores{% endif %}</small>
+  <small class="sec">{{ a.texto_zonas }} · {{ a.texto_cultivos }}{% if puede_crear %} · {{ a.n_destinatarios }} productor{{ a.n_destinatarios|pluralize:"es" }}{% endif %}</small>
   <span class="ir">Leer alerta {% icono "flecha" %}</span>
 </a>
 {% empty %}

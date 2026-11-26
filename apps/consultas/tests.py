@@ -81,3 +81,59 @@ class ConsultasTests(TestCase):
         # No se puede escribir en una consulta cerrada
         self.client.post(reverse("consultas:detalle", args=[c.pk]), {"texto": "otra cosa"})
         self.assertEqual(c.mensajes.count(), 1)
+
+
+@override_settings(MEDIA_ROOT=MEDIA_PRUEBAS)
+class DetalleConsultaTests(TestCase):
+    """Pantalla de detalle: chat, galería, expediente y acciones según el rol."""
+
+    setUp = ConsultasTests.setUp
+
+    def crear(self):
+        return ConsultasTests.crear(self)[1]
+
+    def test_agronomo_ve_acciones_respuestas_rapidas_y_galeria(self):
+        c = self.crear()
+        self.client.force_login(self.agro)
+        r = self.client.get(reverse("consultas:detalle", args=[c.pk]))
+        self.assertContains(r, "Acciones del agrónomo")
+        self.assertContains(r, "Pedir foto cercana")  # respuesta rápida guardada en la base
+        self.assertContains(r, 'class="cd-mini"')  # la foto del primer mensaje está en la galería
+        self.assertContains(r, "Foto adjunta no disponible", count=1)  # solo el del visor; en el hilo lo pone el CSS
+        self.assertContains(r, "onerror=")
+        self.assertContains(r, f"Consulta #{c.pk}")
+        self.assertContains(r, 'action="%s"' % reverse("consultas:cerrar", args=[c.pk]))
+
+    def test_productor_no_ve_acciones_del_agronomo(self):
+        c = self.crear()
+        r = self.client.get(reverse("consultas:detalle", args=[c.pk]))
+        self.assertNotContains(r, "Acciones del agrónomo")
+        self.assertNotContains(r, "data-rapida")
+        self.assertNotContains(r, "Crear alerta zonal")
+        self.assertContains(r, "Ya resolví mi duda")
+        self.assertContains(r, "Enviar mensaje")
+
+    def test_respuesta_con_texto_y_foto(self):
+        c = self.crear()
+        self.client.force_login(self.agro)
+        r = self.client.post(reverse("consultas:detalle", args=[c.pk]), {
+            "texto": "Envíe otra foto", "foto": SimpleUploadedFile("g.gif", GIF, "image/gif"),
+        })
+        self.assertRedirects(r, reverse("consultas:detalle", args=[c.pk]), fetch_redirect_response=False)
+        m = c.mensajes.last()
+        self.assertEqual(m.autor, self.agro)
+        self.assertTrue(m.foto)
+        r = self.client.get(reverse("consultas:detalle", args=[c.pk]))
+        self.assertContains(r, "Mensaje enviado.")
+        self.assertContains(r, "2 mensajes")
+        self.assertContains(r, 'class="cd-mini"', count=2)
+
+    def test_cerrada_oculta_el_redactor(self):
+        c = self.crear()
+        c.estado = Consulta.Estado.CERRADA
+        c.save()
+        self.client.force_login(self.agro)
+        r = self.client.get(reverse("consultas:detalle", args=[c.pk]))
+        self.assertContains(r, "Esta consulta está cerrada.")
+        self.assertNotContains(r, 'name="texto"')
+        self.assertContains(r, "Reabrir consulta")

@@ -35,8 +35,8 @@
   </a>
   <a class="modulo" href="{% url 'panel:zonas' %}">
     <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "mapa" %}</span>
-      <span><strong>Zonas y asignación</strong><small>Qué agrónomo atiende cada zona.</small></span></span>
-    <span class="ir">Asignar {% icono "flecha" %}</span>
+      <span><strong>Zonas y comunidades</strong><small>Crear, renombrar, desactivar y asignar agrónomo.</small></span></span>
+    <span class="ir">Administrar {% icono "flecha" %}</span>
   </a>
   <a class="modulo" href="{% url 'agronomo:cultivos' %}">
     <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "hoja" %}</span>
@@ -59,7 +59,6 @@
     <span class="ir">Editar textos {% icono "flecha" %}</span>
   </a>
 </div>
-<p class="sec mt-3"><a href="{% url 'admin:index' %}" hx-boost="false">Catálogo base (zonas, comunidades, variedades) en el administrador de Django</a></p>
 
 <h2>Superficie en curso por cultivo</h2>
 <div class="tarjeta tabla-scroll">

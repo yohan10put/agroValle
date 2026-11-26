@@ -1,33 +1,152 @@
-{% extends "base.html" %}{% load agro %}
+{% extends "base.html" %}{% load agro static %}
 {% block titulo %}{{ c.asunto }}{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'consultas:lista' %}">{% icono "atras" %}Consultas</a></p>
-<h1>{{ c.asunto }}</h1>
-<p><span class="etq {% if c.estado == 'abierta' %}ambar{% elif c.estado == 'cerrada' %}gris{% endif %}">{{ c.get_estado_display }}</span>
-  <small class="sec">
-  {% if not es_productor %}<a href="{% url 'agronomo:productor' c.productor_id %}">{{ c.productor }}</a> · {{ c.productor.comunidad.nombre|default:"" }} ·{% endif %}
-  {% if c.ciclo %}<a href="{% url 'productor:ciclo' c.ciclo_id %}">{{ c.ciclo.cultivo|emoji }} {{ c.ciclo.cultivo }}</a>{% endif %}
-  {% if c.registro %} · {{ c.registro.nombre }}{% endif %}
-  </small></p>
+{% with p=c.productor %}
+<div class="cd" data-cd>
 
-<div class="mensajes">
-{% for m in mensajes %}
-  <div class="msj {% if m.autor_id == user.pk %}mio{% endif %}">
-    <div class="quien">{% if m.autor_id == c.productor_id %}{{ m.autor }}{% else %}🧑‍🌾 {{ m.autor|default:"Agrónomo" }}{% endif %} · {{ m.creado|date:"d/m H:i" }}</div>
-    {{ m.texto|linebreaksbr }}
-    {% if m.foto %}<a href="{{ m.foto.url }}" hx-boost="false" target="_blank"><img src="{{ m.foto.url }}" alt="Foto adjunta"></a>{% endif %}
+  {# ------------------------------------------------------------------ encabezado #}
+  <header class="cd-cab">
+    <div class="cd-cab-txt">
+      <p class="volver"><a href="{% url 'consultas:lista' %}">{% icono "atras" %}Volver a Consultas</a></p>
+      <div class="cd-titulo">
+        <h1>{{ c.asunto }}</h1>
+        <span class="cd-estado {{ c.estado }}">{% if c.estado == 'abierta' %}Pendiente{% else %}{{ c.get_estado_display }}{% endif %}</span>
+      </div>
+      <p class="cd-meta">Consulta #{{ c.pk }} · Abierta el {{ c.creada|date:"d/m/Y" }} · Última actividad {{ c.actualizada|date:"d/m/Y H:i" }}</p>
+    </div>
+    {% if es_tecnico %}
+    <form method="post" action="{% url 'consultas:cerrar' c.pk %}" class="cd-cab-accion"
+      {% if c.estado != 'cerrada' %}data-confirmar="¿Cerrar esta consulta?" data-confirmar-detalle="Ya no se podrán enviar mensajes hasta que alguien la reabra." data-confirmar-boton="Sí, cerrar consulta"{% endif %}>{% csrf_token %}
+      <button class="btn sec2 chico" type="submit">{% if c.estado == 'cerrada' %}Reabrir consulta{% else %}Cerrar consulta{% endif %}</button>
+    </form>
+    {% endif %}
+  </header>
+
+  <div class="cd-rejilla">
+    {# ---------------------------------------------------------------- chat #}
+    <section class="cd-chat" aria-label="Conversación">
+      <div class="cd-chat-cab">
+        <span class="cd-avatar" aria-hidden="true">{% if p.first_name or p.last_name %}{{ p.first_name|slice:":1"|upper }}{{ p.last_name|slice:":1"|upper }}{% else %}{{ p.username|slice:":2"|upper }}{% endif %}</span>
+        <div class="cd-chat-quien">
+          <strong>{{ p.get_full_name|default:p.username }}</strong> <span class="cd-rol">Productor/a</span>
+          <small>{% if p.comunidad %}📍 {{ p.comunidad.nombre }}{% endif %}{% if p.comunidad and c.ciclo %} · {% endif %}{% if c.ciclo %}{{ c.ciclo.cultivo|emoji }} {{ c.ciclo.cultivo }}{% endif %}{% if c.registro %} · {{ c.registro.nombre }}{% endif %}</small>
+        </div>
+        <span class="cd-n">{{ mensajes|length }} mensaje{{ mensajes|length|pluralize }}</span>
+      </div>
+
+      <div class="cd-hilo" data-cd-hilo>
+        {% for m in mensajes %}
+        {% ifchanged m.creado|date:"Ymd" %}
+        <div class="cd-dia"><span>{% if m.creado|date:"Y-m-d" == hoy|date:"Y-m-d" %}Hoy{% elif m.creado|date:"Y-m-d" == ayer|date:"Y-m-d" %}Ayer{% else %}{{ m.creado|date:"d/m/Y" }}{% endif %}</span></div>
+        {% endifchanged %}
+        <div class="cd-msj{% if m.de_mi_lado %} mio{% endif %}">
+          <div class="cd-msj-quien">{% if m.autor_id == c.productor_id %}{{ m.autor|default:"Productor/a" }}{% else %}🧑‍🌾 {{ m.autor|default:"Agrónomo" }}{% endif %} · {{ m.creado|date:"H:i" }}</div>
+          <div class="cd-burbuja">
+            {{ m.texto|linebreaksbr }}
+            {% if m.foto %}
+            <button type="button" class="cd-foto" data-ampliar="{{ m.foto.url }}" aria-label="Ampliar foto adjunta">
+              <img src="{{ m.foto.url }}" alt="Foto adjunta" loading="lazy" onerror="this.parentNode.classList.add('rota');this.parentNode.disabled=true">
+              <span class="cd-foto-etq">🔍 Ampliar</span>
+            </button>
+            {% endif %}
+          </div>
+        </div>
+        {% empty %}
+        <p class="vacio">Todavía no hay mensajes.</p>
+        {% endfor %}
+      </div>
+
+      {# ------------------------------------------------------------ redactor #}
+      {% if c.estado == 'cerrada' %}
+      <div class="cd-cerrada">
+        <span aria-hidden="true">🔒</span>
+        <div><strong>Esta consulta está cerrada.</strong><br><small>Para seguir conversando, reábrala.</small></div>
+        {% if puede_cerrar %}
+        <form method="post" action="{% url 'consultas:cerrar' c.pk %}">{% csrf_token %}<button class="btn sec2 chico" type="submit">Reabrir</button></form>
+        {% endif %}
+      </div>
+      {% else %}
+      <form method="post" enctype="multipart/form-data" class="cd-redactor" data-sin-conexion="mensaje" data-cd-form>
+        {% csrf_token %}
+        {% if form.errors %}<div class="aviso error" role="alert">{% for campo in form %}{% for e in campo.errors %}{{ e }}<br>{% endfor %}{% endfor %}{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% if respuestas %}
+        <div class="cd-rapidas" role="group" aria-label="Respuestas rápidas">
+          {% for r in respuestas %}<button type="button" class="cd-pildora" data-rapida="{{ r.texto }}">{{ r.emoji }} {{ r.etiqueta }}</button>{% endfor %}
+        </div>
+        {% endif %}
+        <div class="cd-adjunto" data-cd-adjunto hidden>
+          <img alt="" data-cd-adjunto-img>
+          <span data-cd-adjunto-nombre></span>
+          <button type="button" class="btn sec2 chico" data-cd-quitar>Quitar</button>
+        </div>
+        <div class="cd-caja">
+          <label for="id_texto" class="visualmente-oculto">{{ form.texto.label }}</label>
+          <textarea name="texto" id="id_texto" rows="3" required placeholder="{% if es_productor %}Escriba su mensaje…{% else %}Escriba su respuesta al productor…{% endif %}">{{ form.texto.value|default:"" }}</textarea>
+          <div class="cd-herramientas">
+            <input class="visualmente-oculto" type="file" name="foto" id="id_foto" accept="image/*">
+            <label for="id_foto" class="cd-adjuntar">📎 Adjuntar foto</label>
+            <small class="cd-pista">Ctrl + Enter para enviar</small>
+            <button class="btn chico cd-enviar" type="submit">{% if es_productor %}Enviar mensaje{% else %}Enviar respuesta{% endif %}</button>
+          </div>
+        </div>
+      </form>
+      {% endif %}
+    </section>
+
+    {# ---------------------------------------------------------------- lateral #}
+    <aside class="cd-lateral" aria-label="Expediente">
+      <section class="cd-tarjeta">
+        <h2>Expediente del caso</h2>
+        <dl class="cd-dl">
+          <div><dt>Productor/a</dt><dd>{% if not es_productor %}<a href="{% url 'agronomo:productor' p.pk %}">{{ p.get_full_name|default:p.username }}</a>{% else %}{{ p.get_full_name|default:p.username }}{% endif %}</dd></div>
+          <div><dt>Comunidad</dt><dd>{{ p.comunidad.nombre|default:"—" }}</dd></div>
+          <div><dt>Cultivo afectado</dt><dd>{% if c.ciclo %}<a class="cd-cultivo" href="{% url 'productor:ciclo' c.ciclo_id %}">{{ c.ciclo.cultivo|emoji }} {{ c.ciclo.cultivo }}</a>{% else %}<span class="sec">Tema general</span>{% endif %}</dd></div>
+          {% if c.registro %}<div><dt>Actividad</dt><dd>{{ c.registro.nombre }}</dd></div>{% endif %}
+          <div><dt>Atendido por</dt><dd>{{ c.agronomo|default:"Sin asignar (la toma quien responda)" }}</dd></div>
+          <div><dt>Estado</dt><dd><span class="cd-estado {{ c.estado }}">{% if c.estado == 'abierta' %}Pendiente{% else %}{{ c.get_estado_display }}{% endif %}</span></dd></div>
+        </dl>
+      </section>
+
+      <section class="cd-tarjeta">
+        <h2>Evidencia visual <small>{{ fotos|length }}</small></h2>
+        {% if fotos %}
+        <div class="cd-galeria">
+          {% for m in fotos %}
+          <button type="button" class="cd-mini" data-ampliar="{{ m.foto.url }}" aria-label="Ampliar foto del {{ m.creado|date:'d/m H:i' }}">
+            <img src="{{ m.foto.url }}" alt="" loading="lazy" onerror="this.parentNode.classList.add('rota');this.parentNode.disabled=true">
+          </button>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="sec cd-sin-fotos">Aún no se compartieron fotos en esta consulta.</p>
+        {% endif %}
+      </section>
+
+      {% if es_tecnico %}
+      <section class="cd-tarjeta">
+        <h2>Acciones del agrónomo</h2>
+        <form method="post" action="{% url 'consultas:cerrar' c.pk %}"
+          {% if c.estado != 'cerrada' %}data-confirmar="¿Cerrar esta consulta?" data-confirmar-detalle="Ya no se podrán enviar mensajes hasta que alguien la reabra." data-confirmar-boton="Sí, cerrar consulta"{% endif %}>{% csrf_token %}
+          <button class="btn sec2 bloque" type="submit">{% if c.estado == 'cerrada' %}Reabrir consulta{% else %}Cerrar consulta{% endif %}</button>
+        </form>
+        <a class="cd-enlace" href="{% url 'alertas:nueva' %}">Crear alerta zonal de este brote →</a>
+      </section>
+      {% elif es_productor and c.estado != 'cerrada' %}
+      <section class="cd-tarjeta">
+        <form method="post" action="{% url 'consultas:cerrar' c.pk %}" data-confirmar="¿Ya resolvió su duda?" data-confirmar-detalle="La consulta se cerrará. Puede reabrirla si lo necesita." data-confirmar-boton="Sí, cerrar">{% csrf_token %}
+          <button class="btn sec2 bloque" type="submit">Ya resolví mi duda: cerrar</button>
+        </form>
+      </section>
+      {% endif %}
+    </aside>
   </div>
-{% endfor %}
-</div>
 
-{% if c.estado != 'cerrada' %}
-<form method="post" enctype="multipart/form-data" class="form tarjeta" data-sin-conexion="mensaje">
-  {% csrf_token %}
-  {% include "includes/campos.html" %}
-  <button class="btn bloque" type="submit">Enviar</button>
-</form>
-{% endif %}
-<form method="post" action="{% url 'consultas:cerrar' c.pk %}">{% csrf_token %}
-  <button class="btn sec2 chico" type="submit">{% if c.estado == 'cerrada' %}Reabrir consulta{% else %}{% if es_productor %}Ya resolví mi duda: cerrar{% else %}Cerrar consulta{% endif %}{% endif %}</button>
-</form>
+  <dialog class="cd-lightbox" data-cd-lightbox aria-label="Foto ampliada">
+    <button type="button" class="cd-lightbox-cerrar" data-cd-cerrar aria-label="Cerrar">×</button>
+    <img alt="Foto ampliada" data-cd-lightbox-img>
+    <p class="cd-lightbox-rota">Foto adjunta no disponible</p>
+  </dialog>
+</div>
+{% endwith %}
+<script src="{% static 'js/consulta-detalle.js' %}"></script>
 {% endblock %}

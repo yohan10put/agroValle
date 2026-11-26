@@ -1,26 +1,200 @@
-{% extends "base.html" %}{% load agro %}
+{% extends "base.html" %}{% load agro static %}
 {% block titulo %}{{ titulo }}{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'alertas:lista' %}">{% icono "atras" %}Alertas</a></p>
-<h1>{{ titulo }}</h1>
-<p class="sec">Llega a la bandeja de avisos y como notificación al teléfono de los productores elegidos.</p>
-<form method="post" enctype="multipart/form-data" class="form tarjeta" hx-boost="false" data-confirmar="¿Enviar la alerta ahora?" data-confirmar-detalle="Les llegará enseguida a los productores de las zonas elegidas. No se puede deshacer." data-confirmar-boton="Enviar alerta">
-  {% csrf_token %}
-  {% if form.non_field_errors %}<div class="aviso error" role="alert">{% for e in form.non_field_errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>{% endif %}
-  {% for campo in form %}
-  {% if campo.name == 'zonas' %}
-  <fieldset class="campo"{% if campo.errors or campo.help_text %} aria-describedby="{% if campo.help_text %}{{ campo.auto_id }}_helptext{% endif %}{% if campo.errors %} {{ campo.auto_id }}_error{% endif %}"{% endif %}>
-    <legend>{{ campo.label|capfirst }}{% if not campo.field.required %} <small>(opcional)</small>{% endif %}</legend>
-    <ul class="check-lista">{% for op in campo %}<li><label>{{ op.tag }} {{ op.choice_label }}</label></li>{% endfor %}</ul>
-  {% else %}
-  <div class="campo">
-    <label for="{{ campo.id_for_label }}">{{ campo.label|capfirst }}{% if not campo.field.required %} <small>(opcional)</small>{% endif %}</label>
-    {{ campo }}
-  {% endif %}
-    {% if campo.help_text %}<div class="ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</div>{% endif %}
-    {% if campo.errors %}<div class="err" id="{{ campo.auto_id }}_error">{% for e in campo.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
-  {% if campo.name == 'zonas' %}</fieldset>{% else %}</div>{% endif %}
-  {% endfor %}
-  <button class="btn bloque grande" type="submit">Enviar alerta</button>
-</form>
+<div class="am" data-am data-alcance-url="{% url 'alertas:alcance' %}" data-total="{{ n_total }}" data-hoy="{{ hoy|date:'Y-m-d' }}">
+
+  <header class="am-cab">
+    <div>
+      <p class="volver"><a href="{% url 'alertas:lista' %}">{% icono "atras" %}Volver a Alertas</a></p>
+      <h1>{{ titulo }}</h1>
+      <p class="sec">Llega a la bandeja de avisos y como notificación al teléfono de los productores elegidos.</p>
+    </div>
+    {% if plantillas %}
+    <div class="am-plantillas" role="group" aria-labelledby="am-plantillas-tit">
+      <span id="am-plantillas-tit" class="am-plantillas-tit">Plantillas rápidas</span>
+      <div class="am-plantillas-lista">
+        {% for p in plantillas %}<button type="button" class="am-pildora" data-plantilla="{{ p.pk }}" title="Precarga tipo, urgencia, textos, vigencia y destinatarios">{{ p.emoji }} {{ p.nombre }}</button>{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </header>
+  {{ plantillas_datos|json_script:"am-plantillas" }}
+
+  <div class="am-rejilla">
+    <form method="post" enctype="multipart/form-data" class="am-izq" id="am-form" hx-boost="false">
+      {% csrf_token %}
+      {% if form.errors %}<div class="aviso error" role="alert">Revise los campos marcados.{% for e in form.non_field_errors %}<br>{{ e }}{% endfor %}</div>{% endif %}
+
+      {# ---------------------------------------------------------- 1. Contenido #}
+      <section class="am-tarjeta" aria-labelledby="am-paso-1">
+        <h2 class="am-paso" id="am-paso-1"><span aria-hidden="true">1</span>Contenido del aviso</h2>
+
+        <fieldset class="am-campo">
+          <legend>Tipo de alerta</legend>
+          <div class="am-tipos">
+            {% for t in tipos %}
+            <label class="am-tipo">
+              <input class="visualmente-oculto" type="radio" name="tipo" value="{{ t.valor }}" required{% if t.valor == tipo_elegido %} checked{% endif %}>
+              <span class="am-tipo-ico" aria-hidden="true">{{ t.emoji }}</span><span class="am-tipo-txt">{{ t.texto }}</span>
+            </label>
+            {% endfor %}
+          </div>
+          {% if form.tipo.errors %}<div class="err">{% for e in form.tipo.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+        </fieldset>
+
+        <div class="am-fila-titulo">
+          <div class="campo">
+            <label for="{{ form.titulo.id_for_label }}" class="am-etq-contador">Título <span class="am-contador" data-contador="{{ form.titulo.id_for_label }}" aria-live="polite">0 / {{ form.TITULO_MAX }}</span></label>
+            {{ form.titulo }}
+            {% if form.titulo.errors %}<div class="err">{% for e in form.titulo.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+          </div>
+          <div class="campo">
+            <label for="{{ form.urgencia.id_for_label }}">Urgencia</label>
+            {{ form.urgencia }}
+            {% if form.urgencia.errors %}<div class="err">{% for e in form.urgencia.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="{{ form.mensaje.id_for_label }}" class="am-etq-contador">Mensaje <span class="am-contador" data-contador="{{ form.mensaje.id_for_label }}" aria-live="polite">0 / {{ form.MENSAJE_MAX }}</span></label>
+          {{ form.mensaje }}
+          {% if form.mensaje.errors %}<div class="err">{% for e in form.mensaje.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+        </div>
+
+        <div class="campo am-foto" data-am-foto>
+          <span class="am-etq">Foto <small>(opcional)</small></span>
+          <input class="visualmente-oculto" type="file" name="foto" id="id_foto" accept="image/*">
+          <label class="am-foto-vacia" for="id_foto" data-foto-vacia>
+            <span class="am-foto-ico" aria-hidden="true">📷</span>
+            <span><strong>Elegir una foto</strong><small>Ayuda a reconocer la plaga o el daño. Se achica sola antes de enviarse.</small></span>
+          </label>
+          <div class="am-foto-lista" data-foto-lista hidden>
+            <img alt="Foto elegida" data-foto-img>
+            <div class="am-foto-datos">
+              <strong data-foto-nombre></strong>
+              <small><span class="am-ok">Foto lista</span> · <span data-foto-peso></span></small>
+            </div>
+            <div class="am-foto-acciones">
+              <label for="id_foto" class="btn sec2 chico">Cambiar</label>
+              <button type="button" class="btn sec2 chico" data-foto-quitar>Quitar</button>
+            </div>
+          </div>
+          {% if form.foto.errors %}<div class="err">{% for e in form.foto.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+        </div>
+      </section>
+
+      {# ---------------------------------------------------------- 2. Destinatarios #}
+      <section class="am-tarjeta" aria-labelledby="am-paso-2">
+        <div class="am-tarjeta-cab">
+          <h2 class="am-paso" id="am-paso-2"><span aria-hidden="true">2</span>Destinatarios y vigencia</h2>
+          <span class="am-badge" data-badge>Alcance: General</span>
+        </div>
+
+        <fieldset class="am-campo">
+          <legend>Zonas afectadas{% if form.zonas.field.required %} <small>(elija al menos una)</small>{% endif %}</legend>
+          <div class="am-chips">
+            {% if not form.zonas.field.required %}
+            <button type="button" class="am-chip am-chip-todas" data-todas="zonas" aria-pressed="true">Todas las zonas <small>{{ n_total }}</small></button>
+            {% endif %}
+            {% for z in zonas %}
+            <label class="am-chip">
+              <input class="visualmente-oculto" type="checkbox" name="zonas" value="{{ z.pk }}" data-nombre="{{ z.nombre }}"{% if z.pk|stringformat:"s" in zonas_elegidas %} checked{% endif %}>
+              {{ z.nombre }} <small>{{ z.n_productores }}</small>
+            </label>
+            {% empty %}<p class="sec">No hay zonas activas.</p>{% endfor %}
+          </div>
+          <p class="ayuda">El número es la cantidad de productores registrados en cada zona.</p>
+          {% if form.zonas.errors %}<div class="err">{% for e in form.zonas.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+        </fieldset>
+
+        <fieldset class="am-cultivos">
+          <legend>Cultivos afectados</legend>
+          <div class="am-cultivos-rejilla">
+            <button type="button" class="am-cultivo am-cultivo-todos" data-todas="cultivos" aria-pressed="true">
+              <span class="am-cultivo-ico" aria-hidden="true">🌱</span><span>Todos los cultivos</span></button>
+            {% for c in cultivos %}
+            <label class="am-cultivo">
+              <input class="visualmente-oculto" type="checkbox" name="cultivos" value="{{ c.pk }}" data-nombre="{{ c.nombre }}"{% if c.pk|stringformat:"s" in cultivos_elegidos %} checked{% endif %}>
+              {% with img=c|cultivo_img %}{% if img %}<img class="am-cultivo-ico" src="{{ img }}" alt="" onerror="this.outerHTML='<span class=&quot;am-cultivo-ico&quot; aria-hidden=&quot;true&quot;>🌿</span>'">{% else %}<span class="am-cultivo-ico" aria-hidden="true">🌿</span>{% endif %}{% endwith %}
+              <span>{{ c.nombre }}</span>
+              <span class="am-check" aria-hidden="true">✓</span>
+            </label>
+            {% endfor %}
+          </div>
+          <p class="ayuda" data-ayuda-cultivos aria-live="polite">Llega a todos los productores de las zonas elegidas, cultiven lo que cultiven.</p>
+          {% if form.cultivos.errors %}<div class="err">{% for e in form.cultivos.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+        </fieldset>
+
+        <div class="campo">
+          <label for="{{ form.vigente_hasta.id_for_label }}">Vigente hasta</label>
+          <div class="am-vigencia">
+            {{ form.vigente_hasta }}
+            <div class="am-atajos" role="group" aria-label="Atajos de vigencia">
+              <button type="button" class="am-pildora" data-dias="3">+3 días</button>
+              <button type="button" class="am-pildora" data-dias="7">+7 días</button>
+              <button type="button" class="am-pildora" data-dias="15">+15 días</button>
+            </div>
+          </div>
+          <div class="ayuda">Después de esa fecha deja de mostrarse en el inicio del productor.</div>
+          {% if form.vigente_hasta.errors %}<div class="err">{% for e in form.vigente_hasta.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+        </div>
+
+        <button class="btn grande bloque am-enviar" type="submit">Enviar alerta a <span data-n>{{ n_total }}</span> <span data-n-palabra>productores</span></button>
+      </section>
+    </form>
+
+    {# ---------------------------------------------------------- Lateral en vivo #}
+    <aside class="am-lateral" aria-label="Alcance y vista previa">
+      <section class="am-alcance">
+        <p class="am-alcance-tit">Alcance estimado</p>
+        <p class="am-alcance-n"><b data-n aria-live="polite">{{ n_total }}</b> <span data-n-palabra>productores</span></p>
+        <dl class="am-alcance-dl">
+          <div><dt>Zonas</dt><dd data-res-zonas>Todas</dd></div>
+          <div><dt>Cultivos</dt><dd data-res-cultivos>Todos</dd></div>
+          <div><dt>Canales</dt><dd><span class="am-canal">Bandeja web</span> <span class="am-canal">Push celular</span></dd></div>
+        </dl>
+      </section>
+
+      <section class="am-preview">
+        <p class="am-preview-tit">Así lo verá el productor</p>
+        <div class="am-celular" aria-hidden="true">
+          <div class="am-cel-barra"><span>9:41</span><span>4G ▮▮▮</span></div>
+          <div class="am-push" data-urgencia="preventiva" data-p-push>
+            <div class="am-push-cab"><span class="am-push-logo">{% icono "brote" %}</span><span>AgroValle · ahora</span><span class="am-urg" data-p-urg>Preventiva</span></div>
+            <strong data-p-push-titulo>Título del aviso</strong>
+            <p data-p-push-texto>El mensaje aparecerá aquí.</p>
+          </div>
+          <p class="am-cel-sec">Bandeja de avisos</p>
+          <article class="am-cel-tarjeta" data-urgencia="preventiva" data-p-tarjeta>
+            <img data-p-foto alt="" hidden>
+            <div class="am-cel-cuerpo">
+              <div class="am-cel-meta"><span class="am-cel-tipo" data-p-tipo>📢 Aviso general</span><small>Hasta <span data-p-fecha></span></small></div>
+              <strong data-p-titulo>Título del aviso</strong>
+              <p data-p-mensaje>El mensaje aparecerá aquí.</p>
+              <div class="am-cel-etqs" data-p-etqs></div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <dialog class="dialogo am-dialogo" id="am-confirmar" aria-labelledby="am-conf-tit">
+    <h2 id="am-conf-tit">¿Enviar la alerta ahora?</h2>
+    <p>Les llegará enseguida a la bandeja y al teléfono. No se puede deshacer.</p>
+    <dl class="am-resumen">
+      <div><dt>Destinatarios</dt><dd data-r-n></dd></div>
+      <div><dt>Tipo</dt><dd data-r-tipo></dd></div>
+      <div><dt>Urgencia</dt><dd data-r-urg></dd></div>
+      <div><dt>Zonas</dt><dd data-r-zonas></dd></div>
+      <div><dt>Cultivos</dt><dd data-r-cultivos></dd></div>
+      <div><dt>Vigente hasta</dt><dd data-r-fecha></dd></div>
+    </dl>
+    <div class="botones">
+      <button type="button" class="btn sec2" data-r-no>Revisar de nuevo</button>
+      <button type="button" class="btn" data-r-si>Confirmar y enviar</button>
+    </div>
+  </dialog>
+</div>
+<script src="{% static 'js/aviso-masivo.js' %}"></script>
 {% endblock %}
