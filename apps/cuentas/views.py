@@ -191,8 +191,23 @@ def productor_admin(request, pk):
             form.save()
             messages.success(request, "Agrónomo asignado.")
             return redirect("panel:productor", pk=p.pk)
-    ciclos = p.ciclos.select_related("cultivo", "parcela")
-    return render(request, "panel/productor.html", {"p": p, "form": form, "ciclos": ciclos})
+    ciclos = list(p.ciclos.select_related("cultivo", "parcela").order_by("-fecha_inicio"))
+    for c in ciclos:
+        # Solo lectura, para mostrar en la ficha y en el detalle del ciclo.
+        c.pct = c.avance()
+        c.n_atrasadas = len(c.atrasadas()) if c.estado == "activo" else 0
+        c.prox = c.proxima() if c.estado == "activo" else None
+    parcelas = list(p.parcelas.all())
+    resumen = {
+        "en_curso": sum(1 for c in ciclos if c.estado == "activo"),
+        "parcelas": len(parcelas),
+        "hectareas": sum(x.superficie_ha for x in parcelas),
+        "ofertas": sum(1 for o in p.ofertas.all() if o.activa),
+        "atrasadas": sum(c.n_atrasadas for c in ciclos),
+    }
+    return render(
+        request, "panel/productor.html", {"p": p, "form": form, "ciclos": ciclos, "resumen": resumen}
+    )
 
 
 PRODUCTORES = Q(usuarios__rol="productor")
