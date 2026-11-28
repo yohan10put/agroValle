@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from apps.alertas.servicios import notificar_plan_nuevo
+from apps.alertas.servicios import notificar_devolucion, notificar_plan_nuevo
 from apps.cuentas.permisos import rol_requerido, solo_admin
 
 from .forms import ActividadForm, CultivoForm, EtapaForm, RevisionForm, VariedadForm
@@ -223,6 +223,11 @@ def revision(request):
 @solo_admin
 def revisar(request, pk):
     cultivo = get_object_or_404(Cultivo, pk=pk)
+    en_revision = cultivo.estado == Cultivo.Estado.REVISION
+    if request.method == "POST" and not en_revision:
+        # Solo se publica o devuelve lo que el agrónomo envió (evita publicar un borrador por su URL).
+        messages.error(request, f"{cultivo} no está en revisión: el agrónomo debe enviarlo primero.")
+        return redirect("panel:revision")
     form = RevisionForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         if request.POST.get("accion") == "publicar":
@@ -236,7 +241,13 @@ def revisar(request, pk):
             cultivo.estado = Cultivo.Estado.BORRADOR
             cultivo.comentario_revision = form.cleaned_data["comentario"]
             cultivo.save(update_fields=["estado", "comentario_revision"])
-            messages.success(request, f"{cultivo} devuelto al agrónomo.")
+            n = notificar_devolucion(cultivo)
+            messages.success(
+                request,
+                f"{cultivo} devuelto al agrónomo. Se avisó a {n} agrónomo{'s' if n != 1 else ''}.",
+            )
         return redirect("panel:revision")
     plan = cultivo.generar_plan()
-    return render(request, "panel/revisar.html", {"cultivo": cultivo, "plan": plan, "form": form})
+    return render(
+        request, "panel/revisar.html", {"cultivo": cultivo, "plan": plan, "form": form, "en_revision": en_revision}
+    )

@@ -10,6 +10,7 @@
 <h2>Así lo verán los productores</h2>
 {% include "includes/plan.html" with detalle=True abierto=True %}
 
+{% if en_revision %}
 <form method="post" class="form tarjeta" hx-boost="false">
   {% csrf_token %}
   {% include "includes/campos.html" %}
@@ -19,5 +20,8 @@
   </div>
   <p class="sec">Al publicar, los productores con ciclos en curso verán un aviso para aplicar la versión nueva; nada cambia sin su confirmación.</p>
 </form>
+{% else %}
+<div class="aviso">Estado actual: <strong>{{ cultivo.get_estado_display }}</strong>. No hay nada que revisar: se podrá publicar o devolver cuando el agrónomo lo envíe a revisión.</div>
+{% endif %}
 <p><a href="{% url 'agronomo:cultivo' cultivo.pk %}">Editar el contenido directamente</a></p>
 {% endblock %}

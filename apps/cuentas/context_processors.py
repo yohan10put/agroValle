@@ -38,10 +38,13 @@ def menu(request):
     n_consultas = 0 if u.es_productor else n_pendientes(u)
 
     if u.es_admin:
+        from apps.catalogo.models import Cultivo
+
+        n_revision = Cultivo.objects.filter(estado=Cultivo.Estado.REVISION).count()
         items = [
             ("Panel", reverse("panel:inicio"), "casa"),
             ("Productores", reverse("panel:productores"), "personas"),
-            ("Revisión", reverse("panel:revision"), "check"),
+            ("Revisión", reverse("panel:revision"), "check", n_revision),
             ("Alertas", reverse("alertas:lista"), "campana"),
             ("Mercado", reverse("panel:mercado"), "canasta"),
             ("Reportes", reverse("panel:reportes"), "grafico"),

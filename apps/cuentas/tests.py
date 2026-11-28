@@ -91,6 +91,46 @@ class RevisionTests(TestCase):
         self.c.refresh_from_db()
         self.assertEqual((self.c.estado, self.c.comentario_revision), ("borrador", "Falta dosis"))
 
+    def test_devolver_avisa_al_agronomo_que_envio(self):
+        otro = Usuario.objects.create_user("agro2", password="x123456", rol="agronomo")
+        self.client.force_login(self.agro)
+        self.client.post(reverse("agronomo:enviar_revision", args=[self.c.pk]))
+        self.client.force_login(self.admin)
+        self.client.post(reverse("panel:revisar", args=[self.c.pk]), {"accion": "devolver", "comentario": "Falta dosis"})
+        n = self.agro.notificaciones.get()
+        self.assertIn("Papa", n.titulo)
+        self.assertEqual(n.texto, "Falta dosis")
+        self.assertEqual(n.url, reverse("agronomo:cultivo", args=[self.c.pk]))
+        self.assertFalse(otro.notificaciones.exists())
+
+    def test_devolver_sin_remitente_avisa_a_todos_los_agronomos(self):
+        self.c.estado = "revision"
+        self.c.save()
+        self.client.force_login(self.admin)
+        self.client.post(reverse("panel:revisar", args=[self.c.pk]), {"accion": "devolver"})
+        self.assertEqual(self.agro.notificaciones.count(), 1)
+
+    def test_no_se_publica_ni_devuelve_lo_que_no_esta_en_revision(self):
+        self.client.force_login(self.admin)
+        r = self.client.post(reverse("panel:revisar", args=[self.c.pk]), {"accion": "publicar"})
+        self.assertRedirects(r, reverse("panel:revision"))
+        self.c.refresh_from_db()
+        self.assertEqual((self.c.estado, self.c.version), ("borrador", 0))
+        r = self.client.get(reverse("panel:revisar", args=[self.c.pk]))
+        self.assertNotContains(r, 'value="publicar"')
+        self.assertContains(r, "No hay nada que revisar")
+
+    def test_menu_muestra_contador_de_revision(self):
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("panel:inicio"))
+        revision = next(i for i in r.context["menu_items"] if i["texto"] == "Revisión")
+        self.assertEqual(revision["contador"], 0)
+        self.c.estado = "revision"
+        self.c.save()
+        r = self.client.get(reverse("panel:inicio"))
+        revision = next(i for i in r.context["menu_items"] if i["texto"] == "Revisión")
+        self.assertEqual(revision["contador"], 1)
+
 
 class ZonasComunidadesTests(TestCase):
     """Sección del panel para crear, renombrar y desactivar zonas y comunidades."""

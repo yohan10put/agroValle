@@ -107,6 +107,27 @@ def publicar_alerta(alerta):
     return len(usuarios)
 
 
+def notificar_devolucion(cultivo):
+    """Avisa al agrónomo que envió el contenido que el administrador se lo devolvió.
+
+    Si no se sabe quién lo envió, avisa a todos los agrónomos activos.
+    """
+    from django.contrib.auth import get_user_model
+    from django.urls import reverse
+
+    if cultivo.enviado_por_id and cultivo.enviado_por.is_active:
+        usuarios = [cultivo.enviado_por]
+    else:
+        usuarios = list(get_user_model().objects.filter(rol="agronomo", is_active=True))
+    texto = cultivo.comentario_revision or "Revise el contenido y vuelva a enviarlo."
+    return notificar(
+        usuarios,
+        f"El administrador devolvió el contenido de {cultivo.nombre}",
+        texto[:300],
+        reverse("agronomo:cultivo", args=[cultivo.pk]),
+    )
+
+
 def notificar_plan_nuevo(cultivo):
     from apps.ciclos.models import CicloCultivo
 
