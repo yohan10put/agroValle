@@ -1792,3 +1792,89 @@ body:has(.pp) #confirmar [data-respuesta="si"].peligro { background: #DC2626; bo
   .pp-cifras b { font-size: 1.25rem; }
 }
 .pp .pp-agro select { flex: 1 1 0; }
+
+/* Seguimiento del productor (agronomo/productor): usa la ficha .pp con estos extras */
+.pp-acciones.pp-acciones-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 419px) { .pp-acciones.pp-acciones-2 { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 960px) { .pp-acciones.pp-acciones-2 { display: flex; } }
+.pp-prox { color: var(--pp-gris) !important; }
+.pp-prox b { color: var(--pp-tinta); font-weight: 600; }
+.pp-ha { flex: none; font-variant-numeric: tabular-nums; }
+.pp-ico svg { width: 20px; height: 20px; color: var(--pp-gris-2); }
+a.pp-ciclo { text-decoration: none; }
+
+/* ------------------------------------------------ registrar productor (ventana flotante) */
+.rp-dlg {
+  --pp-sup: #FFFFFF; --pp-borde: #E2E8F0; --pp-borde-2: #CBD5E1; --pp-tinta: #0F1E26; --pp-gris: #475569; --pp-gris-2: #64748B;
+  --pp-verde: #0D7A5F; --pp-verde-h: #095E49; --pp-verde-suave: #E7F4EF;
+  width: min(640px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; margin: auto;
+  border: 1px solid var(--pp-borde); border-radius: 18px; background: var(--pp-sup); color: var(--pp-tinta);
+  box-shadow: 0 24px 64px rgb(15 30 38 / .22); overflow: hidden;
+}
+/* Sin JS (atributo open, no modal): tarjeta normal en la página */
+.rp-dlg[open]:not(:modal) { position: static; display: block; margin: 0 auto var(--e-5); box-shadow: 0 4px 14px rgb(15 30 38 / .06); }
+.rp-dlg::backdrop { background: rgb(15 30 38 / .55); backdrop-filter: blur(2px); }
+.rp-dlg:modal { display: flex; }
+.rp-form { display: flex; flex-direction: column; width: 100%; max-height: inherit; margin: 0; min-height: 0; }
+.rp-cab { position: relative; display: flex; gap: 14px; align-items: flex-start; padding: 20px 56px 16px 20px; border-bottom: 1px solid var(--pp-borde); }
+.rp-cab-ico { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--pp-verde-suave); color: var(--pp-verde); }
+.rp-cab-ico svg { width: 22px; height: 22px; }
+.rp-cab h1 { margin: 0 0 4px; font-size: 1.3rem; line-height: 1.2; color: var(--pp-tinta); }
+.rp-cab p { margin: 0; font-size: .9rem; color: var(--pp-gris); }
+.rp-x { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--pp-gris-2); text-decoration: none; font-size: 1.1rem; }
+.rp-x:hover { background: #F1F5F9; color: var(--pp-tinta); }
+.rp-cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px 4px; display: grid; gap: 14px; }
+.rp-cuerpo > .aviso { margin: 0; }
+.rp-grupo { margin: 0; padding: 0; border: 0; min-width: 0; }
+.rp-grupo legend { display: flex; align-items: center; gap: 8px; padding: 0; margin: 0 0 10px; font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--pp-gris); }
+.rp-grupo legend span { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--pp-tinta); color: #FFFFFF; font-size: .75rem; letter-spacing: 0; }
+.rp-grupo legend small { font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--pp-gris-2); }
+.rp-fila { display: grid; gap: 0 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 560px) { .rp-fila { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rp-dlg .campo { margin-bottom: 12px; min-width: 0; }
+.rp-dlg .campo label { font-size: .92rem; margin-bottom: 4px; }
+.rp-dlg .campo input, .rp-dlg .campo select {
+  width: 100%; min-height: 46px; margin: 0; padding: 0 12px; border: 1px solid var(--pp-borde-2); border-radius: 10px;
+  background: #FFFFFF; color: var(--pp-tinta); font: inherit; font-size: 1rem; box-shadow: none;
+}
+.rp-dlg .campo input:focus, .rp-dlg .campo select:focus { outline: 0; border-color: var(--pp-verde); box-shadow: 0 0 0 3px rgb(13 122 95 / .18); }
+.rp-dlg .campo.con-error input, .rp-dlg .campo.con-error select { border-color: #DC2626; }
+.rp-dlg .campo .ayuda { font-size: .82rem; }
+.rp-clave { position: relative; }
+.rp-clave .campo input { padding-right: 96px; }
+.rp-ver {
+  position: absolute; right: 6px; top: 31px; height: 36px; padding: 0 12px; border: 0; border-radius: 8px;
+  background: #F1F5F9; color: var(--pp-tinta); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer;
+}
+.rp-ayuda { margin: -4px 0 0; font-size: .84rem; color: var(--pp-gris-2); }
+.rp-pie { display: flex; gap: 8px; justify-content: flex-end; padding: 14px 20px; border-top: 1px solid var(--pp-borde); background: #F8FAFC; }
+.rp-pie .pp-btn { min-height: 48px; }
+.rp-pie .pp-btn.ok { flex: 0 1 auto; }
+.rp-pie .pp-btn svg { width: 18px; height: 18px; }
+@media (max-width: 479px) {
+  .rp-dlg { width: 100%; max-width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; border: 0; }
+  .rp-dlg[open]:not(:modal) { height: auto; border-radius: 14px; border: 1px solid var(--pp-borde); }
+  .rp-cab { padding: 16px 52px 14px 16px; }
+  .rp-cuerpo { padding: 14px 16px 4px; }
+  .rp-pie { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .rp-pie .pp-btn { flex: 1 1 0; padding: 0 10px; }
+  .rp-pie .pp-btn.ok { flex: 2 1 0; }
+}
+/* Los botones de la ventana usan los estilos .pp-btn de la ficha */
+.rp-dlg .pp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--pp-borde-2); background: var(--pp-sup); color: var(--pp-tinta); font: inherit; font-size: .95rem; font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.rp-dlg .pp-btn.ok { background: var(--pp-verde); border-color: var(--pp-verde); color: #FFFFFF; }
+.rp-dlg .pp-btn.ok:hover:not(:disabled) { background: var(--pp-verde-h); border-color: var(--pp-verde-h); }
+.rp-dlg .pp-btn:disabled { opacity: .6; cursor: progress; }
+
+/* Aviso "Productor sin verificar": arriba de la ficha, a todo el ancho */
+.pp-alerta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin: 0 0 16px; padding: 14px 16px;
+  border-radius: 14px; background: #FEF3C7; border: 1px solid #FDE68A; border-left: 5px solid #F59E0B; color: #92400E;
+}
+.pp-alerta-ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #FDE68A; color: #92400E; }
+.pp-alerta-ico svg { width: 22px; height: 22px; }
+.pp-alerta-txt { flex: 1 1 12rem; min-width: 0; }
+.pp-alerta-txt strong { display: block; font-size: 1.02rem; color: #78350F; }
+.pp-alerta-txt p { margin: 2px 0 0; font-size: .92rem; }
+.pp-alerta .pp-btn { flex: none; }
+@media (max-width: 559px) { .pp-alerta .pp-btn { flex: 1 1 100%; } }

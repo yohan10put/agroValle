@@ -42,7 +42,7 @@ class RegistroProductorForm(forms.Form):
         label="Contraseña", min_length=6, widget=forms.PasswordInput, help_text="Mínimo 6 caracteres."
     )
     # Parcela inicial opcional (agiliza el registro en campo)
-    parcela_nombre = forms.CharField(label="Nombre de la parcela (opcional)", required=False, max_length=80)
+    parcela_nombre = forms.CharField(label="Nombre de la parcela", required=False, max_length=80)
     parcela_superficie = forms.DecimalField(
         label="Superficie de la parcela (ha)", required=False, min_value=0.01, max_digits=8, decimal_places=2
     )

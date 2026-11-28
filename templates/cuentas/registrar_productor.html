@@ -1,14 +1,63 @@
-{% extends "base.html" %}{% load agro %}
+{% extends "base.html" %}{% load agro static %}
 {% block titulo %}Registrar productor{% endblock %}
 {% block contenido %}
 <p class="volver"><a href="{% url 'agronomo:inicio' %}">{% icono "atras" %}Mis productores</a></p>
-<div class="form-pagina">
-  <h1>Registrar productor en campo</h1>
-  <p class="sec">El productor quedará asignado a usted. Anote la contraseña y entréguesela; podrá entrar con su celular.</p>
-  <form method="post" class="form tarjeta">
+{# Ventana flotante. Sin JS se ve como una tarjeta normal; con JS se abre encima de la página  #}
+{# (y registrar-flotante.js la usa también al pulsar "Registrar" desde cualquier pantalla).    #}
+<dialog class="rp-dlg" id="rp-dialogo" data-rp open aria-labelledby="rp-tit" aria-describedby="rp-sub">
+  <form method="post" action="{% url 'agronomo:registrar_productor' %}" class="rp-form" hx-boost="false" data-rp-form>
     {% csrf_token %}
-    {% include "includes/campos.html" %}
-    <button class="btn bloque grande" type="submit">Registrar productor</button>
+    <header class="rp-cab">
+      <span class="rp-cab-ico" aria-hidden="true">{% icono "persona" %}</span>
+      <div>
+        <h1 id="rp-tit">Registrar productor</h1>
+        <p id="rp-sub">Quedará asignado a usted. Anote la contraseña y entréguesela: con ella y su celular podrá entrar.</p>
+      </div>
+      <a class="rp-x" href="{% url 'agronomo:inicio' %}" data-rp-cerrar aria-label="Cerrar sin registrar">✕</a>
+    </header>
+
+    <div class="rp-cuerpo">
+      {% if form.errors %}
+      <div class="aviso error" role="alert" tabindex="-1" data-rp-errores>
+        <strong>Revise {% if form.errors|length == 1 %}el dato marcado{% else %}los datos marcados{% endif %}.</strong>
+        {% for e in form.non_field_errors %}<br>{{ e }}{% endfor %}
+      </div>
+      {% endif %}
+
+      <fieldset class="rp-grupo">
+        <legend><span>1</span>Datos del productor</legend>
+        <div class="rp-fila">
+          {% include "includes/campo.html" with campo=form.first_name %}
+          {% include "includes/campo.html" with campo=form.last_name %}
+        </div>
+        <div class="rp-fila">
+          {% include "includes/campo.html" with campo=form.telefono %}
+          {% include "includes/campo.html" with campo=form.comunidad %}
+        </div>
+      </fieldset>
+
+      <fieldset class="rp-grupo">
+        <legend><span>2</span>Contraseña para entrar</legend>
+        <div class="rp-clave">
+          {% include "includes/campo.html" with campo=form.password %}
+          <button type="button" class="rp-ver" data-rp-ver aria-pressed="false">Mostrar</button>
+        </div>
+      </fieldset>
+
+      <fieldset class="rp-grupo">
+        <legend><span>3</span>Primera parcela <small>(opcional)</small></legend>
+        <div class="rp-fila">
+          {% include "includes/campo.html" with campo=form.parcela_nombre %}
+          {% include "includes/campo.html" with campo=form.parcela_superficie %}
+        </div>
+        <p class="rp-ayuda">Si la registra ahora, escriba el nombre y la superficie. También puede agregarla después.</p>
+      </fieldset>
+    </div>
+
+    <footer class="rp-pie">
+      <a class="pp-btn sec" href="{% url 'agronomo:inicio' %}" data-rp-cerrar>Cancelar</a>
+      <button class="pp-btn ok" type="submit">{% icono "check" %}Crear cuenta del productor</button>
+    </footer>
   </form>
-</div>
+</dialog>
 {% endblock %}

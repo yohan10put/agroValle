@@ -1,38 +1,152 @@
-{% extends "base.html" %}{% load agro humanize %}
+{% extends "base.html" %}{% load agro humanize static %}
 {% block titulo %}{{ p }}{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% if user.es_admin %}{% url 'panel:productor' p.pk %}{% else %}{% url 'agronomo:inicio' %}{% endif %}">{% icono "atras" %}Volver</a></p>
-<h1>{{ p }}</h1>
-<p class="sec">{{ p.comunidad|default:"Sin comunidad" }} ·
-  <a href="https://wa.me/591{{ p.username }}" hx-boost="false" target="_blank" rel="noopener">WhatsApp {{ p.username }}</a>
-  · {% if p.verificado %}<span class="etq">Verificado</span>{% else %}<span class="etq ambar">Sin verificar</span>{% endif %}</p>
+{# Seguimiento de un productor (agrónomo; el admin llega desde su ficha). Mismo estilo que panel/productor. #}
+<div class="pp" data-pp>
+<p class="volver"><a href="{% if user.es_admin %}{% url 'panel:productor' p.pk %}{% else %}{% url 'agronomo:inicio' %}{% endif %}">{% icono "atras" %}{% if user.es_admin %}Ficha del productor{% else %}Mis productores{% endif %}</a></p>
 
-<h2>Cultivos en curso</h2>
-{% for c in p.ciclos_activos %}
-<a class="tarjeta{% if c.n_atrasadas %} franja-peligro{% endif %}" href="{% url 'productor:ciclo' c.pk %}">
-  <div class="fila"><strong>{{ c.cultivo|emoji }} {{ c.cultivo }}</strong>
-    {% if c.n_atrasadas %}<span class="etq rojo">{{ c.n_atrasadas }} atrasada{{ c.n_atrasadas|pluralize }}</span>{% endif %}</div>
-  <small class="sec">{{ c.parcela.nombre }} · {{ c.superficie_ha }} ha · desde {{ c.fecha_inicio|date:"d/m/Y" }} · plan v{{ c.version_plan }}</small><br>
-  {% if c.prox %}<small>Próximo: {{ c.prox.nombre }} ({{ c.prox.fecha_programada|date:"d/m" }})</small><br>{% endif %}
-  <span class="ir">Ver calendario {% icono "flecha" %}</span>
-</a>
-{% empty %}
-<p class="sec">No tiene cultivos en curso.</p>
-{% endfor %}
-
-<h2>Parcelas</h2>
-<ul class="lista tarjeta">
-{% for pa in parcelas %}<li><span>{{ pa.nombre }} <small class="sec">{{ pa.comunidad.nombre }}</small></span><span>{{ pa.superficie_ha }} ha</span></li>
-{% empty %}<li class="sec">Sin parcelas registradas.</li>{% endfor %}
-</ul>
-
-{% include "includes/ofertas_productor.html" %}
-
-{% if historial %}
-<h2>Ciclos anteriores</h2>
-<ul class="lista tarjeta">
-{% for c in historial %}<li><a href="{% url 'productor:ciclo' c.pk %}">{{ c.cultivo }} · {{ c.fecha_inicio|date:"m/Y" }}</a>
-  <span>{{ c.get_estado_display }}{% if c.rendimiento_kg %} · {{ c.rendimiento_kg|floatformat:0|intcomma }} kg{% endif %}</span></li>{% endfor %}
-</ul>
+{% if not p.verificado %}
+<div class="pp-alerta" role="status">
+  <span class="pp-alerta-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></span>
+  <div class="pp-alerta-txt">
+    <strong>Productor sin verificar</strong>
+    <p>Todavía no puede publicar su cosecha en el mercado. El administrador debe verificarlo.</p>
+  </div>
+</div>
 {% endif %}
+
+{# ------------------------------------------------ cabecera #}
+<section class="pp-cab pp-tarjeta" aria-labelledby="pp-nombre">
+  <div class="pp-quien">
+    <span class="pp-avatar" aria-hidden="true">{{ p.first_name|slice:":1"|default:p.username|slice:":1"|upper }}{{ p.last_name|slice:":1"|upper }}</span>
+    <div class="pp-quien-txt">
+      <h1 id="pp-nombre">{{ p }}</h1>
+      <div class="pp-etqs">
+        {% if p.verificado %}<span class="pp-etq ok">{% icono "check" %}Verificado</span>{% else %}<span class="pp-etq ambar">Sin verificar</span>{% endif %}
+        {% if p.n_atrasadas %}<span class="pp-etq ambar">{{ p.n_atrasadas }} actividad{{ p.n_atrasadas|pluralize:"es" }} atrasada{{ p.n_atrasadas|pluralize }}</span>
+        {% elif p.ciclos_activos %}<span class="pp-etq ok">Al día</span>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="pp-acciones pp-acciones-2">
+    <a class="pp-btn ok" href="https://wa.me/591{{ p.username }}" hx-boost="false" target="_blank" rel="noopener">{% icono "whatsapp" %}Escribir por WhatsApp</a>
+    <button class="pp-btn sec" type="button" data-pp-copiar="{{ p.username }}">Copiar celular</button>
+  </div>
+
+  <dl class="pp-datos">
+    <div><dt>Celular</dt>
+      <dd class="pp-cel"><a href="https://wa.me/591{{ p.username }}" hx-boost="false" target="_blank" rel="noopener">{{ p.username }}</a>
+        <button type="button" class="pp-copiar" data-pp-copiar="{{ p.username }}" aria-label="Copiar celular" title="Copiar celular">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>
+        </button></dd></div>
+    <div><dt>Comunidad</dt><dd>{{ p.comunidad.nombre|default:"Sin comunidad" }}</dd></div>
+    <div><dt>Zona</dt><dd>{{ p.comunidad.zona.nombre|default:"—" }}</dd></div>
+    <div><dt>Registrado</dt><dd>{{ p.date_joined|date:"d/m/Y" }}</dd></div>
+  </dl>
+
+  <ul class="pp-cifras" aria-label="Resumen">
+    <li>{% icono "brote" %}<b>{{ p.ciclos_activos|length }}</b> cultivo{{ p.ciclos_activos|length|pluralize }} en curso</li>
+    <li>{% icono "mapa" %}<b>{{ parcelas|length }}</b> parcela{{ parcelas|length|pluralize }}{% if parcelas %} · {{ resumen.hectareas|floatformat:"-2" }} ha{% endif %}</li>
+    <li>{% icono "canasta" %}<b>{{ resumen.ofertas }}</b> oferta{{ resumen.ofertas|pluralize }} publicada{{ resumen.ofertas|pluralize }}</li>
+  </ul>
+</section>
+
+{# ------------------------------------------------ cuerpo #}
+<div class="pp-rejilla">
+  <div class="pp-col">
+    <section class="pp-tarjeta" aria-labelledby="pp-curso-tit">
+      <h2 id="pp-curso-tit">Cultivos en curso <span class="pp-cuenta">{{ p.ciclos_activos|length }}</span></h2>
+      {% if p.ciclos_activos %}
+      <ul class="pp-lista">
+        {% for c in p.ciclos_activos %}
+        <li>
+          <a class="pp-ciclo" href="{% url 'productor:ciclo' c.pk %}">
+            <span class="pp-ico" aria-hidden="true">{{ c.cultivo|emoji }}</span>
+            <span class="pp-ciclo-txt">
+              <strong>{{ c.cultivo }} <span>· {{ c.parcela.nombre }} · {{ c.superficie_ha|floatformat:"-2" }} ha</span></strong>
+              <small>Desde {{ c.fecha_inicio|date:"d/m/Y" }} · plan v{{ c.version_plan }}{% if c.n_atrasadas %} · <em class="pp-atraso">{{ c.n_atrasadas }} atrasada{{ c.n_atrasadas|pluralize }}</em>{% endif %}</small>
+              {% if c.prox %}<small class="pp-prox">Próximo: <b>{{ c.prox.nombre }}</b> · {{ c.prox.fecha_programada|date:"d/m" }}</small>{% endif %}
+              <span class="pp-barra" aria-hidden="true"><span style="width: {{ c.pct }}%"></span></span>
+            </span>
+            <span class="pp-ciclo-der">
+              {% if c.n_atrasadas %}<span class="pp-etq ambar">Atrasado</span>{% else %}<span class="pp-etq ok">Al día</span>{% endif %}
+              <b>{{ c.pct }}%</b>
+            </span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="pp-vacio">{% icono "brote" %}<p>No tiene cultivos en curso. Cuando empiece uno, verá aquí su calendario y avance.</p></div>
+      {% endif %}
+    </section>
+
+    {% if historial %}
+    <section class="pp-tarjeta" aria-labelledby="pp-hist-tit">
+      <h2 id="pp-hist-tit">Ciclos anteriores <span class="pp-cuenta">{{ historial|length }}</span></h2>
+      <ul class="pp-lista">
+        {% for c in historial %}
+        <li>
+          <a class="pp-ciclo" href="{% url 'productor:ciclo' c.pk %}">
+            <span class="pp-ico" aria-hidden="true">{{ c.cultivo|emoji }}</span>
+            <span class="pp-ciclo-txt">
+              <strong>{{ c.cultivo }} <span>· {{ c.parcela.nombre }}</span></strong>
+              <small>{{ c.fecha_inicio|date:"m/Y" }}{% if c.rendimiento_kg %} · {{ c.rendimiento_kg|floatformat:0|intcomma }} kg cosechados{% endif %}</small>
+            </span>
+            <span class="pp-etq {% if c.estado == 'cosechado' %}azul{% else %}gris{% endif %}">{{ c.get_estado_display }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="pp-col">
+    <section class="pp-tarjeta" aria-labelledby="pp-parc-tit">
+      <h2 id="pp-parc-tit">Parcelas <span class="pp-cuenta">{{ parcelas|length }}</span></h2>
+      {% if parcelas %}
+      <ul class="pp-lista">
+        {% for pa in parcelas %}
+        <li class="pp-oferta">
+          <span class="pp-ico" aria-hidden="true">{% icono "mapa" %}</span>
+          <span class="pp-ciclo-txt"><strong>{{ pa.nombre }}</strong><small>{{ pa.comunidad.nombre }}</small></span>
+          <b class="pp-ha">{{ pa.superficie_ha|floatformat:"-2" }} ha</b>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="pp-vacio">{% icono "mapa" %}<p>Sin parcelas registradas.</p></div>
+      {% endif %}
+    </section>
+
+    {# Sin verificar no hay mercado: el aviso de arriba ya lo explica. #}
+    {% if p.verificado %}
+    <section class="pp-tarjeta" aria-labelledby="pp-mercado-tit">
+      <h2 id="pp-mercado-tit">Cosecha en el mercado</h2>
+      {% with ofertas=p.ofertas.all %}
+      {% if ofertas %}
+      <ul class="pp-lista">
+        {% for o in ofertas %}
+        <li class="pp-oferta{% if not o.activa %} inactivo{% endif %}">
+          <span class="pp-ico" aria-hidden="true">{{ o.cultivo|emoji }}</span>
+          <span class="pp-ciclo-txt">
+            <strong>{{ o.cultivo.nombre }} · {{ o.cantidad_texto }}</strong>
+            <small>{{ o.precio_texto }} / {{ o.get_unidad_display }} · {{ o.creada|date:"d/m/Y" }}</small>
+          </span>
+          {% if o.activa %}<span class="pp-etq ok">Publicada</span>{% else %}<span class="pp-etq gris">Retirada</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="pp-vacio ok">{% icono "canasta" %}<p>Listo para vender: cuando publique su cosecha aparecerá aquí.</p></div>
+      {% endif %}
+      {% endwith %}
+    </section>
+    {% endif %}
+  </div>
+</div>
+</div>
+<script src="{% static 'js/productor-ficha.js' %}"></script>
 {% endblock %}

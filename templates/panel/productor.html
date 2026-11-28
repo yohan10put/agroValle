@@ -6,6 +6,16 @@
 <div class="pp" data-pp>
 <p class="volver"><a href="{% url 'panel:productores' %}">{% icono "atras" %}Productores</a></p>
 
+{% if not p.verificado %}
+<div class="pp-alerta" role="status">
+  <span class="pp-alerta-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></span>
+  <div class="pp-alerta-txt">
+    <strong>Productor sin verificar</strong>
+    <p>Todavía no puede publicar su cosecha en el mercado. Verifíquelo con el botón «Verificar productor» cuando haya confirmado sus datos.</p>
+  </div>
+</div>
+{% endif %}
+
 {# ------------------------------------------------ cabecera: identidad, acciones y datos #}
 <section class="pp-cab pp-tarjeta" aria-labelledby="pp-nombre">
   <div class="pp-quien">
@@ -21,7 +31,7 @@
   </div>
 
   <div class="pp-acciones">
-    <form method="post" hx-boost="false" data-pp-form
+    <form method="post" hx-boost="false" data-pp-form id="pp-form-verificar"
           {% if p.verificado %}data-confirmar-titulo="¿Quitar la verificación de {{ p }}?" data-confirmar-detalle="Sus ofertas dejarán de verse en el mercado hasta que lo vuelva a verificar." data-confirmar-boton="Quitar verificación"
           {% else %}data-confirmar-titulo="¿Verificar a {{ p }}?" data-confirmar-detalle="Podrá publicar su cosecha en el mercado y se le enviará un aviso." data-confirmar-boton="Sí, verificar"{% endif %}>
       {% csrf_token %}<input type="hidden" name="accion" value="verificar">
@@ -112,15 +122,12 @@
       <p class="pp-ayuda">Recibe sus consultas y ve sus atrasos.</p>
     </section>
 
+    {# Sin verificar no hay mercado: el aviso de arriba ya lo explica. #}
+    {% if p.verificado %}
     <section class="pp-tarjeta" aria-labelledby="pp-mercado-tit">
       <h2 id="pp-mercado-tit">Cosecha en el mercado</h2>
       {% with ofertas=p.ofertas.all %}
-      {% if not p.verificado %}
-      <div class="pp-nota ambar">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
-        <p>Todavía no está verificado: no puede publicar cosecha hasta que lo verifique.</p>
-      </div>
-      {% elif ofertas %}
+      {% if ofertas %}
       <ul class="pp-lista">
         {% for o in ofertas %}
         <li class="pp-oferta{% if not o.activa %} inactivo{% endif %}">
@@ -138,6 +145,7 @@
       {% endif %}
       {% endwith %}
     </section>
+    {% endif %}
   </div>
 </div>
 

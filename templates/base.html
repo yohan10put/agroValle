@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="{% static 'js/htmx.min.js' %}" defer></script>
   <script src="{% static 'js/app.js' %}" defer></script>
+  {% if rol == "agronomo" or rol == "admin" %}<script src="{% static 'js/registrar-flotante.js' %}" defer></script>{% endif %}
 </head>
 <body hx-boost="true" data-rol="{{ rol|default:'' }}" data-usuario="{{ user.pk|default:'' }}">
   <header class="cabecera" id="cabecera">

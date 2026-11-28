@@ -4,7 +4,7 @@
 //   pre-carga el calendario completo del productor en la caché de páginas.
 // - Notificaciones push.
 // Los registros hechos sin señal los guarda y envía app.js (IndexedDB).
-const ESTATICOS = "agrovalle-static-v34";
+const ESTATICOS = "agrovalle-static-v38";
 const PAGINAS = "agrovalle-paginas";
 const ARCHIVOS = [
   "{% static 'css/app.css' %}",
