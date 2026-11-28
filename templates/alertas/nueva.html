@@ -9,16 +9,31 @@
       <h1>{{ titulo }}</h1>
       <p class="sec">Llega a la bandeja de avisos y como notificación al teléfono de los productores elegidos.</p>
     </div>
-    {% if plantillas %}
-    <div class="am-plantillas" role="group" aria-labelledby="am-plantillas-tit">
-      <span id="am-plantillas-tit" class="am-plantillas-tit">Plantillas rápidas</span>
-      <div class="am-plantillas-lista">
-        {% for p in plantillas %}<button type="button" class="am-pildora" data-plantilla="{{ p.pk }}" title="Precarga tipo, urgencia, textos, vigencia y destinatarios">{{ p.emoji }} {{ p.nombre }}</button>{% endfor %}
-      </div>
-    </div>
-    {% endif %}
   </header>
   {{ plantillas_datos|json_script:"am-plantillas" }}
+
+  <details class="am-panel" data-am-panel open>
+    <summary class="am-panel-sum"><span>Plantillas y alcance</span><small data-panel-txt>Ocultar</small></summary>
+    <div class="am-panel-cuerpo">
+      {% if plantillas %}
+      <div class="am-plantillas" role="group" aria-labelledby="am-plantillas-tit">
+        <span id="am-plantillas-tit" class="am-plantillas-tit">Plantillas rápidas</span>
+        <div class="am-plantillas-lista">
+          {% for p in plantillas %}<button type="button" class="am-pildora" data-plantilla="{{ p.pk }}" title="Precarga tipo, urgencia, textos, vigencia y destinatarios">{{ p.emoji }} {{ p.nombre }}</button>{% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      <section class="am-alcance" aria-label="Alcance estimado">
+        <p class="am-alcance-tit">Alcance estimado</p>
+        <p class="am-alcance-n"><b data-n aria-live="polite">{{ n_total }}</b> <span data-n-palabra>productores</span></p>
+        <dl class="am-alcance-dl">
+          <div><dt>Zonas</dt><dd data-res-zonas>Todas</dd></div>
+          <div><dt>Cultivos</dt><dd data-res-cultivos>Todos</dd></div>
+          <div><dt>Canales</dt><dd><span class="am-canal">Bandeja web</span> <span class="am-canal">Push celular</span></dd></div>
+        </dl>
+      </section>
+    </div>
+  </details>
 
   <div class="am-rejilla">
     <form method="post" enctype="multipart/form-data" class="am-izq" id="am-form" hx-boost="false">
@@ -26,21 +41,39 @@
       {% if form.errors %}<div class="aviso error" role="alert">Revise los campos marcados.{% for e in form.non_field_errors %}<br>{{ e }}{% endfor %}</div>{% endif %}
 
       {# ---------------------------------------------------------- 1. Contenido #}
-      <section class="am-tarjeta" aria-labelledby="am-paso-1">
+      <section class="am-tarjeta am-tarjeta-contenido" aria-labelledby="am-paso-1">
         <h2 class="am-paso" id="am-paso-1"><span aria-hidden="true">1</span>Contenido del aviso</h2>
 
-        <fieldset class="am-campo">
-          <legend>Tipo de alerta</legend>
-          <div class="am-tipos">
-            {% for t in tipos %}
-            <label class="am-tipo">
-              <input class="visualmente-oculto" type="radio" name="tipo" value="{{ t.valor }}" required{% if t.valor == tipo_elegido %} checked{% endif %}>
-              <span class="am-tipo-ico" aria-hidden="true">{{ t.emoji }}</span><span class="am-tipo-txt">{{ t.texto }}</span>
-            </label>
-            {% endfor %}
+        <div class="campo am-tipo-campo">
+          <label for="id_tipo">Tipo de alerta</label>
+          <div class="am-tipo-fila">
+            <span class="am-tipo-ico" data-tipo-ico aria-hidden="true">📢</span>
+            <select name="tipo" id="id_tipo" required data-tipo>
+              <option value="">Elija un tipo</option>
+              {% for t in tipos %}<option value="{{ t.valor }}" data-emoji="{{ t.emoji }}"{% if t.valor == tipo_elegido %} selected{% endif %}>{{ t.emoji }} {{ t.texto }}</option>{% endfor %}
+              <option value="__nuevo__" data-emoji="➕"{% if tipo_elegido == "__nuevo__" %} selected{% endif %}>➕ Crear un tipo nuevo…</option>
+            </select>
           </div>
           {% if form.tipo.errors %}<div class="err">{% for e in form.tipo.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
-        </fieldset>
+          <div class="am-nuevo-tipo" data-nuevo-tipo{% if tipo_elegido != "__nuevo__" %} hidden{% endif %}>
+            <div class="am-nuevo-fila">
+              <div class="campo">
+                <label for="id_nuevo_tipo_nombre">Nombre del tipo nuevo</label>
+                <input type="text" name="nuevo_tipo_nombre" id="id_nuevo_tipo_nombre" maxlength="{{ form.NOMBRE_TIPO_MAX }}" placeholder="Ej.: Inundación" value="{{ form.nuevo_tipo_nombre.value|default_if_none:'' }}" autocomplete="off">
+                {% if form.nuevo_tipo_nombre.errors %}<div class="err">{% for e in form.nuevo_tipo_nombre.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+              </div>
+              <div class="campo">
+                <label for="id_nuevo_tipo_emoji">Ícono</label>
+                <input type="text" name="nuevo_tipo_emoji" id="id_nuevo_tipo_emoji" maxlength="16" class="am-emoji-in" value="{{ form.nuevo_tipo_emoji.value|default:'📌' }}" autocomplete="off" aria-describedby="am-emojis-ayuda">
+                {% if form.nuevo_tipo_emoji.errors %}<div class="err">{% for e in form.nuevo_tipo_emoji.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+              </div>
+            </div>
+            <div class="am-emojis" role="group" aria-label="Íconos sugeridos">
+              {% for e in emojis_tipo %}<button type="button" class="am-emoji" data-emoji-pick="{{ e }}" aria-label="Usar el ícono {{ e }}">{{ e }}</button>{% endfor %}
+            </div>
+            <p class="ayuda" id="am-emojis-ayuda">Toque un ícono o escriba el suyo. El tipo se guarda y aparecerá en la lista la próxima vez.</p>
+          </div>
+        </div>
 
         <div class="am-fila-titulo">
           <div class="campo">
@@ -55,7 +88,7 @@
           </div>
         </div>
 
-        <div class="campo">
+        <div class="campo am-campo-mensaje">
           <label for="{{ form.mensaje.id_for_label }}" class="am-etq-contador">Mensaje <span class="am-contador" data-contador="{{ form.mensaje.id_for_label }}" aria-live="polite">0 / {{ form.MENSAJE_MAX }}</span></label>
           {{ form.mensaje }}
           {% if form.mensaje.errors %}<div class="err">{% for e in form.mensaje.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
@@ -139,45 +172,41 @@
           {% if form.vigente_hasta.errors %}<div class="err">{% for e in form.vigente_hasta.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
         </div>
 
-        <button class="btn grande bloque am-enviar" type="submit">Enviar alerta a <span data-n>{{ n_total }}</span> <span data-n-palabra>productores</span></button>
       </section>
+
+      <div class="am-barra">
+        <button class="btn sec2 grande" type="button" data-vista-abrir aria-haspopup="dialog">Visualizar</button>
+        <button class="btn grande am-enviar" type="submit">Enviar alerta a <span data-n>{{ n_total }}</span> <span data-n-palabra>productores</span></button>
+      </div>
     </form>
 
-    {# ---------------------------------------------------------- Lateral en vivo #}
-    <aside class="am-lateral" aria-label="Alcance y vista previa">
-      <section class="am-alcance">
-        <p class="am-alcance-tit">Alcance estimado</p>
-        <p class="am-alcance-n"><b data-n aria-live="polite">{{ n_total }}</b> <span data-n-palabra>productores</span></p>
-        <dl class="am-alcance-dl">
-          <div><dt>Zonas</dt><dd data-res-zonas>Todas</dd></div>
-          <div><dt>Cultivos</dt><dd data-res-cultivos>Todos</dd></div>
-          <div><dt>Canales</dt><dd><span class="am-canal">Bandeja web</span> <span class="am-canal">Push celular</span></dd></div>
-        </dl>
-      </section>
-
-      <section class="am-preview">
-        <p class="am-preview-tit">Así lo verá el productor</p>
-        <div class="am-celular" aria-hidden="true">
-          <div class="am-cel-barra"><span>9:41</span><span>4G ▮▮▮</span></div>
-          <div class="am-push" data-urgencia="preventiva" data-p-push>
-            <div class="am-push-cab"><span class="am-push-logo">{% icono "brote" %}</span><span>AgroValle · ahora</span><span class="am-urg" data-p-urg>Preventiva</span></div>
-            <strong data-p-push-titulo>Título del aviso</strong>
-            <p data-p-push-texto>El mensaje aparecerá aquí.</p>
-          </div>
-          <p class="am-cel-sec">Bandeja de avisos</p>
-          <article class="am-cel-tarjeta" data-urgencia="preventiva" data-p-tarjeta>
-            <img data-p-foto alt="" hidden>
-            <div class="am-cel-cuerpo">
-              <div class="am-cel-meta"><span class="am-cel-tipo" data-p-tipo>📢 Aviso general</span><small>Hasta <span data-p-fecha></span></small></div>
-              <strong data-p-titulo>Título del aviso</strong>
-              <p data-p-mensaje>El mensaje aparecerá aquí.</p>
-              <div class="am-cel-etqs" data-p-etqs></div>
-            </div>
-          </article>
-        </div>
-      </section>
-    </aside>
   </div>
+
+  <dialog class="dialogo am-dialogo am-vista" id="am-vista" aria-labelledby="am-vista-tit">
+    <div class="am-vista-cab">
+      <h2 id="am-vista-tit">Así lo verá el productor</h2>
+      <button type="button" class="am-cerrar" data-vista-cerrar aria-label="Cerrar la vista previa">&times;</button>
+    </div>
+    <div class="am-celular" aria-hidden="true">
+      <div class="am-cel-barra"><span>9:41</span><span>4G ▮▮▮</span></div>
+      <div class="am-push" data-urgencia="preventiva" data-p-push>
+        <div class="am-push-cab"><span class="am-push-logo">{% icono "brote" %}</span><span>AgroValle · ahora</span><span class="am-urg" data-p-urg>Preventiva</span></div>
+        <strong data-p-push-titulo>Título del aviso</strong>
+        <p data-p-push-texto>El mensaje aparecerá aquí.</p>
+      </div>
+      <p class="am-cel-sec">Bandeja de avisos</p>
+      <article class="am-cel-tarjeta" data-urgencia="preventiva" data-p-tarjeta>
+        <img data-p-foto alt="" hidden>
+        <div class="am-cel-cuerpo">
+          <div class="am-cel-meta"><span class="am-cel-tipo" data-p-tipo>📢 Aviso general</span><small>Hasta <span data-p-fecha></span></small></div>
+          <strong data-p-titulo>Título del aviso</strong>
+          <p data-p-mensaje>El mensaje aparecerá aquí.</p>
+          <div class="am-cel-etqs" data-p-etqs></div>
+        </div>
+      </article>
+    </div>
+    <div class="botones"><button type="button" class="btn sec2" data-vista-cerrar>Cerrar</button></div>
+  </dialog>
 
   <dialog class="dialogo am-dialogo" id="am-confirmar" aria-labelledby="am-conf-tit">
     <h2 id="am-conf-tit">¿Enviar la alerta ahora?</h2>

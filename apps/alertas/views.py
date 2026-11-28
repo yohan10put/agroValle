@@ -85,6 +85,9 @@ def desuscribir(request):
     return JsonResponse({"ok": True})
 
 
+EMOJIS_TIPO = ["📌", "⚠️", "🌧️", "🌪️", "🔥", "🐛", "🦗", "🌱", "🚜", "🚚", "💧", "📣", "🧺", "🌽", "🥔", "🍅"]
+
+
 # --- Alertas -------------------------------------------------------------------
 
 
@@ -163,17 +166,13 @@ def nueva(request):
     def elegidos(campo):
         return {str(v) for v in (form[campo].value() or [])}
 
-    tipos = []
-    for valor, etiqueta in form.fields["tipo"].choices:
-        if not valor:
-            continue
-        emoji, _, texto = str(etiqueta).partition(" ")
-        tipos.append({"valor": valor, "emoji": emoji, "texto": texto})
+    tipos = [{"valor": t.slug, "emoji": t.emoji, "texto": t.nombre} for t in form.tipos]
     contexto = {
         "form": form,
         "titulo": "Aviso masivo" if request.user.es_admin else "Alerta fitosanitaria",
         "tipos": tipos,
         "tipo_elegido": form["tipo"].value() or Alerta.Tipo.OTRO,
+        "emojis_tipo": EMOJIS_TIPO,
         "zonas": zonas,
         "zonas_elegidas": elegidos("zonas"),
         "cultivos": form.fields["cultivos"].queryset,

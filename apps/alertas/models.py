@@ -9,25 +9,69 @@ def en_una_semana():
     return timezone.localdate() + timedelta(days=7)
 
 
+# Tipos que trae el sistema: (slug, nombre, emoji). Se cargan en la migración y se pueden ampliar desde el aviso.
+TIPOS_BASE = [
+    ("helada", "Helada", "❄️"),
+    ("granizo", "Granizo", "🌨️"),
+    ("tormenta", "Tormenta", "⛈️"),
+    ("plaga", "Plaga", "🐛"),
+    ("enfermedad", "Enfermedad", "🍂"),
+    ("sequia", "Sequía", "☀️"),
+    ("riego", "Riego", "💧"),
+    ("precios", "Precios", "💲"),
+    ("acopio", "Acopio", "📦"),
+    ("feria", "Feria", "🧺"),
+    ("otro", "Aviso general", "📢"),
+]
+
+
+class TipoAlerta(models.Model):
+    """Tipo de alerta con su ícono (emoji). Los de base vienen del sistema; los demás los crea el usuario."""
+
+    nombre = models.CharField(max_length=40, unique=True)
+    emoji = models.CharField(max_length=16, default="📌")
+    slug = models.SlugField(max_length=40, unique=True)
+    orden = models.PositiveSmallIntegerField(default=100)
+
+    class Meta:
+        ordering = ["orden", "nombre"]
+        verbose_name = "tipo de alerta"
+        verbose_name_plural = "tipos de alerta"
+
+    def __str__(self):
+        return f"{self.emoji} {self.nombre}"
+
+    @classmethod
+    def etiqueta(cls, slug):
+        """"emoji nombre" de un tipo (o el texto tal cual si ya no existe)."""
+        t = cls.objects.filter(slug=slug).first()
+        return str(t) if t else str(slug).replace("-", " ").capitalize()
+
+
 class Alerta(models.Model):
     """Aviso masivo (admin) o alerta fitosanitaria por zona (agrónomo)."""
 
-    class Tipo(models.TextChoices):
-        HELADA = "helada", "❄️ Helada"
-        GRANIZO = "granizo", "🌨️ Granizo / tormenta"
-        PLAGA = "plaga", "🐛 Plaga"
-        ENFERMEDAD = "enfermedad", "🍂 Enfermedad"
-        SEQUIA = "sequia", "☀️ Sequía / riego"
-        PRECIOS = "precios", "💲 Precios / acopio"
-        FERIA = "feria", "🧺 Feria"
-        OTRO = "otro", "📢 Aviso general"
+    class Tipo:
+        """Slugs de los tipos base (los tipos viven en TipoAlerta)."""
+
+        HELADA = "helada"
+        GRANIZO = "granizo"
+        TORMENTA = "tormenta"
+        PLAGA = "plaga"
+        ENFERMEDAD = "enfermedad"
+        SEQUIA = "sequia"
+        RIEGO = "riego"
+        PRECIOS = "precios"
+        ACOPIO = "acopio"
+        FERIA = "feria"
+        OTRO = "otro"
 
     class Urgencia(models.TextChoices):
         ALTA = "alta", "Alta / Urgente"
         PREVENTIVA = "preventiva", "Preventiva"
         INFORMATIVA = "informativa", "Informativa"
 
-    tipo = models.CharField(max_length=12, choices=Tipo.choices)
+    tipo = models.CharField(max_length=40, help_text="Slug de un TipoAlerta.")
     urgencia = models.CharField(
         max_length=12, choices=Urgencia.choices, default=Urgencia.PREVENTIVA, db_default=Urgencia.PREVENTIVA
     )
@@ -54,6 +98,9 @@ class Alerta(models.Model):
     def __str__(self):
         return self.titulo
 
+    def get_tipo_display(self):
+        return TipoAlerta.etiqueta(self.tipo)
+
     @property
     def vigente(self):
         return self.vigente_hasta >= timezone.localdate()
@@ -76,7 +123,7 @@ class PlantillaAlerta(models.Model):
 
     nombre = models.CharField(max_length=40)
     emoji = models.CharField(max_length=8, blank=True)
-    tipo = models.CharField(max_length=12, choices=Alerta.Tipo.choices)
+    tipo = models.CharField(max_length=40)
     urgencia = models.CharField(max_length=12, choices=Alerta.Urgencia.choices, default=Alerta.Urgencia.PREVENTIVA)
     titulo = models.CharField("título", max_length=70)
     mensaje = models.TextField(max_length=320)

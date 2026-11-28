@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Alerta, Notificacion, PlantillaAlerta, SuscripcionPush
+from .models import Alerta, Notificacion, PlantillaAlerta, SuscripcionPush, TipoAlerta
 
 
 @admin.register(Alerta)
@@ -27,3 +27,9 @@ class NotificacionAdmin(admin.ModelAdmin):
 @admin.register(SuscripcionPush)
 class SuscripcionAdmin(admin.ModelAdmin):
     list_display = ["usuario", "navegador", "creada"]
+
+
+@admin.register(TipoAlerta)
+class TipoAlertaAdmin(admin.ModelAdmin):
+    list_display = ["emoji", "nombre", "slug", "orden"]
+    prepopulated_fields = {"slug": ["nombre"]}

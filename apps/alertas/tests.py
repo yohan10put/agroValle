@@ -231,3 +231,89 @@ class RecordatoriosTests(Base):
         self.assertTrue(Notificacion.objects.filter(usuario=self.agro, titulo__contains="atrasadas").exists())
         # Solo una vez por día
         self.assertIsNone(enviar_recordatorios(hoy))
+
+
+class TiposDeAlertaTests(Base):
+    def test_tipos_base_cargados_y_separados(self):
+        from .models import TipoAlerta
+
+        etiquetas = {t.slug: str(t) for t in TipoAlerta.objects.all()}
+        for slug in ["granizo", "tormenta", "sequia", "riego", "precios", "acopio", "helada", "plaga", "enfermedad", "feria", "otro"]:
+            self.assertIn(slug, etiquetas)
+        self.assertEqual(etiquetas["granizo"], "🌨️ Granizo")
+        self.assertEqual(etiquetas["riego"], "💧 Riego")
+
+    def test_pantalla_muestra_lista_de_tipos_y_vista_previa(self):
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("alertas:nueva"))
+        self.assertContains(r, '<select name="tipo"')
+        self.assertContains(r, "⛈️ Tormenta")
+        self.assertContains(r, "Crear un tipo nuevo")
+        self.assertContains(r, "data-vista-abrir")
+        self.assertContains(r, "data-am-panel")
+
+    def test_agronomo_no_ve_feria_pero_si_el_resto(self):
+        self.client.force_login(self.agro)
+        r = self.client.get(reverse("alertas:nueva"))
+        self.assertNotContains(r, "🧺 Feria")
+        self.assertContains(r, "📦 Acopio")
+
+    def test_crear_tipo_propio_se_guarda_y_aparece_despues(self):
+        from .models import TipoAlerta
+
+        self.client.force_login(self.admin)
+        r = self.client.post(reverse("alertas:nueva"), {
+            "tipo": "__nuevo__", "nuevo_tipo_nombre": "Inundación", "nuevo_tipo_emoji": "🌊",
+            "titulo": "Río crecido", "mensaje": "Cuidado", "vigente_hasta": "2099-01-01",
+        })
+        alerta = Alerta.objects.get()
+        self.assertRedirects(r, reverse("alertas:detalle", args=[alerta.pk]))
+        self.assertEqual(alerta.tipo, "inundacion")
+        self.assertEqual(str(TipoAlerta.objects.get(slug="inundacion")), "🌊 Inundación")
+        self.assertEqual(Notificacion.objects.get(usuario=self.p1).titulo, "🌊 Inundación: Río crecido")
+        self.assertContains(self.client.get(reverse("alertas:nueva")), "🌊 Inundación")
+
+    def test_tipo_nuevo_sin_nombre_o_con_letras_de_icono_da_error_y_no_crea_nada(self):
+        from .models import TipoAlerta
+
+        self.client.force_login(self.admin)
+        base = {"tipo": "__nuevo__", "titulo": "x", "mensaje": "y", "vigente_hasta": "2099-01-01"}
+        antes = TipoAlerta.objects.count()
+        r = self.client.post(reverse("alertas:nueva"), {**base, "nuevo_tipo_nombre": " "})
+        self.assertContains(r, "Escriba el nombre del tipo")
+        r = self.client.post(reverse("alertas:nueva"), {**base, "nuevo_tipo_nombre": "Nieve", "nuevo_tipo_emoji": "abc"})
+        self.assertContains(r, "Elija un ícono")
+        self.assertEqual(TipoAlerta.objects.count(), antes)
+        self.assertFalse(Alerta.objects.exists())
+
+    def test_tipo_nuevo_con_nombre_existente_reutiliza_el_tipo(self):
+        from .models import TipoAlerta
+
+        self.client.force_login(self.admin)
+        antes = TipoAlerta.objects.count()
+        self.client.post(reverse("alertas:nueva"), {
+            "tipo": "__nuevo__", "nuevo_tipo_nombre": "sequía", "titulo": "x", "mensaje": "y", "vigente_hasta": "2099-01-01",
+        })
+        self.assertEqual(Alerta.objects.get().tipo, "sequia")
+        self.assertEqual(TipoAlerta.objects.count(), antes)
+
+    def test_agronomo_no_puede_colar_feria_creando_tipo(self):
+        self.client.force_login(self.agro)
+        r = self.client.post(reverse("alertas:nueva"), {
+            "tipo": "__nuevo__", "nuevo_tipo_nombre": "Feria", "zonas": [self.z1.pk],
+            "titulo": "x", "mensaje": "y", "vigente_hasta": "2099-01-01",
+        })
+        self.assertContains(r, "no está disponible")
+        self.assertFalse(Alerta.objects.exists())
+
+    def test_tipo_inexistente_se_rechaza(self):
+        self.client.force_login(self.admin)
+        r = self.client.post(reverse("alertas:nueva"), {"tipo": "zzz", "titulo": "x", "mensaje": "y", "vigente_hasta": "2099-01-01"})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(Alerta.objects.exists())
+
+    def test_notificacion_muestra_emoji_y_nombre_del_tipo(self):
+        self.client.force_login(self.admin)
+        self.client.post(reverse("alertas:nueva"), {"tipo": "tormenta", "titulo": "Fuerte", "mensaje": "m", "vigente_hasta": "2099-01-01"})
+        self.assertEqual(Notificacion.objects.get(usuario=self.p1).titulo, "⛈️ Tormenta: Fuerte")
+        self.assertEqual(Alerta.objects.get().get_tipo_display(), "⛈️ Tormenta")

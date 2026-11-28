@@ -1,5 +1,6 @@
-/* Aviso masivo / alerta fitosanitaria: contadores, plantillas rápidas, filtros,
-   alcance en vivo (GET /alertas/alcance/), foto, vista previa y confirmación.
+/* Aviso masivo / alerta fitosanitaria: tipo (lista + tipo nuevo), contadores, plantillas
+   rápidas (bloque plegable), alcance en vivo (GET /alertas/alcance/), foto con miniatura,
+   vista previa en ventana flotante y confirmación.
    Se carga solo en templates/alertas/nueva.html; con hx-boost htmx lo vuelve a ejecutar. */
 (function () {
   "use strict";
@@ -34,11 +35,24 @@
     d.setDate(d.getDate() + n);
     return fechaISO(d);
   }
+  var selTipo = $("[data-tipo]"), panelNuevo = $("[data-nuevo-tipo]");
+  var nombreNuevo = $("#id_nuevo_tipo_nombre"), emojiNuevo = $("#id_nuevo_tipo_emoji");
   function tipoElegido() {
-    var r = $('input[name="tipo"]:checked');
-    if (!r) return { emoji: "📢", texto: "Aviso" };
-    var etq = r.closest("label");
-    return { emoji: $(".am-tipo-ico", etq).textContent.trim(), texto: $(".am-tipo-txt", etq).textContent.trim() };
+    var op = selTipo.options[selTipo.selectedIndex];
+    if (!op || !op.value) return { emoji: "📢", texto: "Aviso" };
+    if (op.value === "__nuevo__") {
+      return { emoji: (emojiNuevo.value || "").trim() || "📌", texto: (nombreNuevo.value || "").trim() || "Tipo nuevo" };
+    }
+    return { emoji: op.dataset.emoji || "📢", texto: op.textContent.replace(op.dataset.emoji || "", "").trim() };
+  }
+  function pintarTipo() {
+    var nuevo = selTipo.value === "__nuevo__";
+    panelNuevo.hidden = !nuevo;
+    nombreNuevo.required = nuevo;
+    $("[data-tipo-ico]").textContent = tipoElegido().emoji;
+    $$("[data-emoji-pick]").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.dataset.emojiPick === (emojiNuevo.value || "").trim() ? "true" : "false");
+    });
   }
 
   // ---------------------------------------------------------------- contadores
@@ -80,14 +94,16 @@
       return;
     }
     var pl = e.target.closest("[data-plantilla]");
-    if (pl) aplicarPlantilla(plantillas[pl.dataset.plantilla], pl);
+    if (pl) { aplicarPlantilla(plantillas[pl.dataset.plantilla], pl); return; }
+    var em = e.target.closest("[data-emoji-pick]");
+    if (em) { emojiNuevo.value = em.dataset.emojiPick; actualizar(); }
   });
 
   // ------------------------------------------------------------- plantillas
   function aplicarPlantilla(p, boton) {
     if (!p) return;
-    var tipo = $('input[name="tipo"][value="' + p.tipo + '"]');
-    if (tipo) tipo.checked = true;
+    var tipo = $('[data-tipo] option[value="' + p.tipo + '"]');
+    if (tipo) selTipo.value = p.tipo;
     campo("urgencia").value = p.urgencia;
     campo("titulo").value = p.titulo;
     campo("mensaje").value = p.mensaje;
@@ -152,9 +168,12 @@
   }
 
   // ------------------------------------------------------------------- foto
-  var inputFoto = $("#id_foto"), urlFoto = null;
+  var inputFoto = $("#id_foto"), urlFoto = null, ultimoArchivo = null;
   function pintarFoto() {
     var archivo = inputFoto.files && inputFoto.files[0];
+    // Sin cambios no se repinta: el observador de abajo se dispara con cada cambio dentro del recuadro.
+    if ((archivo || null) === ultimoArchivo) return;
+    ultimoArchivo = archivo || null;
     if (urlFoto) { URL.revokeObjectURL(urlFoto); urlFoto = null; }
     $("[data-foto-vacia]").hidden = !!archivo;
     $("[data-foto-lista]").hidden = !archivo;
@@ -176,6 +195,31 @@
     var aviso = $(".ayuda-foto");
     if (aviso) aviso.remove();
     pintarFoto();
+  });
+
+  // ------------------------------------------------- vista previa flotante
+  var vista = $("#am-vista");
+  $("[data-vista-abrir]").addEventListener("click", function () {
+    vistaPrevia();
+    if (typeof vista.showModal === "function") vista.showModal();
+    else vista.setAttribute("open", "");
+  });
+  $$("[data-vista-cerrar]", vista).forEach(function (b) { b.addEventListener("click", function () { vista.close(); }); });
+  // Clic fuera del recuadro (en el fondo oscuro) cierra; Esc lo hace el propio <dialog>.
+  vista.addEventListener("click", function (e) {
+    if (e.target !== vista) return;
+    var r = vista.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) vista.close();
+  });
+
+  // ------------------------------------------- bloque plegable (se recuerda)
+  var panel = $("[data-am-panel]"), CLAVE_PANEL = "agrovalle.aviso.panel";
+  function textoPanel() { $("[data-panel-txt]").textContent = panel.open ? "Ocultar" : "Mostrar"; }
+  try { if (localStorage.getItem(CLAVE_PANEL) === "cerrado") panel.open = false; } catch (e) {}
+  textoPanel();
+  panel.addEventListener("toggle", function () {
+    textoPanel();
+    try { localStorage.setItem(CLAVE_PANEL, panel.open ? "abierto" : "cerrado"); } catch (e) {}
   });
 
   // ------------------------------------------------------- confirmación y envío
@@ -210,11 +254,13 @@
   });
 
   // -------------------------------------------------------------- arranque
-  function actualizar() { contar(); sincronizarTodas(); vistaPrevia(); pedirAlcance(); }
-  form.addEventListener("input", function () { contar(); vistaPrevia(); });
+  function actualizar() { contar(); pintarTipo(); sincronizarTodas(); vistaPrevia(); pedirAlcance(); }
+  form.addEventListener("input", function () { contar(); pintarTipo(); vistaPrevia(); });
   form.addEventListener("change", function (e) {
     if (e.target.name === "zonas" || e.target.name === "cultivos") { sincronizarTodas(); pedirAlcance(); }
+    pintarTipo();
     vistaPrevia();
+    if (e.target === selTipo && selTipo.value === "__nuevo__") nombreNuevo.focus();
   });
   pintarN();
   pintarFoto();
