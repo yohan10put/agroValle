@@ -48,6 +48,12 @@
 <section class="etapa">
   <div class="etapa-tit"><span class="num">{{ e.orden }}</span><h3>{{ e.nombre }}</h3>
     <small class="sec">{{ e.hechas }}/{{ e.registros|length }}</small></div>
+  {% with t=e.tiempo %}{% if t %}
+  <p class="etapa-tiempo">
+    <span>Dura {{ t.duracion }} día{{ t.duracion|pluralize }}: {{ t.inicio|date:"d/m" }} al {{ t.fin|date:"d/m/Y" }}{% if t.margen %} · hasta {{ t.margen }} día{{ t.margen|pluralize }} más si se atrasa ({{ t.limite|date:"d/m" }}){% endif %}</span>
+    {% if ciclo.estado == 'activo' %}<span class="etq {% if t.estado.clave == 'fuera_margen' %}rojo{% elif t.estado.clave == 'tiempo_extra' %}ambar{% elif t.estado.clave == 'en_curso' %}azul{% else %}gris{% endif %}">{{ t.estado.texto }}</span>{% endif %}
+  </p>
+  {% endif %}{% endwith %}
   {% for r in e.registros %}
   <a class="act {{ r.estado_hoy }}" href="{% url 'productor:actividad' ciclo.pk r.pk %}">
     <span class="ico">{% if r.estado_hoy == 'hecha' %}✓{% elif r.estado_hoy == 'atrasada' %}!{% else %}{{ forloop.counter }}{% endif %}</span>

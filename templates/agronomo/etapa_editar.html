@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% load agro static %}
+{% block titulo %}Editar {{ etapa.nombre }} · {{ cultivo }}{% endblock %}
+{% block contenido %}
+{# Editar solo una etapa: nombre, información importante e imagen. #}
+<div class="ce">
+<p class="volver"><a href="{% url 'agronomo:etapa_ver' cultivo.pk etapa.pk %}">{% icono "atras" %}{{ etapa.nombre }}</a></p>
+
+<header class="ce-cab">
+  <span class="ce-cab-ico" aria-hidden="true">{{ cultivo|emoji }}</span>
+  <div>
+    <h1>Editar etapa</h1>
+    <p>{{ cultivo.nombre }} · {{ etapa.nombre }}. Al guardar, el cultivo vuelve a borrador hasta que el administrador lo publique.</p>
+  </div>
+</header>
+
+<form method="post" enctype="multipart/form-data" class="ce-nueva cf-form" hx-boost="false" data-ce-form>
+  {% csrf_token %}
+  {% if form.errors %}<div class="aviso error" role="alert">Revise los datos marcados.</div>{% endif %}
+  <div class="ce-nueva-cuerpo">
+    <div class="ce-campos">
+      {% include "includes/campo.html" with campo=form.nombre %}
+      {% include "includes/campo.html" with campo=form.descripcion %}
+      <div class="ce-dias">
+        {% include "includes/campo.html" with campo=form.duracion_dias %}
+        {% include "includes/campo.html" with campo=form.margen_dias %}
+      </div>
+    </div>
+    <div class="ce-foto{% if form.imagen.errors %} con-error{% endif %}">
+      <span class="cf-foto-tit">Imagen de la etapa <small>(opcional)</small></span>
+      <input type="file" name="imagen" id="id_imagen" accept="image/*" class="visualmente-oculto" data-ce-imagen>
+      <label for="id_imagen" class="ce-foto-zona" data-ce-zona>
+        <img alt="" data-ce-vista{% if etapa.imagen %} src="{{ etapa.imagen.url }}"{% else %} hidden{% endif %}>
+        <span class="ce-foto-vacia" data-ce-vacia{% if etapa.imagen %} hidden{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          <strong>Elegir imagen</strong>
+          <small>Toque para elegir</small>
+        </span>
+      </label>
+      <div class="ce-foto-acc" data-ce-acc{% if not etapa.imagen %} hidden{% endif %}>
+        <label for="id_imagen" class="ce-link">Cambiar</label>
+        {% if etapa.imagen %}<label class="ce-link"><input type="checkbox" name="imagen-clear" data-ce-quitar> Quitar imagen</label>
+        {% else %}<button type="button" class="ce-link" data-ce-quitar-nueva>Quitar</button>{% endif %}
+      </div>
+      {% if form.imagen.errors %}<div class="err">{% for e in form.imagen.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    </div>
+  </div>
+  <div class="ce-nueva-pie">
+    <button class="ce-btn ok" type="submit">{% icono "check" %}Guardar cambios</button>
+    <a class="ce-btn" href="{% url 'agronomo:etapa_ver' cultivo.pk etapa.pk %}">Cancelar</a>
+  </div>
+</form>
+</div>
+<script src="{% static 'js/etapas.js' %}"></script>
+{% endblock %}

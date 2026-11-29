@@ -101,12 +101,176 @@ class VersionesTests(Base):
         self.assertEqual(c.registros.get(nombre="Sembrar").fecha_real, INICIO)  # se conserva lo hecho
 
 
-class CultivoNuevoTests(Base):
-    def test_crea_cultivo(self):
+class EtapasConstructorTests(Base):
+    """Constructor de etapas: se agregan una por una (nombre, información e imagen)."""
+
+    def setUp(self):
+        super().setUp()
+        self.c = Cultivo.objects.create(nombre="Haba", tipo_inicio="directa")
+        self.url = reverse("agronomo:etapas", args=[self.c.pk])
         self.client.force_login(self.agro)
-        r = self.client.post(reverse("agronomo:cultivo_nuevo"), {"nombre": "Haba", "tipo_inicio": "directa"})
+
+    def test_agrega_etapas_en_orden_y_con_imagen(self):
+        import tempfile
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+
+        from io import BytesIO
+
+        from PIL import Image
+
+        buf = BytesIO()
+        Image.new("RGB", (4, 4), (13, 122, 95)).save(buf, "PNG")
+        gif = buf.getvalue()
+        with tempfile.TemporaryDirectory() as tmp, override_settings(MEDIA_ROOT=tmp):
+            r = self.client.post(self.url, {
+                "nombre": "Siembra", "descripcion": "Surcos a 60 cm.", "duracion_dias": "20", "accion": "otra",
+                "imagen": SimpleUploadedFile("s.png", gif, content_type="image/png"),
+            })
+            self.assertRedirects(r, self.url + "#nueva-etapa", fetch_redirect_response=False)
+            r = self.client.post(self.url, {"nombre": "Floración", "descripcion": "", "duracion_dias": "30", "margen_dias": "10", "accion": "terminar"})
+            self.assertRedirects(r, reverse("agronomo:cultivo", args=[self.c.pk]), fetch_redirect_response=False)
+            etapas = list(self.c.etapas.all())
+            self.assertEqual([(e.orden, e.nombre) for e in etapas], [(1, "Siembra"), (2, "Floración")])
+            self.assertTrue(etapas[0].imagen)
+            self.assertContains(self.client.get(self.url), "Siguiente etapa")
+
+    def test_editar_no_cambia_el_orden(self):
+        e1 = Etapa.objects.create(cultivo=self.c, orden=1, nombre="Siembra")
+        Etapa.objects.create(cultivo=self.c, orden=2, nombre="Cosecha")
+        self.assertContains(self.client.get(self.url + f"?editar={e1.pk}"), "Editar etapa")
+        self.client.post(self.url, {"editar": e1.pk, "nombre": "Siembra directa", "descripcion": "x", "duracion_dias": "20", "accion": "otra"})
+        e1.refresh_from_db()
+        self.assertEqual((e1.orden, e1.nombre), (1, "Siembra directa"))
+        self.assertEqual(self.c.etapas.count(), 2)
+
+    def test_subir_y_bajar(self):
+        a = Etapa.objects.create(cultivo=self.c, orden=1, nombre="A")
+        b = Etapa.objects.create(cultivo=self.c, orden=2, nombre="B")
+        self.client.post(self.url, {"accion": "subir", "etapa": b.pk})
+        self.assertEqual(list(self.c.etapas.values_list("nombre", flat=True)), ["B", "A"])
+        self.client.post(self.url, {"accion": "bajar", "etapa": b.pk})
+        self.assertEqual(list(self.c.etapas.values_list("nombre", flat=True)), ["A", "B"])
+
+    def test_nombre_obligatorio(self):
+        r = self.client.post(self.url, {"nombre": "", "accion": "otra"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(self.c.etapas.count(), 0)
+
+    def test_publicado_vuelve_a_borrador_al_agregar(self):
+        self.c.estado = Cultivo.Estado.PUBLICADO
+        self.c.save()
+        self.client.post(self.url, {"nombre": "Siembra", "duracion_dias": "20", "accion": "otra"})
+        self.c.refresh_from_db()
+        self.assertEqual(self.c.estado, "borrador")
+
+
+class EtapaVerEditarTests(Base):
+    """Desde la ficha del cultivo, cada etapa se puede ver o editar."""
+
+    def setUp(self):
+        super().setUp()
+        self.c = Cultivo.objects.create(nombre="Haba", tipo_inicio="directa")
+        self.e1 = Etapa.objects.create(cultivo=self.c, orden=1, nombre="Siembra", descripcion="Surcos")
+        self.e2 = Etapa.objects.create(cultivo=self.c, orden=2, nombre="Cosecha")
+        self.a = Actividad.objects.create(etapa=self.e1, nombre="Sembrar", dia_relativo=0)
+        self.client.force_login(self.agro)
+
+    def test_ficha_lista_etapas_con_ver_y_editar(self):
+        r = self.client.get(reverse("agronomo:cultivo", args=[self.c.pk]))
+        self.assertContains(r, reverse("agronomo:etapa_ver", args=[self.c.pk, self.e1.pk]))
+        self.assertContains(r, reverse("agronomo:etapa_editar", args=[self.c.pk, self.e2.pk]))
+
+    def test_ver_etapa_muestra_info_actividades_y_siguiente(self):
+        r = self.client.get(reverse("agronomo:etapa_ver", args=[self.c.pk, self.e1.pk]))
+        self.assertContains(r, "Surcos")
+        self.assertContains(r, "Sembrar")
+        self.assertContains(r, "etapa 1 de 2")
+        self.assertContains(r, reverse("agronomo:etapa_ver", args=[self.c.pk, self.e2.pk]))
+
+    def test_editar_etapa_vuelve_a_verla(self):
+        url = reverse("agronomo:etapa_editar", args=[self.c.pk, self.e2.pk])
+        r = self.client.post(url, {"nombre": "Cosecha y secado", "descripcion": "Al sol", "duracion_dias": "15"})
+        self.assertRedirects(r, reverse("agronomo:etapa_ver", args=[self.c.pk, self.e2.pk]))
+        self.e2.refresh_from_db()
+        self.assertEqual((self.e2.nombre, self.e2.orden), ("Cosecha y secado", 2))
+
+    def test_actividad_guardada_vuelve_a_su_etapa(self):
+        r = self.client.post(
+            reverse("agronomo:actividad_editar", args=[self.c.pk, self.a.pk]),
+            {"etapa": self.e1.pk, "nombre": "Sembrar haba", "dia_relativo": 0, "ventana_dias": 3, "orden": 1},
+        )
+        self.assertRedirects(r, reverse("agronomo:etapa_ver", args=[self.c.pk, self.e1.pk]))
+
+    def test_eliminar_actividad_desde_la_etapa_vuelve_a_ella(self):
+        r = self.client.post(
+            reverse("agronomo:eliminar", args=[self.c.pk, "actividad", self.a.pk]), {"volver": f"etapa-{self.e1.pk}"}
+        )
+        self.assertRedirects(r, reverse("agronomo:etapa_ver", args=[self.c.pk, self.e1.pk]))
+        self.assertFalse(Actividad.objects.filter(pk=self.a.pk).exists())
+
+
+class CultivoNuevoTests(Base):
+    @staticmethod
+    def datos(*etapas, **extra):
+        d = {"nombre": "Haba", "nombre_cientifico": "Vicia faba", "tipo_inicio": "directa",
+             "etapas-TOTAL_FORMS": str(len(etapas)), "etapas-INITIAL_FORMS": "0",
+             "etapas-MIN_NUM_FORMS": "1", "etapas-MAX_NUM_FORMS": "40"}
+        for i, (nombre, info) in enumerate(etapas):
+            d[f"etapas-{i}-nombre"] = nombre
+            d[f"etapas-{i}-descripcion"] = info
+            if nombre:  # una tarjeta vacía (quitada) no lleva datos
+                d[f"etapas-{i}-duracion_dias"] = str(30 + i)
+        d.update(extra)
+        return d
+
+    def test_crea_cultivo_con_sus_etapas_en_una_pantalla(self):
+        self.client.force_login(self.agro)
+        self.assertContains(self.client.get(reverse("agronomo:cultivo_nuevo")), "Primera etapa")
+        # La tercera tarjeta se quitó (vacía): se ignora.
+        r = self.client.post(reverse("agronomo:cultivo_nuevo"),
+                             self.datos(("Siembra", "Surcos a 60 cm"), ("Floración", ""), ("", "")))
         c = Cultivo.objects.get(nombre="Haba")
         self.assertRedirects(r, reverse("agronomo:cultivo", args=[c.pk]))
+        self.assertEqual(c.nombre_cientifico, "Vicia faba")
+        self.assertEqual([(e.orden, e.nombre) for e in c.etapas.all()], [(1, "Siembra"), (2, "Floración")])
+
+    def test_duracion_es_obligatoria_y_se_publica_con_el_margen(self):
+        self.client.force_login(self.agro)
+        d = self.datos(("Siembra", "Surcos"))
+        del d["etapas-0-duracion_dias"]
+        r = self.client.post(reverse("agronomo:cultivo_nuevo"), d)
+        self.assertContains(r, "Escriba cuántos días dura la etapa")
+        self.assertFalse(Cultivo.objects.filter(nombre="Haba").exists())
+        d = self.datos(("Siembra", "Surcos"), ("Floración", ""))
+        d["etapas-1-margen_dias"] = "10"
+        self.client.post(reverse("agronomo:cultivo_nuevo"), d)
+        c = Cultivo.objects.get(nombre="Haba")
+        self.assertEqual([(e.duracion_dias, e.margen_dias) for e in c.etapas.all()], [(30, 0), (31, 10)])
+        Actividad.objects.create(etapa=c.etapas.get(orden=1), nombre="Sembrar", dia_relativo=0, ventana_dias=2)
+        Actividad.objects.create(etapa=c.etapas.get(orden=2), nombre="Revisar flores", dia_relativo=35, ventana_dias=2)
+        c.publicar()
+        self.assertEqual(c.plan_publicado["etapas"][1]["margen"], 10)
+
+        ciclo = CicloCultivo.objects.create(
+            productor=self.prod, cultivo=c, parcela=self.parcela, superficie_ha=1,
+            fecha_inicio=INICIO, plan=c.plan_publicado, version_plan=c.version,
+        )
+        t = ciclo.tiempos_etapas()
+        self.assertEqual((t[1]["inicio"], t[1]["fin"]), (INICIO, INICIO + timedelta(days=29)))
+        self.assertEqual((t[2]["inicio"], t[2]["limite"]), (INICIO + timedelta(days=30), INICIO + timedelta(days=70)))
+        estado = CicloCultivo.estado_etapa
+        self.assertEqual(estado(t[2], INICIO + timedelta(days=31), False)["texto"], "Día 2 de 31")
+        self.assertEqual(estado(t[2], INICIO + timedelta(days=65), False)["clave"], "tiempo_extra")
+        self.assertEqual(estado(t[2], INICIO + timedelta(days=75), False)["clave"], "fuera_margen")
+        self.assertEqual(estado(t[2], INICIO + timedelta(days=75), True)["clave"], "terminada")
+
+    def test_sin_etapas_no_crea_el_cultivo(self):
+        self.client.force_login(self.agro)
+        r = self.client.post(reverse("agronomo:cultivo_nuevo"), self.datos(("", "")))
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(Cultivo.objects.filter(nombre="Haba").exists())
 
     def test_nombre_repetido_avisa_sin_error(self):
         self.client.force_login(self.agro)

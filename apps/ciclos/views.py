@@ -31,15 +31,20 @@ def _ciclo_propio(request, pk):
     return ciclo
 
 
-def _agrupar_por_etapa(registros, fecha):
+def _agrupar_por_etapa(registros, fecha, ciclo=None):
     etapas = defaultdict(list)
     for r in registros:
         r.estado_hoy = r.estado(fecha)
         etapas[(r.etapa_orden, r.etapa_nombre)].append(r)
-    return [
-        {"orden": k[0], "nombre": k[1], "registros": v, "hechas": sum(1 for r in v if r.confirmada)}
-        for k, v in sorted(etapas.items())
-    ]
+    tiempos = ciclo.tiempos_etapas() if ciclo else {}
+    lista = []
+    for (orden, nombre), regs in sorted(etapas.items()):
+        hechas = sum(1 for r in regs if r.confirmada)
+        tiempo = tiempos.get(orden)
+        if tiempo:
+            tiempo = {**tiempo, "estado": CicloCultivo.estado_etapa(tiempo, fecha, terminada=hechas == len(regs))}
+        lista.append({"orden": orden, "nombre": nombre, "registros": regs, "hechas": hechas, "tiempo": tiempo})
+    return lista
 
 
 # --- Productor ----------------------------------------------------------------
@@ -131,7 +136,7 @@ def empezar(request, slug):
 def ciclo(request, pk):
     c = _ciclo_visible(request, pk)
     fecha = hoy()
-    etapas = _agrupar_por_etapa(c.registros.all(), fecha)
+    etapas = _agrupar_por_etapa(c.registros.all(), fecha, ciclo=c)
     return render(
         request,
         "productor/ciclo.html",

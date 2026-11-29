@@ -1,0 +1,103 @@
+{% extends "base.html" %}{% load agro static %}
+{% block titulo %}Etapas · {{ cultivo }}{% endblock %}
+{% block contenido %}
+{# Constructor de etapas: se agregan una por una hasta terminar. Ver catalogo.views.etapas. #}
+<div class="ce">
+<p class="volver"><a href="{% url 'agronomo:cultivo' cultivo.pk %}">{% icono "atras" %}{{ cultivo.nombre }}</a></p>
+
+<header class="ce-cab">
+  <span class="ce-cab-ico" aria-hidden="true">{{ cultivo|emoji }}</span>
+  <div>
+    <h1>Etapas de {{ cultivo.nombre }}</h1>
+    <p>Agregue las etapas en el orden en que ocurren, con lo importante de cada una y una imagen. Puede agregar todas las que necesite.</p>
+  </div>
+  <span class="ce-cuenta">{{ etapas|length }} etapa{{ etapas|length|pluralize }}</span>
+</header>
+
+{% if etapas %}
+<ol class="ce-lista" aria-label="Etapas agregadas">
+  {% for e in etapas %}
+  <li class="ce-etapa{% if editando and editando.pk == e.pk %} editando{% endif %}" id="etapa-{{ e.pk }}">
+    <span class="ce-img">{% if e.imagen %}<img src="{{ e.imagen.url }}" alt="" loading="lazy">{% else %}{% icono "brote" %}{% endif %}</span>
+    <div class="ce-etapa-txt">
+      <strong><span class="ce-num">{{ forloop.counter }}</span>{{ e.nombre }}</strong>
+      {% if e.descripcion %}<p>{{ e.descripcion|truncatechars:140 }}</p>{% else %}<p class="ce-falta">Sin información todavía.</p>{% endif %}
+      <small>{{ e.n_actividades }} actividad{{ e.n_actividades|pluralize:"es" }}{% if e.duracion_dias %} · {{ e.duracion_dias }} día{{ e.duracion_dias|pluralize }}{% if e.margen_dias %} (+{{ e.margen_dias }} si se atrasa){% endif %}{% else %} · sin duración{% endif %}</small>
+    </div>
+    <div class="ce-etapa-acc">
+      <a class="ce-ico-btn" href="?editar={{ e.pk }}#nueva-etapa" aria-label="Editar la etapa {{ e.nombre }}">Editar</a>
+      <form method="post" hx-boost="false">{% csrf_token %}<input type="hidden" name="etapa" value="{{ e.pk }}">
+        <button class="ce-ico-btn" name="accion" value="subir" type="submit" {% if forloop.first %}disabled{% endif %} aria-label="Subir la etapa {{ e.nombre }}" title="Subir">↑</button>
+        <button class="ce-ico-btn" name="accion" value="bajar" type="submit" {% if forloop.last %}disabled{% endif %} aria-label="Bajar la etapa {{ e.nombre }}" title="Bajar">↓</button>
+      </form>
+      {% if not e.n_actividades %}
+      <form method="post" action="{% url 'agronomo:eliminar' cultivo.pk 'etapa' e.pk %}" hx-boost="false"
+            data-confirmar="¿Eliminar la etapa «{{ e.nombre }}»?" data-confirmar-boton="Eliminar etapa" data-confirmar-peligro>
+        {% csrf_token %}<input type="hidden" name="volver" value="etapas">
+        <button class="ce-ico-btn peligro" type="submit" aria-label="Eliminar la etapa {{ e.nombre }}" title="Eliminar">✕</button>
+      </form>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}
+
+{# ------------------------------------------------ tarjeta de la etapa nueva (o la que se edita) #}
+<form method="post" enctype="multipart/form-data" class="ce-nueva" id="nueva-etapa" hx-boost="false" data-ce-form>
+  {% csrf_token %}
+  {% if editando %}<input type="hidden" name="editar" value="{{ editando.pk }}">{% endif %}
+  <div class="ce-nueva-cab">
+    <span class="ce-num grande">{{ siguiente }}</span>
+    <h2>{% if editando %}Editar etapa{% elif etapas %}Siguiente etapa{% else %}Primera etapa{% endif %}</h2>
+    {% if editando %}<a class="ce-cancelar" href="{% url 'agronomo:etapas' cultivo.pk %}#nueva-etapa">Cancelar edición</a>{% endif %}
+  </div>
+
+  {% if form.errors %}<div class="aviso error" role="alert">Revise los datos marcados.</div>{% endif %}
+
+  <div class="ce-nueva-cuerpo">
+    <div class="ce-campos">
+      {% include "includes/campo.html" with campo=form.nombre %}
+      {% include "includes/campo.html" with campo=form.descripcion %}
+      <div class="ce-dias">
+        {% include "includes/campo.html" with campo=form.duracion_dias %}
+        {% include "includes/campo.html" with campo=form.margen_dias %}
+      </div>
+    </div>
+
+    <div class="ce-foto{% if form.imagen.errors %} con-error{% endif %}">
+      <input type="file" name="imagen" id="id_imagen" accept="image/*" class="visualmente-oculto" data-ce-imagen>
+      <label for="id_imagen" class="ce-foto-zona" data-ce-zona>
+        <img alt="" data-ce-vista{% if editando and editando.imagen %} src="{{ editando.imagen.url }}"{% else %} hidden{% endif %}>
+        <span class="ce-foto-vacia" data-ce-vacia{% if editando and editando.imagen %} hidden{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          <strong>Imagen de la etapa</strong>
+          <small>Toque para elegir (opcional)</small>
+        </span>
+      </label>
+      <div class="ce-foto-acc" data-ce-acc{% if not editando or not editando.imagen %} hidden{% endif %}>
+        <label for="id_imagen" class="ce-link">Cambiar</label>
+        {% if editando and editando.imagen %}<label class="ce-link"><input type="checkbox" name="imagen-clear" data-ce-quitar> Quitar imagen</label>
+        {% else %}<button type="button" class="ce-link" data-ce-quitar-nueva>Quitar</button>{% endif %}
+      </div>
+      {% if form.imagen.errors %}<div class="err">{% for e in form.imagen.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="ce-nueva-pie">
+    {% if editando %}
+    <button class="ce-btn ok" type="submit" name="accion" value="otra">{% icono "check" %}Guardar cambios</button>
+    {% else %}
+    <button class="ce-btn ok" type="submit" name="accion" value="otra">{% icono "mas" %}Guardar y agregar otra etapa</button>
+    <button class="ce-btn" type="submit" name="accion" value="terminar">Guardar y terminar</button>
+    {% endif %}
+  </div>
+</form>
+
+<div class="ce-final">
+  <p>{% if etapas %}Cuando tenga todas las etapas, agregue las actividades de cada una (qué hacer y en qué día).{% else %}Empiece por la primera etapa, por ejemplo «Siembra» o «Preparación del terreno».{% endif %}</p>
+  {% if etapas %}<a class="ce-btn" href="{% url 'agronomo:cultivo' cultivo.pk %}">Terminé las etapas: ir a las actividades {% icono "flecha" %}</a>{% endif %}
+</div>
+</div>
+<script src="{% static 'js/etapas.js' %}"></script>
+{% endblock %}

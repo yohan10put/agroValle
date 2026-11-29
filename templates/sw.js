@@ -1,10 +1,11 @@
 {% load static %}// Service worker de AgroValle.
-// - Archivos estáticos: primero caché.
+// - CSS y JS: primero red (así nunca se mezcla una página nueva con estilos viejos);
+//   sin señal, la copia guardada. Imágenes y demás estáticos: primero caché.
 // - Páginas: primero red; sin señal, la última copia guardada. app.js además
 //   pre-carga el calendario completo del productor en la caché de páginas.
 // - Notificaciones push.
 // Los registros hechos sin señal los guarda y envía app.js (IndexedDB).
-const ESTATICOS = "agrovalle-static-v38";
+const ESTATICOS = "agrovalle-static-v47";
 const PAGINAS = "agrovalle-paginas";
 const ARCHIVOS = [
   "{% static 'css/app.css' %}",
@@ -23,7 +24,12 @@ const SIN_CONEXION = `<!doctype html><html lang="es"><meta charset="utf-8">
 </body></html>`;
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(ESTATICOS).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
+  // cache: "reload" evita guardar una copia vieja que el navegador tuviera en su caché HTTP.
+  e.waitUntil(
+    caches.open(ESTATICOS)
+      .then((c) => c.addAll(ARCHIVOS.map((u) => new Request(u, { cache: "reload" }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (e) => {
@@ -44,6 +50,16 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   if (url.pathname.startsWith("/admin/") || url.pathname === "/sw.js") return;
+
+  if (url.pathname.startsWith("/static/") && /\.(css|js)$/.test(url.pathname)) {
+    e.respondWith(
+      fetch(req, { cache: "no-cache" }).then((resp) => {
+        if (resp.ok) { const copia = resp.clone(); caches.open(ESTATICOS).then((c) => c.put(req, copia)); }
+        return resp;
+      }).catch(() => caches.match(req).then((r) => r || Response.error()))
+    );
+    return;
+  }
 
   if (url.pathname.startsWith("/static/") || url.pathname.startsWith("/media/")) {
     e.respondWith(

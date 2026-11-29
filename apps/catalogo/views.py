@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -9,7 +10,15 @@ from django.views.decorators.http import require_POST
 from apps.alertas.servicios import notificar_devolucion, notificar_plan_nuevo
 from apps.cuentas.permisos import rol_requerido, solo_admin
 
-from .forms import ActividadForm, CultivoForm, EtapaForm, RevisionForm, VariedadForm
+from .forms import (
+    ActividadForm,
+    CultivoForm,
+    EtapaForm,
+    EtapaPasoForm,
+    EtapasNuevasFormSet,
+    RevisionForm,
+    VariedadForm,
+)
 from .models import Actividad, Cultivo, Etapa, Variedad
 
 editor = rol_requerido("agronomo")
@@ -82,12 +91,26 @@ def cultivos(request):
 
 @editor
 def cultivo_nuevo(request):
+    """Cultivo nuevo en una sola pantalla: nombre, nombre científico y sus etapas (1, 2, 3…)."""
     form = CultivoForm(request.POST or None, request.FILES or None)
-    if request.method == "POST" and form.is_valid():
-        c = form.save()
-        messages.success(request, "Cultivo creado. Ahora agregue sus etapas y actividades.")
+    etapas = EtapasNuevasFormSet(
+        request.POST or None, request.FILES or None, queryset=Etapa.objects.none(), prefix="etapas"
+    )
+    if request.method == "POST" and form.is_valid() and etapas.is_valid():
+        with transaction.atomic():
+            c = form.save()
+            orden = 0
+            for f in etapas.forms:
+                if not f.has_changed():  # tarjeta quitada o dejada vacía
+                    continue
+                e = f.save(commit=False)
+                e.cultivo = c
+                orden += 1
+                e.orden = orden
+                e.save()
+        messages.success(request, f"Cultivo {c} creado con {orden} etapa{'s' if orden != 1 else ''}. Ahora puede agregar las actividades de cada etapa.")
         return redirect("agronomo:cultivo", pk=c.pk)
-    return render(request, "form.html", {"form": form, "titulo": "Nuevo cultivo", "volver": "agronomo:cultivos"})
+    return render(request, "agronomo/cultivo_nuevo.html", {"form": form, "etapas": etapas})
 
 
 @editor
@@ -115,7 +138,7 @@ def cultivo_editar(request, pk):
         cultivo.marcar_editado()
         messages.success(request, "Datos del cultivo guardados.")
         return redirect("agronomo:cultivo", pk=pk)
-    return render(request, "form.html", {"form": form, "titulo": f"Editar {cultivo}", "volver_url": cultivo_url(cultivo)})
+    return render(request, "agronomo/cultivo_form.html", {"form": form, "cultivo": cultivo})
 
 
 def cultivo_url(cultivo):
@@ -140,6 +163,93 @@ def etapa_form(request, pk, etapa_id=None):
 
 
 @editor
+def etapas(request, pk):
+    """Constructor de etapas: se agregan una por una (nombre, información e imagen) hasta terminar.
+
+    POST "accion": "otra" guarda y deja la tarjeta lista para la siguiente; "terminar" guarda y
+    vuelve a la ficha del cultivo; "subir"/"bajar" cambian el orden de una etapa.
+    """
+    cultivo = get_object_or_404(Cultivo, pk=pk)
+    lista = list(cultivo.etapas.annotate(n_actividades=Count("actividades")).order_by("orden", "id"))
+    accion = request.POST.get("accion", "")
+
+    if request.method == "POST" and accion in ("subir", "bajar"):
+        e = get_object_or_404(Etapa, pk=request.POST.get("etapa"), cultivo=cultivo)
+        i = next(n for n, x in enumerate(lista) if x.pk == e.pk)
+        j = i - 1 if accion == "subir" else i + 1
+        if 0 <= j < len(lista):
+            lista[i], lista[j] = lista[j], lista[i]
+            for n, x in enumerate(lista, start=1):
+                if x.orden != n:
+                    Etapa.objects.filter(pk=x.pk).update(orden=n)
+            cultivo.marcar_editado()
+        return redirect(reverse("agronomo:etapas", args=[pk]) + f"#etapa-{e.pk}")
+
+    editando = None
+    editar_id = request.POST.get("editar") or request.GET.get("editar")
+    if editar_id:
+        editando = get_object_or_404(Etapa, pk=editar_id, cultivo=cultivo)
+    form = EtapaPasoForm(request.POST or None, request.FILES or None, instance=editando)
+    if request.method == "POST" and form.is_valid():
+        e = form.save(commit=False)
+        e.cultivo = cultivo
+        if not editando:
+            e.orden = max((x.orden for x in lista), default=0) + 1
+        e.save()
+        cultivo.marcar_editado()
+        if accion == "terminar":
+            messages.success(request, f"Etapa «{e.nombre}» guardada. El cultivo tiene {cultivo.etapas.count()} etapas.")
+            return redirect("agronomo:cultivo", pk=pk)
+        if editando:
+            messages.success(request, f"Etapa «{e.nombre}» actualizada.")
+        else:
+            messages.success(request, f"Etapa {e.orden} «{e.nombre}» guardada. Agregue la siguiente.")
+        return redirect(reverse("agronomo:etapas", args=[pk]) + "#nueva-etapa")
+
+    siguiente = editando.orden if editando else len(lista) + 1
+    return render(
+        request,
+        "agronomo/etapas.html",
+        {"cultivo": cultivo, "etapas": lista, "form": form, "editando": editando, "siguiente": siguiente},
+    )
+
+
+@editor
+def etapa_ver(request, pk, etapa_id):
+    """Una etapa: su imagen, la información importante y sus actividades."""
+    cultivo = get_object_or_404(Cultivo, pk=pk)
+    etapa = get_object_or_404(Etapa.objects.prefetch_related("actividades"), pk=etapa_id, cultivo=cultivo)
+    todas = list(cultivo.etapas.order_by("orden", "id"))
+    i = next(n for n, e in enumerate(todas) if e.pk == etapa.pk)
+    return render(
+        request,
+        "agronomo/etapa_ver.html",
+        {
+            "cultivo": cultivo,
+            "etapa": etapa,
+            "numero": i + 1,
+            "total": len(todas),
+            "anterior": todas[i - 1] if i > 0 else None,
+            "siguiente": todas[i + 1] if i + 1 < len(todas) else None,
+        },
+    )
+
+
+@editor
+def etapa_editar(request, pk, etapa_id):
+    """Editar solo una etapa (nombre, información e imagen)."""
+    cultivo = get_object_or_404(Cultivo, pk=pk)
+    etapa = get_object_or_404(Etapa, pk=etapa_id, cultivo=cultivo)
+    form = EtapaPasoForm(request.POST or None, request.FILES or None, instance=etapa)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        cultivo.marcar_editado()
+        messages.success(request, f"Etapa «{etapa.nombre}» guardada.")
+        return redirect("agronomo:etapa_ver", pk=pk, etapa_id=etapa.pk)
+    return render(request, "agronomo/etapa_editar.html", {"cultivo": cultivo, "etapa": etapa, "form": form})
+
+
+@editor
 def actividad_form(request, pk, actividad_id=None):
     cultivo = get_object_or_404(Cultivo, pk=pk)
     actividad = get_object_or_404(Actividad, pk=actividad_id, etapa__cultivo=cultivo) if actividad_id else None
@@ -150,12 +260,17 @@ def actividad_form(request, pk, actividad_id=None):
         request.POST or None, request.FILES or None, instance=actividad, initial=inicial, cultivo=cultivo
     )
     if request.method == "POST" and form.is_valid():
-        form.save()
+        a = form.save()
         cultivo.marcar_editado()
         messages.success(request, "Actividad guardada.")
-        return redirect("agronomo:cultivo", pk=pk)
+        return redirect("agronomo:etapa_ver", pk=pk, etapa_id=a.etapa_id)
     titulo = f"{'Editar' if actividad else 'Nueva'} actividad – {cultivo}"
-    return render(request, "form.html", {"form": form, "titulo": titulo, "volver_url": cultivo_url(cultivo)})
+    # "Volver" y "Cancelar" llevan a la etapa de la que se vino.
+    etapa_id = actividad.etapa_id if actividad else request.GET.get("etapa", "")
+    volver_url = cultivo_url(cultivo)
+    if str(etapa_id).isdigit() and cultivo.etapas.filter(pk=etapa_id).exists():
+        volver_url = reverse("agronomo:etapa_ver", args=[cultivo.pk, int(etapa_id)])
+    return render(request, "form.html", {"form": form, "titulo": titulo, "volver_url": volver_url})
 
 
 @editor
@@ -174,6 +289,12 @@ def eliminar(request, pk, tipo, obj_id):
     if tipo != "variedad":
         cultivo.marcar_editado()
     messages.success(request, "Eliminado.")
+    # Desde el constructor de etapas se vuelve a él.
+    volver = request.POST.get("volver", "")
+    if volver == "etapas":
+        return redirect("agronomo:etapas", pk=pk)
+    if volver.startswith("etapa-") and volver[6:].isdigit() and cultivo.etapas.filter(pk=volver[6:]).exists():
+        return redirect("agronomo:etapa_ver", pk=pk, etapa_id=int(volver[6:]))
     return redirect("agronomo:cultivo", pk=pk)
 
 

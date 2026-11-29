@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}{{ etapa.nombre }} · {{ cultivo }}{% endblock %}
+{% block contenido %}
+{# Ver una etapa: imagen, información importante y sus actividades. #}
+<div class="ce cf">
+<p class="volver"><a href="{% url 'agronomo:cultivo' cultivo.pk %}">{% icono "atras" %}{{ cultivo.nombre }}</a></p>
+
+<section class="ve-cab">
+  <div class="ve-img">{% if etapa.imagen %}<img src="{{ etapa.imagen.url }}" alt="Imagen de la etapa {{ etapa.nombre }}">{% else %}{% icono "brote" %}{% endif %}</div>
+  <div class="ve-txt">
+    <span class="ve-cultivo">{{ cultivo|emoji }} {{ cultivo.nombre }} · etapa {{ numero }} de {{ total }}</span>
+    <h1><span class="ce-num grande">{{ numero }}</span>{{ etapa.nombre }}</h1>
+    <p class="etapa-tiempo">{% if etapa.duracion_dias %}<span class="etq azul">Dura {{ etapa.duracion_dias }} día{{ etapa.duracion_dias|pluralize }}</span>{% if etapa.margen_dias %}<span class="etq gris">+{{ etapa.margen_dias }} día{{ etapa.margen_dias|pluralize }} si se atrasa</span>{% endif %}{% else %}<span class="etq ambar">Falta la duración: edite la etapa</span>{% endif %}</p>
+    {% if etapa.descripcion %}<div class="ve-info">{{ etapa.descripcion }}</div>
+    {% else %}<div class="ve-info vacia">Esta etapa todavía no tiene información importante.</div>{% endif %}
+    <div class="ve-acc">
+      <a class="ce-btn ok" href="{% url 'agronomo:etapa_editar' cultivo.pk etapa.pk %}">Editar etapa</a>
+      <a class="ce-btn" href="{% url 'agronomo:actividad_nueva' cultivo.pk %}?etapa={{ etapa.pk }}">{% icono "mas" %}Agregar actividad</a>
+    </div>
+  </div>
+</section>
+
+<section class="cf-etapa" aria-labelledby="ve-acts-tit">
+  <header class="cf-etapa-cab">
+    <div class="cf-etapa-txt"><h3 id="ve-acts-tit">Actividades de esta etapa <span class="ce-cuenta">{{ etapa.actividades.all|length }}</span></h3></div>
+  </header>
+  {% with acts=etapa.actividades.all %}
+  {% if acts %}
+  <ol class="cf-acts">
+    {% for a in acts %}
+    <li class="cf-act">
+      <span class="cf-dia{% if a.dia_relativo < 0 %} antes{% elif a.dia_relativo == 0 %} cero{% endif %}">{{ a.dia_relativo|dias_texto }}</span>
+      <div class="cf-act-txt">
+        <strong>{{ a.nombre }}</strong>
+        <small>Margen ±{{ a.ventana_dias }} día{{ a.ventana_dias|pluralize }}{% if a.insumos %} · {{ a.insumos|truncatechars:60 }}{% endif %}{% if a.foto %} · con foto{% endif %}</small>
+      </div>
+      <div class="cf-act-acc">
+        <a class="cf-mini" href="{% url 'agronomo:actividad_editar' cultivo.pk a.pk %}" aria-label="Editar la actividad {{ a.nombre }}">Editar</a>
+        <form method="post" action="{% url 'agronomo:eliminar' cultivo.pk 'actividad' a.pk %}" hx-boost="false" data-confirmar="¿Eliminar la actividad «{{ a.nombre }}»?" data-confirmar-detalle="Se quita del plan en borrador. Los ciclos que ya empezaron no cambian." data-confirmar-boton="Eliminar actividad" data-confirmar-peligro>{% csrf_token %}
+          <input type="hidden" name="volver" value="etapa-{{ etapa.pk }}">
+          <button class="cf-mini borrar" type="submit" aria-label="Eliminar la actividad {{ a.nombre }}" title="Eliminar">{% icono "cerrar" %}</button></form>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="cf-sin">Todavía no tiene actividades. Agregue qué hacer y en qué día.</p>
+  {% endif %}
+  {% endwith %}
+  <div class="cf-etapa-pie">
+    <a class="cf-agregar" href="{% url 'agronomo:actividad_nueva' cultivo.pk %}?etapa={{ etapa.pk }}">{% icono "mas" %}Agregar actividad a «{{ etapa.nombre }}»</a>
+  </div>
+</section>
+
+<nav class="ve-nav" aria-label="Otras etapas">
+  {% if anterior %}<a href="{% url 'agronomo:etapa_ver' cultivo.pk anterior.pk %}"><small>← Etapa anterior</small><strong>{{ anterior.nombre }}</strong></a>{% else %}<span></span>{% endif %}
+  {% if siguiente %}<a class="sig" href="{% url 'agronomo:etapa_ver' cultivo.pk siguiente.pk %}"><small>Etapa siguiente →</small><strong>{{ siguiente.nombre }}</strong></a>{% endif %}
+</nav>
+</div>
+{% endblock %}

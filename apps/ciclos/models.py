@@ -200,6 +200,52 @@ class CicloCultivo(models.Model):
         prox = self.proxima()
         return prox.etapa_nombre if prox else "Terminado"
 
+    def tiempos_etapas(self):
+        """Fechas de cada etapa según la duración que puso el agrónomo (plan del ciclo).
+
+        Las etapas van una tras otra: la primera empieza en su primera actividad (o el
+        día de siembra) y cada siguiente empieza cuando termina la anterior. Devuelve
+        {orden: {"inicio", "fin", "limite", "duracion", "margen"}}; las etapas sin
+        duración (planes publicados antes de este dato) no aparecen.
+        """
+        tiempos, cursor = {}, None
+        for etapa in sorted(self.plan.get("etapas", []), key=lambda e: e["orden"]):
+            dias = [a["dia"] for a in etapa.get("actividades", [])]
+            duracion = etapa.get("duracion")
+            inicio_rel = cursor if cursor is not None else (min(dias) if dias else (0 if not tiempos else None))
+            if not duracion or inicio_rel is None:
+                cursor = None
+                continue
+            margen = etapa.get("margen") or 0
+            inicio = self.fecha_inicio + timedelta(days=inicio_rel)
+            fin = inicio + timedelta(days=duracion - 1)
+            tiempos[etapa["orden"]] = {
+                "inicio": inicio, "fin": fin, "limite": fin + timedelta(days=margen),
+                "duracion": duracion, "margen": margen,
+            }
+            cursor = inicio_rel + duracion
+        return tiempos
+
+    @staticmethod
+    def estado_etapa(tiempo, fecha, terminada):
+        """Cómo va una etapa hoy: a tiempo, usando los días extra o pasada del margen."""
+        if terminada:
+            return {"clave": "terminada", "texto": "Etapa terminada"}
+        if fecha < tiempo["inicio"]:
+            faltan = (tiempo["inicio"] - fecha).days
+            return {"clave": "proxima", "texto": f"Empieza en {faltan} día{'s' if faltan != 1 else ''}"}
+        if fecha <= tiempo["fin"]:
+            dia = (fecha - tiempo["inicio"]).days + 1
+            return {"clave": "en_curso", "texto": f"Día {dia} de {tiempo['duracion']}"}
+        if fecha <= tiempo["limite"]:
+            extra = (fecha - tiempo["fin"]).days
+            return {"clave": "tiempo_extra", "texto": f"Tiempo extra: día {extra} de {tiempo['margen']}"}
+        pasado = (fecha - tiempo["limite"]).days
+        return {
+            "clave": "fuera_margen",
+            "texto": f"Pasó {pasado} día{'s' if pasado != 1 else ''} del margen: consulte a su agrónomo",
+        }
+
 
 class RegistroActividad(models.Model):
     """Una actividad del calendario de un ciclo y lo que el productor hizo."""

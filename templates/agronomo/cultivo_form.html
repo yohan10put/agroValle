@@ -1,0 +1,112 @@
+{% extends "base.html" %}{% load agro static %}
+{% block titulo %}{% if cultivo %}Editar {{ cultivo }}{% else %}Nuevo cultivo{% endif %}{% endblock %}
+{% block contenido %}
+{# Nuevo cultivo (paso 1 de 2: luego se agregan las etapas) y edición de sus datos. #}
+<div class="ce">
+<p class="volver"><a href="{% if cultivo %}{% url 'agronomo:cultivo' cultivo.pk %}{% else %}{% url 'agronomo:cultivos' %}{% endif %}">{% icono "atras" %}{% if cultivo %}{{ cultivo.nombre }}{% else %}Cultivos{% endif %}</a></p>
+
+<header class="ce-cab">
+  <span class="ce-cab-ico" aria-hidden="true">{% if cultivo %}{{ cultivo|emoji }}{% else %}{% icono "brote" %}{% endif %}</span>
+  <div>
+    <h1>{% if cultivo %}Datos de {{ cultivo.nombre }}{% else %}Nuevo cultivo{% endif %}</h1>
+    <p>{% if cultivo %}Lo que vea el productor en la ficha del cultivo. Al guardar, el cultivo vuelve a borrador hasta que el administrador lo publique.{% else %}Primero los datos del cultivo; en el siguiente paso agregará sus etapas una por una.{% endif %}</p>
+  </div>
+</header>
+
+{% if not cultivo %}
+<ol class="cf-pasos" aria-label="Pasos">
+  <li class="actual" aria-current="step"><span>1</span>Datos del cultivo</li>
+  <li><span>2</span>Etapas</li>
+  <li><span>3</span>Actividades</li>
+</ol>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="ce-nueva cf-form" hx-boost="false" data-ce-form>
+  {% csrf_token %}
+  {% if form.errors %}
+  <div class="aviso error" role="alert">
+    <strong>Revise {% if form.errors|length == 1 %}el dato marcado{% else %}los datos marcados{% endif %}.</strong>
+    {% for e in form.non_field_errors %}<br>{{ e }}{% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="ce-nueva-cuerpo">
+    <div class="ce-campos">
+      <div class="campo{% if form.nombre.errors %} con-error{% endif %}">
+        <label for="id_nombre">Nombre del cultivo</label>
+        <input type="text" name="nombre" id="id_nombre" maxlength="60" required value="{{ form.nombre.value|default:'' }}" placeholder="Ej.: Haba" autocomplete="off"{% if form.nombre.errors %} aria-invalid="true" aria-describedby="id_nombre_error"{% endif %}>
+        {% if form.nombre.errors %}<div class="err" id="id_nombre_error">{% for e in form.nombre.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      </div>
+
+      <div class="campo{% if form.nombre_cientifico.errors %} con-error{% endif %}">
+        <label for="id_nombre_cientifico">Nombre científico <small>(opcional)</small></label>
+        <input type="text" name="nombre_cientifico" id="id_nombre_cientifico" maxlength="120" class="cn-cientifico" value="{{ form.nombre_cientifico.value|default:'' }}" placeholder="Ej.: Vicia faba" autocomplete="off">
+      </div>
+
+      <fieldset class="campo cf-inicio{% if form.tipo_inicio.errors %} con-error{% endif %}">
+        <legend>¿Cómo empieza el cultivo?</legend>
+        <div class="cf-opciones">
+          {% for valor, texto in form.fields.tipo_inicio.choices %}{% if valor %}
+          <label class="cf-opcion">
+            <input type="radio" name="tipo_inicio" value="{{ valor }}" required{% if form.tipo_inicio.value == valor %} checked{% endif %}>
+            <span class="cf-opcion-ico" aria-hidden="true">{% if valor == "trasplante" %}🪴{% else %}🌱{% endif %}</span>
+            <span><strong>{{ texto }}</strong>
+              <small>{% if valor == "trasplante" %}Se planta un plantín (comprado o de almácigo).{% else %}La semilla o tubérculo va directo al terreno.{% endif %}</small></span>
+          </label>
+          {% endif %}{% endfor %}
+        </div>
+        {% if form.tipo_inicio.errors %}<div class="err">{% for e in form.tipo_inicio.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      </fieldset>
+
+      <div class="campo{% if form.detalle_inicio.errors %} con-error{% endif %}">
+        <label for="id_detalle_inicio">Con qué se siembra <small>(opcional)</small></label>
+        <input type="text" name="detalle_inicio" id="id_detalle_inicio" maxlength="120" value="{{ form.detalle_inicio.value|default:'' }}" placeholder="Ej.: tubérculo-semilla; plantín comprado o almácigo propio">
+        {% if form.detalle_inicio.errors %}<div class="err">{% for e in form.detalle_inicio.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      </div>
+
+      <div class="campo{% if form.descripcion.errors %} con-error{% endif %}">
+        <label for="id_descripcion">Descripción para el productor <small>(opcional)</small></label>
+        <textarea name="descripcion" id="id_descripcion" rows="4" placeholder="Para qué zonas conviene, época de siembra, cuidados generales.">{{ form.descripcion.value|default:'' }}</textarea>
+      </div>
+
+      <div class="campo{% if form.rendimiento_ref_kg_ha.errors %} con-error{% endif %}">
+        <label for="id_rendimiento_ref_kg_ha">Rendimiento esperado <small>(opcional)</small></label>
+        <div class="cf-unidad"><input type="number" name="rendimiento_ref_kg_ha" id="id_rendimiento_ref_kg_ha" min="0" inputmode="numeric" value="{{ form.rendimiento_ref_kg_ha.value|default_if_none:'' }}" placeholder="12000"><span>kg por hectárea</span></div>
+        <div class="ayuda">Promedio en la zona. Sirve para estimar las cosechas en los reportes.</div>
+        {% if form.rendimiento_ref_kg_ha.errors %}<div class="err">{% for e in form.rendimiento_ref_kg_ha.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      </div>
+    </div>
+
+    <div class="ce-foto{% if form.imagen.errors %} con-error{% endif %}">
+      <span class="cf-foto-tit">Imagen del cultivo <small>(opcional)</small></span>
+      <input type="file" name="imagen" id="id_imagen" accept="image/*" class="visualmente-oculto" data-ce-imagen>
+      <label for="id_imagen" class="ce-foto-zona" data-ce-zona>
+        <img alt="" data-ce-vista{% if cultivo and cultivo.imagen %} src="{{ cultivo.imagen.url }}"{% else %} hidden{% endif %}>
+        <span class="ce-foto-vacia" data-ce-vacia{% if cultivo and cultivo.imagen %} hidden{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          <strong>Elegir imagen</strong>
+          <small>Se muestra en la ficha pública</small>
+        </span>
+      </label>
+      <div class="ce-foto-acc" data-ce-acc{% if not cultivo or not cultivo.imagen %} hidden{% endif %}>
+        <label for="id_imagen" class="ce-link">Cambiar</label>
+        {% if cultivo and cultivo.imagen %}<label class="ce-link"><input type="checkbox" name="imagen-clear" data-ce-quitar> Quitar imagen</label>
+        {% else %}<button type="button" class="ce-link" data-ce-quitar-nueva>Quitar</button>{% endif %}
+      </div>
+      {% if form.imagen.errors %}<div class="err">{% for e in form.imagen.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="ce-nueva-pie">
+    {% if cultivo %}
+    <button class="ce-btn ok" type="submit">{% icono "check" %}Guardar cambios</button>
+    <a class="ce-btn" href="{% url 'agronomo:cultivo' cultivo.pk %}">Cancelar</a>
+    {% else %}
+    <button class="ce-btn ok" type="submit">Crear cultivo y agregar etapas {% icono "flecha" %}</button>
+    <a class="ce-btn" href="{% url 'agronomo:cultivos' %}">Cancelar</a>
+    {% endif %}
+  </div>
+</form>
+</div>
+<script src="{% static 'js/etapas.js' %}"></script>
+{% endblock %}

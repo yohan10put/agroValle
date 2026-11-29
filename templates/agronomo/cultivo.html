@@ -1,77 +1,91 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}{{ cultivo }}{% endblock %}
 {% block contenido %}
+<div class="ce cf">
 <p class="volver"><a href="{% url 'agronomo:cultivos' %}">{% icono "atras" %}Cultivos</a></p>
-<div class="fila"><h1>{{ cultivo|emoji }} {{ cultivo.nombre }}</h1>
-  <span class="etq {% if cultivo.estado == 'revision' %}ambar{% elif cultivo.estado == 'borrador' %}gris{% endif %}">{{ cultivo.get_estado_display }}</span></div>
-<p class="sec">{{ cultivo.get_tipo_inicio_display }}{% if cultivo.detalle_inicio %} · {{ cultivo.detalle_inicio }}{% endif %}
-  · {% if cultivo.version %}versión publicada: {{ cultivo.version }} ({{ cultivo.publicado_en|date:"d/m/Y" }}){% else %}nunca publicado{% endif %}</p>
+
+{# ------------------------------------------------ cabecera #}
+<section class="cf-cab">
+  <span class="cf-cab-img" aria-hidden="true">{% if cultivo.imagen %}<img src="{{ cultivo.imagen.url }}" alt="">{% else %}{{ cultivo|emoji }}{% endif %}</span>
+  <div class="cf-cab-txt">
+    <div class="cf-cab-tit">
+      <h1>{{ cultivo.nombre }}</h1>
+      <span class="cf-estado {{ cultivo.estado }}">{{ cultivo.get_estado_display }}</span>
+    </div>
+    {% if cultivo.nombre_cientifico %}<p class="cf-cientifico">{{ cultivo.nombre_cientifico }}</p>{% endif %}
+    <p class="cf-meta">{{ cultivo.get_tipo_inicio_display }}{% if cultivo.detalle_inicio %} · {{ cultivo.detalle_inicio }}{% endif %}
+      · {% if cultivo.version %}versión publicada {{ cultivo.version }} ({{ cultivo.publicado_en|date:"d/m/Y" }}){% else %}nunca publicado{% endif %}</p>
+    {% if cultivo.descripcion %}<p class="cf-desc">{{ cultivo.descripcion|truncatechars:220 }}</p>{% endif %}
+  </div>
+  <div class="cf-acciones">
+    {% if cultivo.estado == 'borrador' %}
+    <form method="post" action="{% url 'agronomo:enviar_revision' cultivo.pk %}" hx-boost="false">{% csrf_token %}
+      <button class="ce-btn ok" type="submit">{% icono "check" %}Enviar a revisión</button></form>
+    {% endif %}
+    {% if user.es_admin and cultivo.estado != 'publicado' %}<a class="ce-btn ok" href="{% url 'panel:revisar' cultivo.pk %}">Revisar y publicar</a>{% endif %}
+    <a class="ce-btn" href="{% url 'agronomo:cultivo_editar' cultivo.pk %}">Editar datos</a>
+    {% if cultivo.esta_publicado %}<a class="ce-btn" href="{% url 'publico:ficha' cultivo.slug %}">Ver ficha pública</a>{% endif %}
+  </div>
+</section>
 
 {% if cultivo.comentario_revision %}
-<div class="aviso alerta"><strong>Observación del administrador:</strong> {{ cultivo.comentario_revision|linebreaksbr }}</div>
+<div class="cf-aviso ambar"><strong>Observación del administrador</strong><p>{{ cultivo.comentario_revision|linebreaksbr }}</p></div>
 {% endif %}
 {% if cultivo.estado == 'revision' %}
-<div class="aviso">Enviado a revisión {% if cultivo.enviado_por %}por {{ cultivo.enviado_por }}{% endif %} el {{ cultivo.enviado_en|date:"d/m/Y H:i" }}. Si edita algo, vuelve a borrador.</div>
+<div class="cf-aviso"><strong>Enviado a revisión</strong><p>{% if cultivo.enviado_por %}Por {{ cultivo.enviado_por }} el {% else %}El {% endif %}{{ cultivo.enviado_en|date:"d/m/Y H:i" }}. Si edita algo, vuelve a borrador.</p></div>
+{% elif cultivo.estado == 'borrador' and cultivo.version %}
+<div class="cf-aviso"><strong>Hay cambios sin publicar</strong><p>Los productores siguen viendo la versión {{ cultivo.version }} hasta que envíe estos cambios a revisión y el administrador los publique.</p></div>
 {% endif %}
 
-<div class="botones">
-  <a class="btn sec2 chico" href="{% url 'agronomo:cultivo_editar' cultivo.pk %}">Editar datos</a>
-  <a class="btn sec2 chico" href="{% url 'agronomo:etapa_nueva' cultivo.pk %}">+ Etapa</a>
-  {% if cultivo.esta_publicado %}<a class="btn sec2 chico" href="{% url 'publico:ficha' cultivo.slug %}">Ver ficha pública</a>{% endif %}
-  {% if cultivo.estado == 'borrador' %}
-  <form method="post" action="{% url 'agronomo:enviar_revision' cultivo.pk %}">{% csrf_token %}
-    <button class="btn chico" type="submit">Enviar a revisión</button></form>
-  {% endif %}
-  {% if user.es_admin and cultivo.estado != 'publicado' %}<a class="btn petrol chico" href="{% url 'panel:revisar' cultivo.pk %}">Revisar y publicar</a>{% endif %}
+{# ------------------------------------------------ etapas y actividades #}
+<div class="cf-seccion">
+  <h2>Etapas <span class="ce-cuenta">{{ etapas|length }} etapa{{ etapas|length|pluralize }}</span></h2>
+  <a class="ce-btn" href="{% url 'agronomo:etapas' cultivo.pk %}#nueva-etapa">{% icono "mas" %}Agregar etapas</a>
 </div>
 
-{% for e in etapas %}
-<section class="tarjeta">
-  <div class="fila">
-    <div class="etapa-tit compacta"><span class="num">{{ e.orden }}</span><h3>{{ e.nombre }}</h3></div>
-    <span class="acciones">
-      <a class="btn sec2 chico" href="{% url 'agronomo:etapa_editar' cultivo.pk e.pk %}">Editar</a>
-      <a class="btn sec2 chico" href="{% url 'agronomo:actividad_nueva' cultivo.pk %}?etapa={{ e.pk }}">+ Actividad</a>
-    </span>
-  </div>
-  {% if e.descripcion %}<p class="sec">{{ e.descripcion|truncatechars:180 }}</p>{% endif %}
-  <ul class="lista">
-    {% for a in e.actividades.all %}
-    <li>
-      <span><strong>{{ a.dia_relativo|dias_texto }}</strong> · {{ a.nombre }}
-        <br><small class="sec">±{{ a.ventana_dias }} días{% if a.insumos %} · {{ a.insumos|truncatechars:50 }}{% endif %}{% if a.foto %} · 📷{% endif %}</small></span>
-      <span class="acciones">
-        <a class="btn sec2 chico" href="{% url 'agronomo:actividad_editar' cultivo.pk a.pk %}">Editar</a>
-        <form method="post" action="{% url 'agronomo:eliminar' cultivo.pk 'actividad' a.pk %}" data-confirmar="¿Eliminar la actividad «{{ a.nombre }}»?" data-confirmar-detalle="Se quita del plan en borrador. Los ciclos que ya empezaron no cambian." data-confirmar-boton="Eliminar actividad" data-confirmar-peligro>{% csrf_token %}
-          <button class="btn peligro chico" type="submit" aria-label="Eliminar la actividad {{ a.nombre }}">✕</button></form>
-      </span>
-    </li>
-    {% empty %}<li class="sec">Sin actividades.</li>{% endfor %}
-  </ul>
-  {% if not e.actividades.all %}
-  <form method="post" action="{% url 'agronomo:eliminar' cultivo.pk 'etapa' e.pk %}" data-confirmar="¿Eliminar la etapa «{{ e.nombre }}»?" data-confirmar-boton="Eliminar etapa" data-confirmar-peligro>{% csrf_token %}
-    <button class="btn peligro chico" type="submit">Eliminar etapa</button></form>
-  {% endif %}
-</section>
-{% empty %}
-<p class="vacio">Agregue la primera etapa.</p>
-{% endfor %}
+{% if etapas %}
+<ol class="cf-lista-etapas">
+  {% for e in etapas %}
+  <li class="cf-fila-etapa">
+    <span class="ce-img">{% if e.imagen %}<img src="{{ e.imagen.url }}" alt="" loading="lazy">{% else %}{% icono "brote" %}{% endif %}</span>
+    <div class="cf-fila-txt">
+      <strong><span class="ce-num">{{ forloop.counter }}</span>{{ e.nombre }}</strong>
+      <small>{% with n=e.actividades.all|length %}{{ n }} actividad{{ n|pluralize:"es" }}{% endwith %}{% if e.duracion_dias %} · {{ e.duracion_dias }} día{{ e.duracion_dias|pluralize }}{% if e.margen_dias %} (+{{ e.margen_dias }} si se atrasa){% endif %}{% else %} · sin duración{% endif %}{% if not e.descripcion %} · sin información{% endif %}{% if not e.imagen %} · sin imagen{% endif %}</small>
+    </div>
+    <div class="cf-fila-acc">
+      <a class="ce-btn" href="{% url 'agronomo:etapa_ver' cultivo.pk e.pk %}" aria-label="Ver la etapa {{ e.nombre }}">Ver</a>
+      <a class="ce-btn" href="{% url 'agronomo:etapa_editar' cultivo.pk e.pk %}" aria-label="Editar la etapa {{ e.nombre }}">Editar</a>
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<div class="cf-vacio">
+  <span aria-hidden="true">{% icono "brote" %}</span>
+  <div><strong>Todavía no tiene etapas</strong><p>Agregue la primera etapa (por ejemplo «Siembra») con su información e imagen.</p></div>
+  <a class="ce-btn ok" href="{% url 'agronomo:etapas' cultivo.pk %}#nueva-etapa">{% icono "mas" %}Agregar la primera etapa</a>
+</div>
+{% endif %}
 
-<h2>Variedades</h2>
-<div class="tarjeta">
-  <ul class="lista">
+{# ------------------------------------------------ variedades #}
+<section class="cf-variedades" aria-labelledby="cf-var-tit">
+  <h2 id="cf-var-tit">Variedades <span class="ce-cuenta">{{ variedades|length }}</span></h2>
+  {% if variedades %}
+  <ul class="cf-var-lista">
     {% for v in variedades %}
-    <li><span>{{ v.nombre }} <small class="sec">{{ v.descripcion }}</small></span>
-      <form method="post" action="{% url 'agronomo:eliminar' cultivo.pk 'variedad' v.pk %}" data-confirmar="¿Eliminar la variedad «{{ v.nombre }}»?" data-confirmar-boton="Eliminar variedad" data-confirmar-peligro>{% csrf_token %}
-        <button class="btn peligro chico" type="submit" aria-label="Eliminar la variedad {{ v.nombre }}">✕</button></form></li>
-    {% empty %}<li class="sec">Sin variedades.</li>{% endfor %}
+    <li><span><strong>{{ v.nombre }}</strong>{% if v.descripcion %} <small>{{ v.descripcion }}</small>{% endif %}</span>
+      <form method="post" action="{% url 'agronomo:eliminar' cultivo.pk 'variedad' v.pk %}" hx-boost="false" data-confirmar="¿Eliminar la variedad «{{ v.nombre }}»?" data-confirmar-boton="Eliminar variedad" data-confirmar-peligro>{% csrf_token %}
+        <button class="cf-mini borrar" type="submit" aria-label="Eliminar la variedad {{ v.nombre }}" title="Eliminar">{% icono "cerrar" %}</button></form></li>
+    {% endfor %}
   </ul>
-  <form method="post" action="{% url 'agronomo:variedad_nueva' cultivo.pk %}" class="filtros mt-3">
+  {% else %}<p class="cf-sin">Sin variedades. Agregue las que se siembran en la zona.</p>{% endif %}
+  <form method="post" action="{% url 'agronomo:variedad_nueva' cultivo.pk %}" class="cf-var-form" hx-boost="false">
     {% csrf_token %}
-    <input type="text" name="nombre" id="id_var_nombre" placeholder="Nueva variedad" aria-label="Nombre de la nueva variedad" required maxlength="{{ form_var.fields.nombre.max_length }}" value="{{ form_var.nombre.value|default:'' }}"{% if form_var.nombre.errors %} aria-invalid="true" aria-describedby="id_var_nombre_error"{% endif %}>
+    <input type="text" name="nombre" id="id_var_nombre" placeholder="Nombre de la variedad" aria-label="Nombre de la nueva variedad" required maxlength="{{ form_var.fields.nombre.max_length }}" value="{{ form_var.nombre.value|default:'' }}"{% if form_var.nombre.errors %} aria-invalid="true" aria-describedby="id_var_nombre_error"{% endif %}>
     <input type="text" name="descripcion" placeholder="Descripción (opcional)" aria-label="Descripción de la variedad" maxlength="{{ form_var.fields.descripcion.max_length|default:'' }}" value="{{ form_var.descripcion.value|default:'' }}"{% if form_var.descripcion.errors %} aria-invalid="true"{% endif %}>
-    <button class="btn sec2 chico" type="submit">Agregar</button>
+    <button class="ce-btn" type="submit">{% icono "mas" %}Agregar variedad</button>
   </form>
   {% if form_var.errors %}<div class="err" id="id_var_nombre_error">{% for campo in form_var %}{% for e in campo.errors %}<p>{{ e }}</p>{% endfor %}{% endfor %}</div>{% endif %}
+</section>
 </div>
 {% endblock %}

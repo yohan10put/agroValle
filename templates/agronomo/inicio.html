@@ -1,8 +1,17 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Mis productores{% endblock %}
 {% block contenido %}
-<div class="fila"><h1>Mis productores</h1>
-  <a class="btn chico" href="{% url 'agronomo:registrar_productor' %}">+ Registrar productor</a></div>
+<h1>Mis productores</h1>
+
+{# Registrar un productor: único acceso (ya no está en el menú). Se abre en ventana flotante. #}
+<section class="ri-cta" aria-labelledby="ri-cta-tit">
+  <span class="ri-cta-ico" aria-hidden="true">{% icono "persona" %}</span>
+  <div class="ri-cta-txt">
+    <h2 id="ri-cta-tit">Registrar un productor nuevo</h2>
+    <p>Créele su cuenta en campo: datos, contraseña y su primera parcela, todo en una sola ventana. Quedará asignado a usted.</p>
+  </div>
+  <a class="ri-cta-btn" href="{% url 'agronomo:registrar_productor' %}">{% icono "mas" %}Registrar productor</a>
+</section>
 
 <div class="cifras">
   <div class="cifra"><b>{{ productores|length }}</b><span>productores</span></div>

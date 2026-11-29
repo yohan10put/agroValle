@@ -1,0 +1,32 @@
+{% load agro %}{# Tarjeta de una etapa en "Nuevo cultivo". Requiere `f` (form del formset) y `num` (texto). #}
+<section class="cn-etapa" data-cn-etapa>
+  <header class="cn-etapa-cab">
+    <span class="ce-num grande" data-cn-num>{{ num }}</span>
+    <h3><span data-cn-titulo>{{ titulo|default:"Etapa" }}</span></h3>
+    <button type="button" class="cn-quitar" data-cn-quitar aria-label="Quitar esta etapa">{% icono "cerrar" %}Quitar</button>
+  </header>
+  {% for e in f.non_field_errors %}<div class="err"><p>{{ e }}</p></div>{% endfor %}
+  {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+  <div class="ce-nueva-cuerpo">
+    <div class="ce-campos">
+      {% include "includes/campo.html" with campo=f.nombre %}
+      {% include "includes/campo.html" with campo=f.descripcion %}
+      <div class="ce-dias">
+        {% include "includes/campo.html" with campo=f.duracion_dias %}
+        {% include "includes/campo.html" with campo=f.margen_dias %}
+      </div>
+    </div>
+    <div class="ce-foto cn-foto{% if f.imagen.errors %} con-error{% endif %}">
+      <input type="file" name="{{ f.imagen.html_name }}" id="{{ f.imagen.id_for_label }}" accept="image/*" class="visualmente-oculto" data-cn-imagen>
+      <label for="{{ f.imagen.id_for_label }}" class="ce-foto-zona">
+        <img alt="" data-cn-vista hidden>
+        <span class="ce-foto-vacia" data-cn-vacia>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          <strong>Imagen de la etapa</strong>
+          <small>Toque para elegir (opcional)</small>
+        </span>
+      </label>
+      {% if f.imagen.errors %}<div class="err">{% for e in f.imagen.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    </div>
+  </div>
+</section>

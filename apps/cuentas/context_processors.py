@@ -54,7 +54,6 @@ def menu(request):
             ("Inicio", reverse("agronomo:inicio"), "casa"),
             ("Consultas", reverse("consultas:lista"), "chat", n_consultas),
             ("Alertas", reverse("alertas:lista"), "campana"),
-            ("Registrar", reverse("agronomo:registrar_productor"), "mas"),
             ("Cultivos", reverse("agronomo:cultivos"), "hoja"),
             ("Mercado", reverse("publico:ofertas"), "canasta"),
         ]

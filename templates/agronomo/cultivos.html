@@ -2,7 +2,7 @@
 {% block titulo %}Contenido de cultivos{% endblock %}
 {% block contenido %}
 <div class="fila"><h1>Contenido de cultivos</h1>
-  <a class="btn chico" href="{% url 'agronomo:cultivo_nuevo' %}">+ Cultivo</a></div>
+  <a class="btn" href="{% url 'agronomo:cultivo_nuevo' %}">+ Nuevo cultivo</a></div>
 <p class="sec">Edite etapas y actividades y envíelas a revisión. El administrador publica los cambios;
   los productores que ya empezaron un ciclo verán un aviso para aplicar la versión nueva.</p>
 {% for c in cultivos %}

@@ -1878,3 +1878,321 @@ a.pp-ciclo { text-decoration: none; }
 .pp-alerta-txt p { margin: 2px 0 0; font-size: .92rem; }
 .pp-alerta .pp-btn { flex: none; }
 @media (max-width: 559px) { .pp-alerta .pp-btn { flex: 1 1 100%; } }
+
+/* ------------------------------------------------ constructor de etapas (agronomo/etapas) */
+.ce {
+  --ce-sup: #FFFFFF; --ce-borde: #E2E8F0; --ce-borde-2: #CBD5E1; --ce-tinta: #0F1E26; --ce-gris: #475569; --ce-gris-2: #64748B;
+  --ce-verde: #0D7A5F; --ce-verde-h: #095E49; --ce-verde-suave: #E7F4EF;
+  max-width: 52rem; margin: 0 auto; color: var(--ce-tinta);
+}
+body:has(.ce) { background: #F6F8F6; }
+.ce svg { width: 18px; height: 18px; flex: none; }
+.ce-cab { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 18px; }
+.ce-cab-ico { flex: none; width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: var(--ce-verde-suave); font-size: 1.6rem; }
+.ce-cab h1 { margin: 0 0 4px; font-size: clamp(1.35rem, 4vw, 1.75rem); line-height: 1.2; }
+.ce-cab p { margin: 0; color: var(--ce-gris); font-size: .95rem; }
+.ce-cuenta { flex: none; margin-left: auto; padding: 4px 12px; border-radius: 999px; background: #F1F5F9; color: var(--ce-gris); font-size: .85rem; font-weight: 700; white-space: nowrap; }
+@media (max-width: 559px) { .ce-cab { flex-wrap: wrap; } .ce-cuenta { margin-left: 66px; } }
+
+/* Etapas agregadas */
+.ce-lista { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
+.ce-etapa { display: flex; gap: 12px; align-items: center; padding: 10px; background: var(--ce-sup); border: 1px solid var(--ce-borde); border-radius: 14px; min-width: 0; scroll-margin-top: 90px; }
+.ce-etapa.editando { border-color: var(--ce-verde); box-shadow: 0 0 0 3px rgb(13 122 95 / .15); }
+.ce-img { flex: none; width: 72px; height: 56px; border-radius: 10px; overflow: hidden; background: #F1F5F4; display: grid; place-items: center; color: var(--ce-gris-2); }
+.ce-img img { width: 100%; height: 100%; object-fit: cover; }
+.ce-etapa-txt { flex: 1 1 auto; min-width: 0; }
+.ce-etapa-txt strong { display: flex; align-items: center; gap: 8px; font-size: 1rem; }
+.ce-etapa-txt p { margin: 2px 0 0; font-size: .88rem; color: var(--ce-gris); overflow-wrap: anywhere; }
+.ce-etapa-txt .ce-falta { color: var(--ce-gris-2); font-style: italic; }
+.ce-etapa-txt small { font-size: .78rem; color: var(--ce-gris-2); }
+.ce-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--ce-tinta); color: #FFFFFF; font-size: .78rem; font-weight: 800; }
+.ce-num.grande { width: 32px; height: 32px; font-size: .95rem; background: var(--ce-verde); }
+.ce-etapa-acc { flex: none; display: flex; align-items: center; gap: 4px; }
+.ce-etapa-acc form { margin: 0; display: flex; gap: 4px; }
+.ce-ico-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 40px; height: 40px; padding: 0 10px;
+  border: 1px solid var(--ce-borde); border-radius: 10px; background: var(--ce-sup); color: var(--ce-tinta);
+  font: inherit; font-size: .88rem; font-weight: 700; text-decoration: none; cursor: pointer;
+}
+.ce-ico-btn svg { width: 16px; height: 16px; }
+.ce-ico-btn:disabled { opacity: .35; cursor: default; }
+.ce-ico-btn.peligro { color: #DC2626; }
+@media (hover: hover) { .ce-ico-btn:hover:not(:disabled) { background: #F1F5F9; } .ce-ico-btn.peligro:hover { background: #FEF2F2; } }
+@media (max-width: 559px) {
+  .ce-etapa { flex-wrap: wrap; }
+  .ce-img { width: 60px; height: 48px; }
+  .ce-etapa-txt { flex-basis: calc(100% - 76px); }
+  .ce-etapa-acc { width: 100%; justify-content: flex-end; padding-top: 8px; border-top: 1px solid var(--ce-borde); }
+  .ce-ico-btn span { display: inline; }
+}
+
+/* Tarjeta de la etapa nueva */
+.ce-nueva { margin: 0; background: var(--ce-sup); border: 2px solid var(--ce-verde); border-radius: 16px; padding: 18px; scroll-margin-top: 90px; }
+.ce-nueva-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.ce-nueva-cab h2 { margin: 0; font-size: 1.15rem; }
+.ce-cancelar { margin-left: auto; font-size: .9rem; color: var(--ce-gris); }
+.ce-nueva > .aviso { margin: 0 0 12px; }
+.ce-nueva-cuerpo { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 720px) { .ce-nueva-cuerpo { grid-template-columns: minmax(0, 1fr) 220px; } }
+.ce .campo { margin-bottom: 12px; }
+.ce .campo label { font-size: .95rem; margin-bottom: 5px; }
+.ce .campo input, .ce .campo textarea {
+  width: 100%; margin: 0; padding: 10px 12px; min-height: 46px; border: 1px solid var(--ce-borde-2); border-radius: 10px;
+  background: #FFFFFF; color: var(--ce-tinta); font: inherit; font-size: 1rem; box-shadow: none;
+}
+.ce .campo textarea { min-height: 120px; resize: vertical; }
+.ce .campo input:focus, .ce .campo textarea:focus { outline: 0; border-color: var(--ce-verde); box-shadow: 0 0 0 3px rgb(13 122 95 / .18); }
+.ce .campo.con-error input, .ce .campo.con-error textarea { border-color: #DC2626; }
+
+/* Imagen */
+.ce-foto { display: grid; gap: 8px; align-content: start; }
+.ce-foto-zona {
+  position: relative; display: grid; place-items: center; min-height: 180px; border: 2px dashed var(--ce-borde-2); border-radius: 14px;
+  background: #F8FAFC; overflow: hidden; cursor: pointer; transition: border-color .15s, background-color .15s;
+}
+@media (hover: hover) { .ce-foto-zona:hover { border-color: var(--ce-verde); background: var(--ce-verde-suave); } }
+#id_imagen:focus-visible + .ce-foto-zona { outline: 3px solid rgb(13 122 95 / .35); outline-offset: 2px; }
+.ce-foto-zona img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ce-foto-zona img[hidden], .ce-foto-vacia[hidden], .ce-foto-acc[hidden] { display: none; }
+.ce-foto-vacia { display: grid; justify-items: center; gap: 4px; padding: 16px; text-align: center; color: var(--ce-gris); }
+.ce-foto-vacia svg { width: 30px; height: 30px; color: var(--ce-verde); }
+.ce-foto-vacia small { color: var(--ce-gris-2); }
+.ce-foto-acc { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; font-size: .9rem; }
+.ce-link { border: 0; background: none; padding: 4px 2px; color: var(--ce-verde); font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.ce-link input { width: auto; min-height: 0; margin: 0; }
+
+/* Botones */
+.ce-nueva-pie { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--ce-borde); }
+.ce-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px;
+  border: 1px solid var(--ce-borde-2); border-radius: 10px; background: var(--ce-sup); color: var(--ce-tinta);
+  font: inherit; font-size: .98rem; font-weight: 700; text-decoration: none; cursor: pointer;
+}
+.ce-btn.ok { background: var(--ce-verde); border-color: var(--ce-verde); color: #FFFFFF; }
+@media (hover: hover) { .ce-btn.ok:hover { background: var(--ce-verde-h); border-color: var(--ce-verde-h); } .ce-btn:not(.ok):hover { background: #F8FAFC; border-color: var(--ce-gris-2); } }
+@media (max-width: 559px) { .ce-nueva { padding: 14px; } .ce-nueva-pie .ce-btn { flex: 1 1 100%; } }
+.ce-final { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; padding: 14px 16px; border-radius: 14px; background: #F1F5F9; }
+.ce-final p { flex: 1 1 16rem; margin: 0; color: var(--ce-gris); font-size: .92rem; }
+@media (max-width: 559px) { .ce-final .ce-btn { flex: 1 1 100%; } }
+.ce-foto { position: relative; }
+.ce-foto input[type="file"].visualmente-oculto { width: 1px; height: 1px; padding: 0; border: 0; left: 0; top: 0; }
+
+/* Inicio del agrónomo: registrar productor (único acceso, destacado) */
+.ri-cta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; margin: 0 0 20px; padding: 18px 20px;
+  border-radius: 16px; background: #E7F4EF; border: 1px solid #B7DFD0;
+}
+.ri-cta-ico { flex: none; width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: #0D7A5F; color: #FFFFFF; }
+.ri-cta-ico svg { width: 26px; height: 26px; }
+.ri-cta-txt { flex: 1 1 18rem; min-width: 0; }
+.ri-cta-txt h2 { margin: 0 0 4px; font-size: 1.15rem; color: #0F1E26; }
+.ri-cta-txt p { margin: 0; font-size: .93rem; color: #35574B; }
+.ri-cta-btn {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px;
+  border-radius: 12px; background: #0D7A5F; color: #FFFFFF; font-weight: 800; font-size: 1rem; text-decoration: none;
+  transition: background-color .15s;
+}
+.ri-cta-btn svg { width: 20px; height: 20px; }
+@media (hover: hover) { .ri-cta-btn:hover { background: #095E49; color: #FFFFFF; } }
+.ri-cta-btn:focus-visible { outline: 3px solid rgb(13 122 95 / .35); outline-offset: 2px; }
+@media (max-width: 559px) { .ri-cta { padding: 16px; } .ri-cta-btn { flex: 1 1 100%; } }
+
+/* ------------------------------------------------ ficha y formulario del cultivo (agronomo/cultivo*) */
+.ce.cf { max-width: 72rem; }
+.cf-pasos { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.cf-pasos li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: #FFFFFF; border: 1px solid var(--ce-borde); color: var(--ce-gris-2); font-size: .9rem; font-weight: 700; }
+.cf-pasos li span { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; background: #F1F5F9; color: var(--ce-gris); font-size: .8rem; }
+.cf-pasos li.actual { border-color: var(--ce-verde); color: var(--ce-tinta); }
+.cf-pasos li.actual span { background: var(--ce-verde); color: #FFFFFF; }
+.cf-form { border-width: 1px; border-color: var(--ce-borde); box-shadow: 0 1px 2px rgb(15 30 38 / .04), 0 4px 14px rgb(15 30 38 / .04); }
+.cf-foto-tit { font-weight: 600; font-size: .95rem; }
+.cf-foto-tit small { font-weight: 400; color: var(--ce-gris-2); }
+.ce .campo legend { font-weight: 600; font-size: .95rem; margin-bottom: 6px; padding: 0; }
+.cf-inicio { border: 0; padding: 0; margin: 0 0 12px; min-width: 0; }
+.cf-opciones { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.cf-opcion { position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1.5px solid var(--ce-borde-2); border-radius: 12px; background: #FFFFFF; cursor: pointer; font-weight: 400 !important; margin: 0 !important; }
+.cf-opcion input { position: absolute; opacity: 0; pointer-events: none; }
+.cf-opcion-ico { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: #F1F5F4; font-size: 1.25rem; }
+.cf-opcion strong { display: block; font-size: .98rem; color: var(--ce-tinta); }
+.cf-opcion small { display: block; color: var(--ce-gris-2); font-size: .84rem; line-height: 1.35; }
+.cf-opcion:has(input:checked) { border-color: var(--ce-verde); background: var(--ce-verde-suave); box-shadow: 0 0 0 3px rgb(13 122 95 / .12); }
+.cf-opcion:has(input:focus-visible) { outline: 3px solid rgb(13 122 95 / .35); outline-offset: 2px; }
+.cf-inicio.con-error .cf-opcion { border-color: #DC2626; }
+.cf-unidad { display: flex; align-items: center; gap: 10px; }
+.cf-unidad input { max-width: 12rem; }
+.cf-unidad span { color: var(--ce-gris); font-size: .92rem; }
+
+/* Cabecera de la ficha */
+.cf-cab { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 18px; align-items: center; padding: 18px; margin-bottom: 14px; background: #FFFFFF; border: 1px solid var(--ce-borde); border-radius: 16px; box-shadow: 0 1px 2px rgb(15 30 38 / .04), 0 4px 14px rgb(15 30 38 / .04); }
+.cf-cab-img { width: 72px; height: 72px; border-radius: 16px; overflow: hidden; display: grid; place-items: center; background: var(--ce-verde-suave); font-size: 2.2rem; }
+.cf-cab-img img { width: 100%; height: 100%; object-fit: cover; }
+.cf-cab-txt { min-width: 0; }
+.cf-cab-tit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.cf-cab-tit h1 { margin: 0; font-size: clamp(1.45rem, 4vw, 1.9rem); line-height: 1.15; }
+.cf-estado { padding: 3px 12px; border-radius: 999px; font-size: .8rem; font-weight: 800; border: 1px solid transparent; }
+.cf-estado.publicado { background: var(--ce-verde-suave); color: var(--ce-verde); border-color: #B7DFD0; }
+.cf-estado.revision { background: #FEF3C7; color: #92400E; border-color: #FDE68A; }
+.cf-estado.borrador { background: #F1F5F9; color: var(--ce-gris); border-color: var(--ce-borde); }
+.cf-meta { margin: 4px 0 0; color: var(--ce-gris); font-size: .92rem; }
+.cf-desc { margin: 6px 0 0; color: var(--ce-gris); font-size: .92rem; }
+.cf-acciones { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; border-top: 1px solid var(--ce-borde); }
+.cf-acciones form { margin: 0; }
+@media (min-width: 960px) {
+  .cf-cab { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .cf-acciones { grid-column: auto; padding-top: 0; border-top: 0; justify-content: flex-end; }
+}
+@media (max-width: 559px) { .cf-cab-img { width: 56px; height: 56px; font-size: 1.7rem; } .cf-acciones .ce-btn, .cf-acciones form { flex: 1 1 100%; } .cf-acciones form .ce-btn { width: 100%; } }
+
+/* Avisos */
+.cf-aviso { margin: 0 0 14px; padding: 12px 16px; border-radius: 12px; background: #F1F5F9; border: 1px solid var(--ce-borde); border-left: 4px solid var(--ce-gris-2); }
+.cf-aviso.ambar { background: #FEF3C7; border-color: #FDE68A; border-left-color: #F59E0B; color: #92400E; }
+.cf-aviso strong { display: block; }
+.cf-aviso p { margin: 2px 0 0; font-size: .92rem; }
+
+/* Sección de etapas */
+.cf-seccion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 22px 0 12px; }
+.cf-seccion h2 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 1.25rem; }
+.cf-etapa { margin: 0 0 14px; background: #FFFFFF; border: 1px solid var(--ce-borde); border-radius: 16px; overflow: hidden; }
+.cf-etapa-cab { display: flex; gap: 12px; align-items: center; padding: 14px 16px; background: #FAFBFA; border-bottom: 1px solid var(--ce-borde); }
+.cf-etapa-txt { flex: 1 1 auto; min-width: 0; }
+.cf-etapa-txt h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 1.08rem; }
+.cf-etapa-txt p { margin: 3px 0 0; color: var(--ce-gris); font-size: .9rem; overflow-wrap: anywhere; }
+@media (max-width: 559px) { .cf-etapa-cab { flex-wrap: wrap; } .cf-etapa-txt { flex-basis: calc(100% - 86px); } .cf-etapa-cab > .ce-ico-btn { width: 100%; } }
+
+/* Actividades como línea de tiempo */
+.cf-acts { list-style: none; margin: 0; padding: 6px 16px; }
+.cf-act { display: flex; align-items: center; gap: 14px; padding: 10px 0; }
+.cf-act + .cf-act { border-top: 1px solid #EEF2F1; }
+.cf-dia { flex: none; width: 8.5rem; padding: 6px 10px; border-radius: 10px; background: var(--ce-verde-suave); color: var(--ce-verde); font-weight: 800; font-size: .88rem; text-align: center; }
+.cf-dia.antes { background: #F1F5F9; color: var(--ce-gris); }
+.cf-dia.cero { background: var(--ce-verde); color: #FFFFFF; }
+.cf-act-txt { flex: 1 1 auto; min-width: 0; }
+.cf-act-txt strong { display: block; font-size: .98rem; }
+.cf-act-txt small { color: var(--ce-gris-2); font-size: .84rem; }
+.cf-act-acc { flex: none; display: flex; align-items: center; gap: 4px; }
+.cf-act-acc form { margin: 0; }
+.cf-mini {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 38px; padding: 0 10px; border: 1px solid transparent;
+  border-radius: 9px; background: none; color: var(--ce-tinta); font: inherit; font-size: .88rem; font-weight: 700; text-decoration: none; cursor: pointer;
+}
+.cf-mini svg { width: 16px; height: 16px; }
+.cf-mini.borrar { color: var(--ce-gris-2); }
+@media (hover: hover) { .cf-mini:hover { background: #F1F5F9; } .cf-mini.borrar:hover { background: #FEF2F2; color: #DC2626; } }
+@media (max-width: 559px) {
+  .cf-act { flex-wrap: wrap; gap: 6px 10px; }
+  .cf-dia { width: auto; }
+  .cf-act-txt { flex-basis: 100%; order: 2; }
+  .cf-act-acc { margin-left: auto; }
+}
+.cf-sin { margin: 0; padding: 12px 16px; color: var(--ce-gris-2); font-size: .92rem; }
+.cf-etapa-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; padding: 10px 16px 14px; }
+.cf-etapa-pie form { margin: 0; }
+.cf-agregar { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px; border: 1.5px dashed var(--ce-borde-2); border-radius: 10px; color: var(--ce-verde); font-weight: 700; font-size: .92rem; text-decoration: none; }
+.cf-agregar svg { width: 18px; height: 18px; }
+@media (hover: hover) { .cf-agregar:hover { border-color: var(--ce-verde); background: var(--ce-verde-suave); } }
+.cf-mini.texto { color: #DC2626; }
+.cf-vacio { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 18px; border-radius: 16px; background: #FFFFFF; border: 1.5px dashed var(--ce-borde-2); }
+.cf-vacio > span { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--ce-verde-suave); color: var(--ce-verde); }
+.cf-vacio div { flex: 1 1 16rem; }
+.cf-vacio p { margin: 2px 0 0; color: var(--ce-gris); font-size: .92rem; }
+
+/* Variedades */
+.cf-variedades { margin-top: 22px; padding: 18px; background: #FFFFFF; border: 1px solid var(--ce-borde); border-radius: 16px; }
+.cf-variedades h2 { margin: 0 0 10px; display: flex; align-items: center; gap: 10px; font-size: 1.15rem; }
+.cf-var-lista { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.cf-var-lista li { display: inline-flex; align-items: center; gap: 4px; padding: 2px 2px 2px 12px; border-radius: 999px; background: #F1F5F4; border: 1px solid var(--ce-borde); }
+.cf-var-lista small { color: var(--ce-gris-2); }
+.cf-var-lista form { margin: 0; }
+.cf-var-lista .cf-mini { height: 32px; min-width: 32px; border-radius: 999px; }
+.cf-variedades .cf-sin { padding: 0 0 12px; }
+.cf-var-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.cf-var-form input { flex: 1 1 12rem; min-height: 46px; margin: 0; padding: 0 12px; border: 1px solid var(--ce-borde-2); border-radius: 10px; font: inherit; }
+.cf-var-form input:focus { outline: 0; border-color: var(--ce-verde); box-shadow: 0 0 0 3px rgb(13 122 95 / .18); }
+@media (max-width: 559px) { .cf-var-form .ce-btn { flex: 1 1 100%; } }
+.ce .campo .cf-opcion { display: flex; }
+
+/* ------------------------------------------------ nuevo cultivo con etapas (agronomo/cultivo_nuevo) */
+.cn-form { margin: 0; display: grid; gap: 16px; }
+.cn-form > .aviso { margin: 0; }
+.cn-bloque { background: #FFFFFF; border: 1px solid var(--ce-borde); border-radius: 16px; padding: 18px; box-shadow: 0 1px 2px rgb(15 30 38 / .04), 0 4px 14px rgb(15 30 38 / .04); }
+.cn-bloque > h2 { margin: 0 0 14px; display: flex; align-items: center; gap: 10px; font-size: 1.2rem; flex-wrap: wrap; }
+.cn-paso { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--ce-tinta); color: #FFFFFF; font-size: .9rem; font-weight: 800; }
+.cn-dos { display: grid; gap: 0 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 720px) { .cn-dos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ce .campo input.cn-cientifico { font-style: italic; }
+.cn-mas { margin-top: 4px; border-top: 1px solid var(--ce-borde); padding-top: 10px; }
+.cn-mas > summary { cursor: pointer; font-weight: 700; color: var(--ce-verde); padding: 6px 0; list-style: none; }
+.cn-mas > summary::-webkit-details-marker { display: none; }
+.cn-mas > summary::before { content: "▸ "; }
+.cn-mas[open] > summary::before { content: "▾ "; }
+.cn-mas > summary small { font-weight: 400; color: var(--ce-gris-2); }
+.cn-mas-cuerpo { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); margin-top: 10px; }
+@media (min-width: 720px) { .cn-mas-cuerpo { grid-template-columns: minmax(0, 1fr) 220px; } }
+.cn-ayuda { margin: -6px 0 14px; color: var(--ce-gris); font-size: .92rem; }
+.cn-etapas { display: grid; gap: 12px; }
+.cn-etapa { border: 1.5px solid var(--ce-borde-2); border-radius: 14px; padding: 14px; background: #FCFDFC; scroll-margin-top: 90px; }
+.cn-etapa[hidden] { display: none; }
+.cn-etapa:focus-within { border-color: var(--ce-verde); box-shadow: 0 0 0 3px rgb(13 122 95 / .12); }
+.cn-etapa-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.cn-etapa-cab h3 { margin: 0; font-size: 1.05rem; }
+.cn-quitar { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 0 10px; border: 1px solid transparent; border-radius: 9px; background: none; color: var(--ce-gris-2); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; }
+.cn-quitar[hidden] { display: none; }
+.cn-quitar svg { width: 15px; height: 15px; }
+@media (hover: hover) { .cn-quitar:hover { background: #FEF2F2; color: #DC2626; } }
+.cn-foto { position: relative; }
+.cn-foto input[type="file"].visualmente-oculto { width: 1px; height: 1px; padding: 0; border: 0; left: 0; top: 0; }
+.cn-foto .ce-foto-zona { min-height: 150px; }
+.cn-foto .ce-foto-zona img[hidden], .cn-foto .ce-foto-vacia[hidden] { display: none; }
+.cn-agregar {
+  width: 100%; margin-top: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px;
+  border: 2px dashed var(--ce-verde); border-radius: 14px; background: var(--ce-verde-suave); color: var(--ce-verde);
+  font: inherit; font-size: 1rem; font-weight: 800; cursor: pointer;
+}
+.cn-agregar svg { width: 20px; height: 20px; }
+@media (hover: hover) { .cn-agregar:hover { background: #D5EEE5; } }
+.cn-pie { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 8px; justify-content: flex-end; padding: 12px; margin: 0 -4px; border-radius: 14px; background: rgb(246 248 246 / .94); backdrop-filter: blur(4px); border: 1px solid var(--ce-borde); }
+@media (max-width: 559px) { .cn-bloque { padding: 14px; } .cn-pie .ce-btn { flex: 1 1 auto; } .cn-pie .ce-btn.ok { flex: 2 1 auto; } }
+
+/* Ficha del cultivo: lista de etapas con Ver y Editar */
+.cf-lista-etapas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cf-fila-etapa { display: flex; align-items: center; gap: 12px; padding: 10px; background: #FFFFFF; border: 1px solid var(--ce-borde); border-radius: 14px; }
+.cf-fila-etapa .ce-img { width: 64px; height: 50px; }
+.cf-fila-txt { flex: 1 1 auto; min-width: 0; }
+.cf-fila-txt strong { display: flex; align-items: center; gap: 8px; font-size: 1.02rem; }
+.cf-fila-txt small { color: var(--ce-gris-2); font-size: .84rem; }
+.cf-fila-acc { flex: none; display: flex; gap: 6px; }
+.cf-fila-acc .ce-btn { min-height: 42px; padding: 0 14px; font-size: .92rem; }
+@media (max-width: 559px) {
+  .cf-fila-etapa { flex-wrap: wrap; }
+  .cf-fila-txt { flex-basis: calc(100% - 80px); }
+  .cf-fila-acc { width: 100%; }
+  .cf-fila-acc .ce-btn { flex: 1 1 0; }
+}
+
+/* Ver una etapa */
+.ve-cab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 18px; margin-bottom: 14px; background: #FFFFFF; border: 1px solid var(--ce-borde); border-radius: 16px; }
+@media (min-width: 720px) { .ve-cab { grid-template-columns: 260px minmax(0, 1fr); } }
+.ve-img { aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #F1F5F4; display: grid; place-items: center; color: var(--ce-gris-2); }
+.ve-img img { width: 100%; height: 100%; object-fit: cover; }
+.ve-img svg { width: 40px; height: 40px; }
+.ve-txt h1 { margin: 4px 0 8px; font-size: clamp(1.4rem, 4vw, 1.8rem); display: flex; align-items: center; gap: 10px; }
+.ve-cultivo { color: var(--ce-gris-2); font-size: .9rem; font-weight: 700; }
+.ve-info { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: #F8FAFC; border: 1px solid var(--ce-borde); white-space: pre-line; color: var(--ce-tinta); }
+.ve-info.vacia { color: var(--ce-gris-2); font-style: italic; }
+.ve-acc { display: flex; flex-wrap: wrap; gap: 8px; }
+.ve-nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; }
+.ve-nav a { flex: 1 1 0; display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; background: #FFFFFF; border: 1px solid var(--ce-borde); text-decoration: none; color: var(--ce-tinta); min-width: 0; }
+.ve-nav a small { color: var(--ce-gris-2); font-size: .8rem; }
+.ve-nav a strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ve-nav a.sig { text-align: right; }
+@media (hover: hover) { .ve-nav a:hover { border-color: var(--ce-verde); } }
+.cf-cientifico { margin: 2px 0 0; font-style: italic; color: var(--ce-gris, #475569); }
+
+/* Etapa: duración y días extra si se atrasa, lado a lado */
+.ce-dias { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-3); }
+.ce-dias .campo { margin-bottom: var(--e-3); min-width: 0; }
+@media (max-width: 420px) { .ce-dias { grid-template-columns: 1fr; gap: 0; } }
+
+/* Productor: tiempo de cada etapa */
+.etapa-tiempo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: -2px 0 var(--e-2); font-size: var(--t-sm); color: var(--texto-2); }
+.etapa-tiempo .etq { font-size: .78rem; }

@@ -6,6 +6,7 @@
   <div class="foto escenario">{% cultivo_figura cultivo %}</div>
   <div class="txt">
     <h1>{{ cultivo.nombre }}</h1>
+    {% if cultivo.nombre_cientifico %}<p class="cf-cientifico">{{ cultivo.nombre_cientifico }}</p>{% endif %}
     <p><span class="etq">{{ cultivo.get_tipo_inicio_display }}</span>
       {% if plan.detalle_inicio %}<small class="sec"> · {{ plan.detalle_inicio }}</small>{% endif %}</p>
     {% if plan.descripcion %}<p>{{ plan.descripcion|linebreaksbr }}</p>{% endif %}

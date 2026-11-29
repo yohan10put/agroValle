@@ -65,6 +65,8 @@ class Cultivo(models.Model):
         PUBLICADO = "publicado", "Publicado"
 
     nombre = models.CharField(max_length=60, unique=True)
+    # db_default: la base pone "" aunque quien inserte no conozca el campo (copias con código anterior).
+    nombre_cientifico = models.CharField("nombre científico", max_length=120, blank=True, default="", db_default="")
     slug = models.SlugField(max_length=60, unique=True, blank=True)
     tipo_inicio = models.CharField("forma de inicio", max_length=12, choices=Inicio.choices)
     detalle_inicio = models.CharField(
@@ -127,6 +129,8 @@ class Cultivo(models.Model):
                     "nombre": etapa.nombre,
                     "descripcion": etapa.descripcion,
                     "imagen": etapa.imagen.url if etapa.imagen else "",
+                    "duracion": etapa.duracion_dias,
+                    "margen": etapa.margen_dias or 0,
                     "actividades": [
                         {
                             "id": a.id,
@@ -187,6 +191,16 @@ class Etapa(models.Model):
     nombre = models.CharField(max_length=80)
     descripcion = models.TextField("descripción", blank=True)
     imagen = models.ImageField(upload_to="etapas/", blank=True)
+    # Vacíos en etapas anteriores a este dato; el formulario los pide al crear o editar.
+    duracion_dias = models.PositiveSmallIntegerField(
+        "duración (días)", null=True, blank=True, help_text="Cuántos días dura la etapa en condiciones normales."
+    )
+    margen_dias = models.PositiveSmallIntegerField(
+        "días extra si se atrasa",
+        null=True,
+        blank=True,
+        help_text="Cuántos días más puede durar si la helada, la sequía, plagas u otros factores retrasan el desarrollo.",
+    )
 
     class Meta:
         ordering = ["cultivo", "orden", "id"]
