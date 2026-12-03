@@ -168,3 +168,19 @@ class PedidosTests(TestCase):
         self.client.post(reverse("mercado:pedido_retirar", args=[p.pk]))
         p.refresh_from_db()
         self.assertFalse(p.activo)
+
+
+class CultivosPublicadosTests(TestCase):
+    def test_formularios_solo_ofrecen_cultivos_publicados(self):
+        from .forms import OfertaForm, PedidoForm
+
+        Cultivo.objects.create(nombre="Papa", tipo_inicio="directa", version=1)
+        borrador = Cultivo.objects.create(nombre="Camote", tipo_inicio="directa", version=0)
+        for form in (OfertaForm(), PedidoForm()):
+            self.assertEqual([c.nombre for c in form.fields["cultivo"].queryset], ["Papa"])
+        prod = Usuario.objects.create_user("71234567", password="x123456", rol="productor", verificado=True)
+        self.client.force_login(prod)
+        r = self.client.post(reverse("productor:oferta_nueva"),
+                             {"cultivo": borrador.pk, "cantidad": "5", "unidad": "kg", "precio": "10"})
+        self.assertEqual(r.status_code, 200)   # el formulario rechaza el cultivo no publicado
+        self.assertFalse(Oferta.objects.exists())

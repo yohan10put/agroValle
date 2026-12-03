@@ -17,7 +17,8 @@ class OfertaForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["cultivo"].queryset = Cultivo.objects.filter(activo=True)
+        # Solo cultivos publicados: los mismos que tienen ficha, calendario y filtro en el mercado
+        self.fields["cultivo"].queryset = Cultivo.objects.filter(activo=True, version__gt=0)
         self.fields["cultivo"].empty_label = None
 
     def clean_cantidad(self):
@@ -51,7 +52,8 @@ class PedidoForm(forms.ModelForm):
         from config.contenido_sitio import SITIO
 
         super().__init__(*args, **kwargs)
-        self.fields["cultivo"].queryset = Cultivo.objects.filter(activo=True)
+        # Solo cultivos publicados: los mismos que tienen ficha, calendario y filtro en el mercado
+        self.fields["cultivo"].queryset = Cultivo.objects.filter(activo=True, version__gt=0)
         self.fields["cultivo"].empty_label = None
         zonas = [(z, z) for z in SITIO["mercado"]["zonas"]]
         self.fields["zona"] = forms.ChoiceField(label="Zona o comunidad", choices=zonas)
