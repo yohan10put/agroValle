@@ -1,0 +1,69 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Gestión de enfermedades{% endblock %}
+{% block contenido %}
+<p class="volver"><a href="{% url 'enfermedades:lista' %}">{% icono "atras" %}Ver guía pública</a></p>
+<div class="fila">
+  <h1>Enfermedades por cultivo</h1>
+  <a class="btn" href="{% url 'enfermedades:nueva' %}">+ Nueva enfermedad</a>
+</div>
+<p class="sec">Agregue o actualice fichas fitosanitarias con foto, síntomas, daños y recomendaciones de control.</p>
+
+{% if user.es_admin %}
+<details class="tarjeta mb-4">
+  <summary style="cursor:pointer;font-weight:700">
+    Configurar IA con internet (Gemini API Key)
+    <span class="etq {% if gemini_activa %}azul{% else %}gris{% endif %}" style="margin-left:8px">
+      {% if gemini_activa %}Activa{% else %}Sin configurar{% endif %}
+    </span>
+  </summary>
+  <form method="post" class="form mt-3">
+    {% csrf_token %}
+    <input type="hidden" name="accion" value="clave_gemini">
+    {% for campo in gemini_form %}
+    <div class="campo">
+      <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+      {{ campo }}
+    </div>
+    {% endfor %}
+    <small class="sec">También puede definirse como <code>GEMINI_API_KEY</code> en el archivo <code>.env</code>. Si el productor marca “Usar análisis avanzado con internet”, se usará esta clave.</small>
+    <div class="botones mt-3"><button class="btn petrol chico" type="submit">Guardar clave Gemini</button></div>
+  </form>
+</details>
+{% endif %}
+
+<nav class="filtros-chip" aria-label="Filtrar por cultivo">
+  <a href="{% url 'enfermedades:gestion' %}" {% if not cultivo_elegido %}aria-current="true"{% endif %}>Todas</a>
+  {% for c in cultivos %}
+  <a href="{% url 'enfermedades:gestion' %}?cultivo={{ c.slug }}" {% if cultivo_elegido == c.slug %}aria-current="true"{% endif %}>{{ c|emoji }} {{ c.nombre }}</a>
+  {% endfor %}
+</nav>
+
+{% for e in enfermedades %}
+<div class="tarjeta">
+  <div class="fila">
+    <div>
+      <strong>{{ e.cultivo|emoji }} {{ e.nombre }}</strong>
+      {% if e.nombre_cientifico %}<small class="sec"> · <em>{{ e.nombre_cientifico }}</em></small>{% endif %}
+      <br><small class="sec">{{ e.cultivo.nombre }} · {{ e.get_tipo_display }} · Gravedad {{ e.get_gravedad_display|lower }} · {{ e.n_fotos }} foto{{ e.n_fotos|pluralize }}</small>
+    </div>
+    <div class="enf-etiquetas">
+      <span class="etq {{ e.gravedad_clase }}">{{ e.get_gravedad_display }}</span>
+      <span class="etq {% if e.activa %}azul{% else %}gris{% endif %}">{% if e.activa %}Visible{% else %}Oculta{% endif %}</span>
+    </div>
+  </div>
+  <div class="botones mt-3">
+    <a class="btn sec2 chico" href="{% url 'enfermedades:detalle' e.slug %}">Ver ficha</a>
+    <a class="btn sec2 chico" href="{% url 'enfermedades:editar' e.pk %}">Editar</a>
+    <form method="post" action="{% url 'enfermedades:estado' e.pk %}">{% csrf_token %}
+      <button class="btn sec2 chico" type="submit">{% if e.activa %}Ocultar{% else %}Mostrar{% endif %}</button>
+    </form>
+    <form method="post" action="{% url 'enfermedades:eliminar' e.pk %}" data-confirmar="¿Eliminar «{{ e.nombre }}»?" data-confirmar-detalle="Se quitará permanentemente de la guía de enfermedades." data-confirmar-boton="Sí, eliminar" data-confirmar-peligro>
+      {% csrf_token %}
+      <button class="btn peligro chico" type="submit">Eliminar</button>
+    </form>
+  </div>
+</div>
+{% empty %}
+<div class="vacio"><div class="grande">🛡️</div><p>No hay enfermedades registradas{% if cultivo_elegido %} para este cultivo{% endif %}.</p></div>
+{% endfor %}
+{% endblock %}

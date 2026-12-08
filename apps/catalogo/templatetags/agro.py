@@ -30,6 +30,8 @@ ICONOS = {
     "lupa": '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
     "whatsapp": '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9.5 9.5c.3 1.6 1.4 3.2 3 4.1l1.2-1 2 .8-.4 1.6c-3 .2-6.6-3.2-6.6-6.4l1.6-.4.8 2z"/>',
     "lista":'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+    "escudo": '<path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6l7-3z"/><path d="M12 9v4M12 16h.01"/>',
+    "calendario": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
 }
 
 
@@ -43,7 +45,7 @@ def emoji(cultivo):
 def icono(nombre):
     trazo = ICONOS.get(nombre, ICONOS["hoja"])
     return mark_safe(
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
         f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{trazo}</svg>'
     )
 

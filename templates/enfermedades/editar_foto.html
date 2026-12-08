@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Editar foto · {{ e.nombre }}{% endblock %}
+{% block contenido %}
+<div class="form-pagina">
+  {% if volver == 'editar' %}
+  <p class="volver"><a href="{% url 'enfermedades:editar' e.pk %}">{% icono "atras" %}Volver a {{ e.nombre }}</a></p>
+  {% else %}
+  <p class="volver"><a href="{% url 'enfermedades:detalle' e.slug %}">{% icono "atras" %}Volver a {{ e.nombre }}</a></p>
+  {% endif %}
+
+  <h1>Editar foto de referencia</h1>
+  <p class="sec">{{ e.cultivo.nombre }} · {{ e.nombre }}</p>
+
+  {% if foto.url %}
+  <div class="tarjeta enf-preview">
+    <small class="sec">Foto actual ({{ foto.etiqueta }})</small>
+    <img src="{{ foto.url }}" alt="{{ foto.etiqueta }}" class="foto-reg mt-2">
+  </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="form tarjeta">
+    {% csrf_token %}
+    <input type="hidden" name="origen" value="{{ foto.origen }}">
+    <input type="hidden" name="ref" value="{{ foto.ref }}">
+    <input type="hidden" name="volver" value="{{ volver }}">
+    {% include "includes/campos.html" %}
+    <button class="btn bloque grande" type="submit">Guardar cambios</button>
+  </form>
+
+  <form method="post" action="{% url 'enfermedades:eliminar_foto' e.pk %}" class="mt-4" data-confirmar="¿Eliminar esta foto?" data-confirmar-detalle="Se quitará de la enfermedad y ya no se usará en comparaciones." data-confirmar-boton="Sí, eliminar" data-confirmar-peligro>
+    {% csrf_token %}
+    <input type="hidden" name="origen" value="{{ foto.origen }}">
+    <input type="hidden" name="ref" value="{{ foto.ref }}">
+    <input type="hidden" name="volver" value="{{ volver }}">
+    <button class="btn peligro chico" type="submit">Eliminar esta foto</button>
+  </form>
+</div>
+{% endblock %}

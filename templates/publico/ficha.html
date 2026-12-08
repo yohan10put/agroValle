@@ -18,6 +18,32 @@
 <h2>Etapas del cultivo</h2>
 {% include "includes/plan.html" with detalle=True %}
 
+{% if enfermedades %}
+<div class="fila mt-5">
+  <h2>Enfermedades frecuentes en {{ cultivo.nombre|lower }}</h2>
+  <a class="btn sec2 chico" href="{% url 'enfermedades:diagnosticar' %}?cultivo={{ cultivo.slug }}">{% icono "lupa" %} Analizar foto</a>
+</div>
+<div class="rejilla enf-grid">
+  {% for e in enfermedades %}
+  <a class="tarjeta enf-card" href="{% url 'enfermedades:detalle' e.slug %}">
+    <div class="enf-img">
+      {% if e.imagen_url %}<img src="{{ e.imagen_url }}" alt="{{ e.nombre }}" loading="lazy">
+      {% else %}<span class="enf-img-vacia" aria-hidden="true">{% icono "escudo" %}</span>{% endif %}
+    </div>
+    <div class="enf-cuerpo">
+      <div class="enf-etiquetas">
+        <span class="etq {{ e.gravedad_clase }}">Gravedad {{ e.get_gravedad_display|lower }}</span>
+        <span class="etq gris">{{ e.get_tipo_display }}</span>
+      </div>
+      <h3>{{ e.nombre }}</h3>
+      <p class="enf-resumen">{{ e.descripcion|truncatechars:110 }}</p>
+    </div>
+    <span class="ir">Ver síntomas y control {% icono "flecha" %}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
 <div class="botones">
   {% if user.is_authenticated and user.es_productor %}
     <a class="btn bloque grande" href="{% url 'productor:empezar' cultivo.slug %}">Empezar este cultivo</a>

@@ -1,0 +1,22 @@
+from django.urls import path
+
+from . import views
+
+app_name = "enfermedades"
+
+urlpatterns = [
+    path("", views.lista, name="lista"),
+    path("diagnosticar/", views.diagnosticar, name="diagnosticar"),
+    path("diagnosticar/<int:pk>/", views.resultado_analisis, name="resultado"),
+    path("gestion/", views.gestion, name="gestion"),
+    path("gestion/nueva/", views.crear, name="nueva"),
+    path("gestion/<int:pk>/editar/", views.editar, name="editar"),
+    path("gestion/<int:pk>/foto/editar/", views.editar_foto, name="editar_foto"),
+    path("gestion/<int:pk>/foto/eliminar/", views.eliminar_foto, name="eliminar_foto"),
+    path("gestion/<int:pk>/foto/portada/", views.portada_foto, name="portada_foto"),
+    path("gestion/<int:pk>/imagenes/", views.agregar_imagenes, name="agregar_imagenes"),
+    path("gestion/imagen/<int:img_id>/eliminar/", views.eliminar_imagen, name="eliminar_imagen"),
+    path("gestion/<int:pk>/estado/", views.estado, name="estado"),
+    path("gestion/<int:pk>/eliminar/", views.eliminar, name="eliminar"),
+    path("<slug:slug>/", views.detalle, name="detalle"),
+]

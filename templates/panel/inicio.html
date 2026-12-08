@@ -1,86 +1,287 @@
 {% extends "base.html" %}{% load humanize agro %}
 {% block titulo %}Panel{% endblock %}
+{% block admin_titulo %}DASHBOARD{% endblock %}
 {% block contenido %}
-<h1>Panel de administración</h1>
-<div class="cifras">
-  <a class="cifra" href="{% url 'panel:productores' %}"><b>{{ n_productores }}</b><span>productores</span></a>
-  <a class="cifra {% if n_sin_verificar %}rojo{% endif %}" href="{% url 'panel:productores' %}?filtro=sin_verificar"><b>{{ n_sin_verificar }}</b><span>por verificar</span></a>
-  <a class="cifra {% if n_sin_agronomo %}rojo{% endif %}" href="{% url 'panel:productores' %}?filtro=sin_agronomo"><b>{{ n_sin_agronomo }}</b><span>sin agrónomo</span></a>
-  <a class="cifra {% if n_revision %}rojo{% endif %}" href="{% url 'panel:revision' %}"><b>{{ n_revision }}</b><span>contenidos en revisión</span></a>
-  <a class="cifra" href="{% url 'panel:agronomos' %}"><b>{{ n_agronomos }}</b><span>agrónomos activos</span></a>
-  <div class="cifra"><b>{{ n_ciclos }}</b><span>ciclos en curso · {{ superficie|floatformat:1 }} ha</span></div>
+
+{# --- FILA 1: Tarjeta dividida (resumen oscuro + gráfico multicolor) + Calendario esmeralda --- #}
+<div class="dash-fila-1">
+  <section class="dash-tarjeta dash-kpi-chart" aria-label="Resumen general y actividad por cultivo">
+    <div class="dash-kpi-oscuro">
+      <div>
+        <span class="dash-kpi-etq">Superficie en curso</span>
+        <strong class="dash-kpi-num">{{ superficie|floatformat:1 }} ha</strong>
+      </div>
+      <dl class="dash-kpi-lista">
+        <div><dt>Productores</dt><dd>{{ n_productores }}</dd></div>
+        <div><dt>Ciclos activos</dt><dd>{{ n_ciclos }}</dd></div>
+        <div><dt>Diagnósticos IA</dt><dd>{{ n_analisis }}</dd></div>
+      </dl>
+    </div>
+
+    <div class="dash-chart-lado">
+      <div class="dash-chart-cab">
+        <h2>Actividad por cultivo</h2>
+        <div class="dash-leyenda" aria-label="Leyenda del gráfico">
+          <span><i class="dot ambar"></i>Ciclos</span>
+          <span><i class="dot verde"></i>Hectáreas</span>
+          <span><i class="dot azul"></i>Ofertas</span>
+          <span><i class="dot rosa"></i>Escaneos IA</span>
+        </div>
+      </div>
+
+      <div class="dash-barras-wrap" role="img" aria-label="Gráfico comparativo de ciclos, hectáreas, ofertas y diagnósticos IA por cultivo">
+        <div class="dash-y-lineas" aria-hidden="true">
+          <span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0</span>
+        </div>
+        <div class="dash-grupos">
+          {% for g in grafico_grupos %}
+          <div class="dash-grupo">
+            <div class="dash-grupo-bars">
+              <span class="bar ambar" style="height:{{ g.h_ciclos }}%" title="{{ g.nombre }} · {{ g.ciclos }} ciclos activos"></span>
+              <span class="bar verde" style="height:{{ g.h_sup }}%" title="{{ g.nombre }} · {{ g.sup }} ha"></span>
+              <span class="bar azul" style="height:{{ g.h_ofertas }}%" title="{{ g.nombre }} · {{ g.ofertas }} ofertas"></span>
+              <span class="bar rosa" style="height:{{ g.h_analisis }}%" title="{{ g.nombre }} · {{ g.analisis }} escaneos IA"></span>
+            </div>
+            <span class="dash-grupo-nom">{{ g.nombre }}</span>
+          </div>
+          {% empty %}
+          <p class="sec">Sin datos suficientes todavía.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="dash-tarjeta dash-calendario" aria-label="Calendario agrícola">
+    <div class="dash-cal-cab">
+      <button type="button" class="dash-cal-nav" id="cal-prev" aria-label="Mes anterior">&#8249;</button>
+      <strong id="cal-titulo">{{ cal_mes_titulo }}</strong>
+      <button type="button" class="dash-cal-nav" id="cal-next" aria-label="Mes siguiente">&#8250;</button>
+    </div>
+    <div class="dash-cal-cuerpo">
+      <div class="dash-cal-semana-cab">
+        <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+      </div>
+      <div class="dash-cal-dias" id="cal-grid">
+        {% for sem in cal_semanas %}
+          {% for d in sem %}
+          <span class="cal-dia{% if not d.en_mes %} fuera{% endif %}{% if d.color %} marca {{ d.color }}{% endif %}"{% if d.tooltip %} title="{{ d.tooltip }}"{% endif %}>{{ d.dia }}</span>
+          {% endfor %}
+        {% endfor %}
+      </div>
+      <div class="dash-cal-pie" id="cal-info">
+        <span><i class="dot azul"></i>Hoy</span>
+        <span><i class="dot verde"></i>Siembras</span>
+        <span><i class="dot ambar"></i>Cosecha/Fin</span>
+        <span><i class="dot rosa"></i>Alertas / IA</span>
+      </div>
+    </div>
+  </section>
 </div>
 
-<h2>Módulos</h2>
-<div class="modulos">
-  <a class="modulo destacado" href="{% url 'panel:reportes' %}">
-    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "grafico" %}</span>
-      <span><strong>Reportes</strong><small>Superficie, cosechas, gastos y descarga para Excel.</small></span></span>
-    <span class="ir">Ver reportes {% icono "flecha" %}</span>
-  </a>
-  <a class="modulo" href="{% url 'alertas:nueva' %}">
-    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "campana" %}</span>
-      <span><strong>Aviso masivo</strong><small>Helada, plaga o feria a todas o algunas zonas.</small></span></span>
-    <span class="ir">Enviar aviso {% icono "flecha" %}</span>
-  </a>
-  <a class="modulo" href="{% url 'consultas:lista' %}">
-    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "chat" %}</span>
-      <span><strong>Consultas</strong><small>Preguntas de los productores a los agrónomos.</small></span></span>
-    <span class="ir">Ver consultas {% icono "flecha" %}</span>
-  </a>
-  <a class="modulo" href="{% url 'panel:agronomos' %}">
-    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "personas" %}</span>
-      <span><strong>Agrónomos</strong><small>Altas, bajas y cuentas del equipo técnico.</small></span></span>
-    <span class="ir">Gestionar {% icono "flecha" %}</span>
-  </a>
-  <a class="modulo" href="{% url 'panel:zonas' %}">
-    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "mapa" %}</span>
-      <span><strong>Zonas y comunidades</strong><small>Crear, renombrar, desactivar y asignar agrónomo.</small></span></span>
-    <span class="ir">Administrar {% icono "flecha" %}</span>
-  </a>
-  <a class="modulo" href="{% url 'agronomo:cultivos' %}">
-    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "hoja" %}</span>
-      <span><strong>Contenido de cultivos</strong><small>Etapas y actividades de cada calendario.</small></span></span>
-    <span class="ir">Editar {% icono "flecha" %}</span>
-  </a>
-  <a class="modulo" href="{% url 'panel:mercado' %}">
-    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "canasta" %}</span>
-      <span><strong>Mercado</strong><small>Ofertas de productores y pedidos de compra.</small></span></span>
-    <span class="ir">Moderar {% icono "flecha" %}</span>
-  </a>
-  <a class="modulo" href="{% url 'panel:compradores' %}">
-    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "lupa" %}</span>
-      <span><strong>Compradores</strong><small>Cuentas de mayoristas, acopiadores y comerciantes.</small></span></span>
-    <span class="ir">Ver cuentas {% icono "flecha" %}</span>
-  </a>
-  <a class="modulo" href="{% url 'sitio:textos' %}">
-    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "lista" %}</span>
-      <span><strong>Textos de la portada</strong><small>Título, subtítulo, Misión y Visión.</small></span></span>
-    <span class="ir">Editar textos {% icono "flecha" %}</span>
-  </a>
+{{ cal_eventos|json_script:"dash-cal-eventos" }}
+
+{# --- FILA 2: Tabla + Contactos a la izquierda · Feed de actividad a la derecha --- #}
+<div class="dash-fila-2">
+  <div class="dash-col-izq">
+    <section class="dash-tarjeta dash-bloque" aria-labelledby="t-recientes">
+      <div class="dash-bloque-cab">
+        <h2 id="t-recientes">Registros y diagnósticos recientes</h2>
+        <div class="dash-mini-busq">
+          <input type="search" id="buscar-registros" placeholder="Buscar..." aria-label="Filtrar registros recientes">
+          {% icono "lupa" %}
+        </div>
+      </div>
+      <div class="tabla-scroll">
+        <table class="dash-tabla" id="tabla-registros">
+          <thead>
+            <tr>
+              <th>Productor / Usuario</th>
+              <th>Módulo / Detalle</th>
+              <th>Fecha</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in ultimos_registros %}
+            <tr data-texto="{{ r.nombre|lower }} {{ r.detalle|lower }} {{ r.estado|lower }}">
+              <td><a href="{{ r.url }}">{{ r.nombre }}</a></td>
+              <td>{{ r.detalle }}</td>
+              <td>{{ r.fecha|date:"d-m-y" }}</td>
+              <td><span class="dash-est"><i class="dot {{ r.color }}"></i>{{ r.estado }}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="sec">Sin movimientos recientes todavía.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="dash-tarjeta dash-bloque" aria-labelledby="t-contactos">
+      <div class="dash-bloque-cab">
+        <h2 id="t-contactos">Equipo y productores</h2>
+        <div class="dash-mini-busq">
+          <input type="search" id="buscar-contactos" placeholder="Buscar..." aria-label="Filtrar equipo y productores">
+          {% icono "lupa" %}
+        </div>
+      </div>
+      <div class="dash-contactos-grid" id="grid-contactos">
+        {% for c in contactos_panel %}
+        <a class="dash-contacto" href="{{ c.url }}" data-texto="{{ c.nombre|lower }} {{ c.subtexto|lower }}">
+          <span class="dash-c-avatar {{ c.color }}">{{ c.iniciales }}</span>
+          <span class="dash-c-datos">
+            <strong>{{ c.nombre }}</strong>
+            <small>{{ c.subtexto }}</small>
+          </span>
+        </a>
+        {% empty %}
+        <p class="sec">No hay contactos registrados.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <section class="dash-tarjeta dash-bloque dash-feed" aria-labelledby="t-actividad">
+    <div class="dash-bloque-cab">
+      <h2 id="t-actividad">Consultas y alertas recientes</h2>
+      <a class="ir" href="{% url 'consultas:lista' %}">Ver todas {% icono "flecha" %}</a>
+    </div>
+    <div class="dash-feed-lista">
+      {% for f in actividad_feed %}
+      <article class="dash-feed-item">
+        <span class="dash-f-avatar {{ f.color }}" aria-hidden="true">{{ f.autor|slice:":1"|upper }}</span>
+        <div class="dash-f-cuerpo">
+          <div class="dash-f-cab">
+            <strong>{{ f.autor }}</strong>
+            <span>{{ f.accion }} <a href="{{ f.url }}">{{ f.titulo }}</a></span>
+          </div>
+          <time class="dash-f-fecha">{{ f.ts|date:"d/m/Y · H:i" }}</time>
+          <p class="dash-f-txt">{{ f.texto|truncatechars:120 }}</p>
+          <a class="dash-pill {{ f.color }}" href="{{ f.url }}">{{ f.etiqueta }}</a>
+        </div>
+      </article>
+      {% empty %}
+      <p class="sec">No hay consultas ni alertas recientes.</p>
+      {% endfor %}
+    </div>
+  </section>
 </div>
 
-<h2>Superficie en curso por cultivo</h2>
-<div class="tarjeta tabla-scroll">
-<table class="tabla">
-  <thead><tr><th>Cultivo</th><th class="num">Ciclos</th><th class="num">Hectáreas</th></tr></thead>
-  <tbody>
-  {% for f in por_cultivo %}<tr><td>{{ f.cultivo__nombre }}</td><td class="num">{{ f.n }}</td><td class="num">{{ f.sup|floatformat:2 }}</td></tr>
-  {% empty %}<tr><td colspan="3" class="sec">Sin ciclos en curso.</td></tr>{% endfor %}
-  </tbody>
-</table>
+{# --- FILA 3: Todos tus módulos + Alertas pendientes --- #}
+<section class="dash-tarjeta dash-bloque mt-4" aria-labelledby="t-modulos-todos">
+  <div class="dash-bloque-cab">
+    <h2 id="t-modulos-todos">Módulos del sistema</h2>
+    <div class="dash-resumen-chips">
+      <a class="dash-chip {% if n_sin_verificar %}ambar{% endif %}" href="{% url 'panel:productores' %}?filtro=sin_verificar">{{ n_sin_verificar }} por verificar</a>
+      <a class="dash-chip {% if n_sin_agronomo %}rosa{% endif %}" href="{% url 'panel:productores' %}?filtro=sin_agronomo">{{ n_sin_agronomo }} sin agrónomo</a>
+      <a class="dash-chip {% if n_revision %}rosa{% endif %}" href="{% url 'panel:revision' %}">{{ n_revision }} en revisión</a>
+      <a class="dash-chip verde" href="{% url 'panel:agronomos' %}">{{ n_agronomos }} agrónomos</a>
+    </div>
+  </div>
+  <div class="dash-modulos-grid">
+    <a class="dash-mod" href="{% url 'panel:reportes' %}"><span class="dash-mod-ico azul">{% icono "grafico" %}</span><span><strong>Reportes</strong><small>Superficie, cosechas, gastos y Excel</small></span></a>
+    <a class="dash-mod" href="{% url 'alertas:nueva' %}"><span class="dash-mod-ico rosa">{% icono "campana" %}</span><span><strong>Aviso masivo</strong><small>Alertas de helada, plaga o feria ({{ n_alertas_vigentes }})</small></span></a>
+    <a class="dash-mod" href="{% url 'consultas:lista' %}"><span class="dash-mod-ico verde">{% icono "chat" %}</span><span><strong>Consultas</strong><small>{{ n_consultas_abiertas }} abiertas de productores</small></span></a>
+    <a class="dash-mod" href="{% url 'enfermedades:gestion' %}"><span class="dash-mod-ico ambar">{% icono "escudo" %}</span><span><strong>Enfermedades e IA</strong><small>{{ n_enfermedades }} fichas · Gemini y CLIP</small></span></a>
+    <a class="dash-mod" href="{% url 'enfermedades:diagnosticar' %}"><span class="dash-mod-ico rosa">{% icono "lupa" %}</span><span><strong>Analizador de fotos</strong><small>Probar diagnóstico visual ({{ n_analisis }})</small></span></a>
+    <a class="dash-mod" href="{% url 'agronomo:cultivos' %}"><span class="dash-mod-ico verde">{% icono "hoja" %}</span><span><strong>Cultivos</strong><small>Etapas y calendario técnico</small></span></a>
+    <a class="dash-mod" href="{% url 'panel:agronomos' %}"><span class="dash-mod-ico azul">{% icono "persona" %}</span><span><strong>Agrónomos</strong><small>Cuentas y zonas asignadas</small></span></a>
+    <a class="dash-mod" href="{% url 'panel:zonas' %}"><span class="dash-mod-ico ambar">{% icono "mapa" %}</span><span><strong>Zonas y comunidades</strong><small>Organización territorial</small></span></a>
+    <a class="dash-mod" href="{% url 'panel:mercado' %}"><span class="dash-mod-ico verde">{% icono "canasta" %}</span><span><strong>Mercado</strong><small>{{ n_ofertas }} ofertas · {{ n_pedidos }} pedidos</small></span></a>
+    <a class="dash-mod" href="{% url 'panel:compradores' %}"><span class="dash-mod-ico azul">{% icono "personas" %}</span><span><strong>Compradores</strong><small>Mayoristas y comerciantes</small></span></a>
+    <a class="dash-mod" href="{% url 'sitio:textos' %}"><span class="dash-mod-ico ambar">{% icono "lista" %}</span><span><strong>Textos de portada</strong><small>Misión, visión y bienvenida</small></span></a>
+    <a class="dash-mod" href="{% url 'panel:productores' %}"><span class="dash-mod-ico verde">{% icono "personas" %}</span><span><strong>Productores</strong><small>{{ n_productores }} registrados</small></span></a>
+  </div>
+</section>
+
+<div class="dash-fila-tablas mt-4">
+  <section class="dash-tarjeta dash-bloque">
+    <div class="dash-bloque-cab"><h2>Superficie en curso por cultivo</h2></div>
+    <div class="tabla-scroll">
+      <table class="dash-tabla">
+        <thead><tr><th>Cultivo</th><th class="num">Ciclos</th><th class="num">Hectáreas</th></tr></thead>
+        <tbody>
+        {% for f in por_cultivo %}<tr><td>{{ f.cultivo__nombre }}</td><td class="num">{{ f.n }}</td><td class="num">{{ f.sup|floatformat:2 }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="sec">Sin ciclos en curso.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="dash-tarjeta dash-bloque">
+    <div class="dash-bloque-cab"><h2>Superficie por zona</h2></div>
+    <div class="tabla-scroll">
+      <table class="dash-tabla">
+        <thead><tr><th>Zona</th><th class="num">Ciclos</th><th class="num">Hectáreas</th></tr></thead>
+        <tbody>
+        {% for f in por_zona %}<tr><td>{{ f.parcela__comunidad__zona__nombre }}</td><td class="num">{{ f.n }}</td><td class="num">{{ f.sup|floatformat:2 }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="sec">Sin ciclos en curso.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
 </div>
 
-<h2>Por zona</h2>
-<div class="tarjeta tabla-scroll">
-<table class="tabla">
-  <thead><tr><th>Zona</th><th class="num">Ciclos</th><th class="num">Hectáreas</th></tr></thead>
-  <tbody>
-  {% for f in por_zona %}<tr><td>{{ f.parcela__comunidad__zona__nombre }}</td><td class="num">{{ f.n }}</td><td class="num">{{ f.sup|floatformat:2 }}</td></tr>
-  {% empty %}<tr><td colspan="3" class="sec">Sin ciclos en curso.</td></tr>{% endfor %}
-  </tbody>
-</table>
-</div>
+<script>
+(function () {
+  function filtrar(inputId, selector) {
+    var inp = document.getElementById(inputId);
+    if (!inp) return;
+    inp.addEventListener("input", function () {
+      var q = inp.value.trim().toLowerCase();
+      document.querySelectorAll(selector).forEach(function (el) {
+        var txt = el.getAttribute("data-texto") || "";
+        el.style.display = (!q || txt.indexOf(q) !== -1) ? "" : "none";
+      });
+    });
+  }
+  filtrar("buscar-registros", "#tabla-registros tbody tr[data-texto]");
+  filtrar("buscar-contactos", "#grid-contactos .dash-contacto");
 
-{% include "includes/identidad.html" %}
+  var evEl = document.getElementById("dash-cal-eventos");
+  var grid = document.getElementById("cal-grid");
+  var titulo = document.getElementById("cal-titulo");
+  var info = document.getElementById("cal-info");
+  var btnPrev = document.getElementById("cal-prev");
+  var btnNext = document.getElementById("cal-next");
+  if (!evEl || !grid || !titulo) return;
+
+  var eventos = {};
+  try { eventos = JSON.parse(evEl.textContent || "{}"); } catch (e) {}
+  var anio = {{ cal_anio }};
+  var mes = {{ cal_mes }};
+  var hoyIso = "{{ cal_hoy }}";
+  var meses = ["", "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
+
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function renderCal(y, m) {
+    titulo.textContent = meses[m] + " " + y;
+    var primero = new Date(y, m - 1, 1);
+    var diaSem = (primero.getDay() + 6) % 7;
+    var inicio = new Date(y, m - 1, 1 - diaSem);
+    var html = "";
+    for (var i = 0; i < 42; i++) {
+      var d = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + i);
+      if (i >= 35 && d.getMonth() !== m - 1 && i % 7 === 0) break;
+      var iso = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+      var evs = eventos[iso] || [];
+      var col = iso === hoyIso ? "azul" : (evs[0] ? evs[0].color : "");
+      var cls = "cal-dia" + (d.getMonth() !== m - 1 ? " fuera" : "") + (col ? " marca " + col : "");
+      var tip = evs.map(function (x) { return x.titulo; }).join(" · ");
+      html += '<span class="' + cls + '" data-fecha="' + iso + '"' + (tip ? ' title="' + tip.replace(/"/g, "&quot;") + '"' : '') + '>' + d.getDate() + '</span>';
+    }
+    grid.innerHTML = html;
+  }
+
+  grid.addEventListener("click", function (e) {
+    var el = e.target.closest(".cal-dia[title]");
+    if (el && info) {
+      info.innerHTML = '<strong style="color:#1e2d56">' + el.getAttribute("title") + '</strong>';
+    }
+  });
+  if (btnPrev) btnPrev.addEventListener("click", function () { mes--; if (mes < 1) { mes = 12; anio--; } renderCal(anio, mes); });
+  if (btnNext) btnNext.addEventListener("click", function () { mes++; if (mes > 12) { mes = 1; anio++; } renderCal(anio, mes); });
+})();
+</script>
 {% endblock %}

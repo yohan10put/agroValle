@@ -35,7 +35,11 @@
 {% if cosecha_estimada %}<p class="sec">🧺 Cosecha estimada: {{ cosecha_estimada|date:"F \d\e Y" }}{% if ciclo.kg_estimados %} · unos {{ ciclo.kg_estimados|floatformat:0|intcomma }} kg{% endif %}</p>{% endif %}
 
 {% if es_dueno and ciclo.estado == 'activo' %}
-<a class="btn sec2 bloque" href="{% url 'consultas:nueva' %}?ciclo={{ ciclo.pk }}">{% icono "chat" %} Consultar al agrónomo sobre este cultivo</a>
+<div class="botones">
+  <a class="btn sec2" href="{% url 'consultas:nueva' %}?ciclo={{ ciclo.pk }}">{% icono "chat" %} Consultar al agrónomo sobre este cultivo</a>
+  <a class="btn sec2" href="{% url 'enfermedades:diagnosticar' %}?cultivo={{ ciclo.cultivo.slug }}">{% icono "lupa" %} Analizar foto de {{ ciclo.cultivo|lower }}</a>
+  <a class="btn sec2" href="{% url 'enfermedades:lista' %}?cultivo={{ ciclo.cultivo.slug }}">{% icono "escudo" %} Ver enfermedades de {{ ciclo.cultivo|lower }}</a>
+</div>
 {% endif %}
 {% if consultas %}
 <h2>Consultas</h2>

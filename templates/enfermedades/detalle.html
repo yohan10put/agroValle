@@ -1,0 +1,104 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}{{ e.nombre }}{% endblock %}
+{% block contenido %}
+<nav class="migas" aria-label="Ruta">
+  <a href="{% url 'enfermedades:lista' %}">{% icono "atras" %}Enfermedades</a>
+  <span aria-hidden="true">/</span>
+  <a href="{% url 'enfermedades:lista' %}?cultivo={{ e.cultivo.slug }}">{{ e.cultivo.nombre }}</a>
+  <span aria-hidden="true">/</span>
+  <span aria-current="page">{{ e.nombre }}</span>
+</nav>
+
+<article class="tarjeta enf-ficha">
+  <div class="enf-ficha-img">
+    {% if e.imagen_url %}
+      <img src="{{ e.imagen_url }}" alt="{{ e.nombre }}">
+    {% else %}
+      <span class="enf-img-vacia" aria-hidden="true">{% icono "escudo" %}</span>
+    {% endif %}
+  </div>
+  <div class="enf-ficha-cab">
+    <div class="enf-etiquetas">
+      <span class="etq azul">{{ e.cultivo|emoji }} {{ e.cultivo.nombre }}</span>
+      <span class="etq gris">{{ e.get_tipo_display }}</span>
+      <span class="etq gris">{{ e.get_parte_afectada_display }}</span>
+      <span class="etq {{ e.gravedad_clase }}">Gravedad {{ e.get_gravedad_display|lower }}</span>
+      {% if not e.activa %}<span class="etq rojo">Oculta</span>{% endif %}
+    </div>
+    <h1>{{ e.nombre }}</h1>
+    {% if e.nombre_cientifico %}<p class="enf-cientifico">{{ e.nombre_cientifico }}</p>{% endif %}
+    <div class="botones mt-3">
+      {% if user.is_authenticated and user.es_productor %}
+      <a class="btn" href="{% url 'consultas:nueva' %}?asunto={{ e.nombre|urlencode }}%20({{ e.cultivo.nombre|urlencode }})">{% icono "chat" %} Consultar al agrónomo</a>
+      {% elif not user.is_authenticated %}
+      <a class="btn petrol chico" href="{% url 'cuentas:login' %}">Entrar para consultar al agrónomo</a>
+      {% endif %}
+      {% if es_tecnico %}
+      <a class="btn sec2 chico" href="{% url 'enfermedades:editar' e.pk %}">Editar ficha</a>
+      {% endif %}
+    </div>
+  </div>
+</article>
+
+<div class="enf-bloques">
+  <section class="tarjeta enf-bloque" aria-labelledby="b-desc">
+    <h2 id="b-desc">{% icono "lupa" %} Descripción y síntomas</h2>
+    <p>{{ e.descripcion|linebreaksbr }}</p>
+  </section>
+
+  <section class="tarjeta enf-bloque enf-bloque-alerta" aria-labelledby="b-afecta">
+    <h2 id="b-afecta">{% icono "escudo" %} Cómo afecta al cultivo</h2>
+    <p>{{ e.como_afecta|linebreaksbr }}</p>
+  </section>
+
+  <section class="tarjeta enf-bloque enf-bloque-control" aria-labelledby="b-combatir">
+    <h2 id="b-combatir">{% icono "check" %} Cómo combatirla</h2>
+    <p>{{ e.como_combatir|linebreaksbr }}</p>
+  </section>
+</div>
+
+<p class="sec mt-4">Ante dudas o si la enfermedad avanza rápido, envíe una foto a su agrónomo para confirmar la dosis exacta según su parcela.</p>
+
+{% if galeria|length > 1 or es_tecnico %}
+<section class="mt-5" aria-labelledby="t-galeria">
+  <h2 id="t-galeria">Fotos de referencia para comparar ({{ galeria|length }})</h2>
+  {% include "enfermedades/_galeria.html" with volver_clave="detalle" %}
+  {% if es_tecnico %}
+  <form method="post" action="{% url 'enfermedades:agregar_imagenes' e.pk %}" enctype="multipart/form-data" class="tarjeta form mt-3">
+    {% csrf_token %}
+    <div class="campo">
+      <label for="id_galeria_ficha">Agregar más fotos reales (puedes seleccionar varias a la vez)</label>
+      <input type="file" id="id_galeria_ficha" name="galeria" accept="image/*" multiple required>
+    </div>
+    <button class="btn petrol chico" type="submit">+ Subir fotos a esta enfermedad</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if relacionadas %}
+<h2 class="mt-5">Otras enfermedades en {{ e.cultivo.nombre|lower }}</h2>
+<div class="rejilla enf-grid">
+  {% for rel in relacionadas %}
+  <a class="tarjeta enf-card" href="{% url 'enfermedades:detalle' rel.slug %}">
+    <div class="enf-img">
+      {% if rel.imagen_url %}
+        <img src="{{ rel.imagen_url }}" alt="{{ rel.nombre }}" loading="lazy">
+      {% else %}
+        <span class="enf-img-vacia" aria-hidden="true">{% icono "escudo" %}</span>
+      {% endif %}
+    </div>
+    <div class="enf-cuerpo">
+      <div class="enf-etiquetas">
+        <span class="etq {{ rel.gravedad_clase }}">Gravedad {{ rel.get_gravedad_display|lower }}</span>
+        <span class="etq gris">{{ rel.get_tipo_display }}</span>
+      </div>
+      <h3>{{ rel.nombre }}</h3>
+      <p class="enf-resumen">{{ rel.descripcion|truncatechars:100 }}</p>
+    </div>
+    <span class="ir">Ver ficha {% icono "flecha" %}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

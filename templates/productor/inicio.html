@@ -2,6 +2,11 @@
 {% block titulo %}Mi inicio{% endblock %}
 {% block contenido %}
 <h1>Hola, {{ user.first_name|default:user.username }} 👋</h1>
+<div class="botones mt-2 mb-3">
+  <a class="btn chico" href="{% url 'enfermedades:diagnosticar' %}">{% icono "lupa" %} Detector de enfermedades (foto)</a>
+  <a class="btn petrol chico" href="{% url 'enfermedades:lista' %}">{% icono "escudo" %} Ver enfermedades y plagas</a>
+  <a class="btn sec2 chico" href="{% url 'productor:historial' %}">{% icono "lista" %} Mi historial</a>
+</div>
 
 {% for a in alertas %}
 <a class="tarjeta alerta {{ a.tipo }}" href="{% url 'alertas:detalle' a.pk %}">
@@ -66,6 +71,21 @@
     <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "canasta" %}</span>
       <span><strong>Mis ofertas</strong><small>Publique su cosecha para los compradores.</small></span></span>
     <span class="ir">Ver ofertas {% icono "flecha" %}</span>
+  </a>
+  <a class="modulo" href="{% url 'enfermedades:diagnosticar' %}">
+    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "lupa" %}</span>
+      <span><strong>Analizar foto de planta</strong><small>Suba una foto y detecte qué enfermedad tiene.</small></span></span>
+    <span class="ir">Analizar foto {% icono "flecha" %}</span>
+  </a>
+  <a class="modulo" href="{% url 'enfermedades:lista' %}">
+    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "escudo" %}</span>
+      <span><strong>Enfermedades y plagas</strong><small>Identifique síntomas y cómo combatirlas.</small></span></span>
+    <span class="ir">Ver guía {% icono "flecha" %}</span>
+  </a>
+  <a class="modulo" href="{% url 'productor:historial' %}">
+    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "lista" %}</span>
+      <span><strong>Mi historial</strong><small>Ciclos anteriores y cosechas registradas.</small></span></span>
+    <span class="ir">Ver historial {% icono "flecha" %}</span>
   </a>
 </div>
 

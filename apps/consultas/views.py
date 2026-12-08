@@ -54,6 +54,10 @@ def nueva(request):
             form.initial.update({"ciclo": registro.ciclo_id, "asunto": f"Sobre: {registro.nombre}"[:120]})
     elif request.GET.get("ciclo") and not form.is_bound:
         form.initial["ciclo"] = request.GET["ciclo"]
+    elif request.GET.get("asunto") and not form.is_bound:
+        form.initial["asunto"] = request.GET["asunto"][:120]
+        if request.GET.get("texto"):
+            form.initial["texto"] = request.GET["texto"][:800]
 
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data

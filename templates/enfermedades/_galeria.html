@@ -1,0 +1,32 @@
+<div class="enf-galeria">
+  {% for g in galeria %}
+  <div class="tarjeta enf-gal-item">
+    <img src="{{ g.url }}" alt="{{ g.etiqueta }}" loading="lazy">
+    <div class="enf-gal-meta">
+      <small class="sec">{{ g.etiqueta|truncatechars:36 }}</small>
+      {% if g.url == e.imagen_url %}<span class="etq azul">Portada</span>{% endif %}
+    </div>
+    {% if es_tecnico %}
+    <div class="enf-gal-acc">
+      <a class="btn sec2 chico" href="{% url 'enfermedades:editar_foto' e.pk %}?origen={{ g.origen }}&ref={{ g.ref|urlencode }}&volver={{ volver_clave }}">Editar</a>
+      {% if g.origen != 'principal' and g.url != e.imagen_url %}
+      <form method="post" action="{% url 'enfermedades:portada_foto' e.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="origen" value="{{ g.origen }}">
+        <input type="hidden" name="ref" value="{{ g.ref }}">
+        <input type="hidden" name="volver" value="{{ volver_clave }}">
+        <button class="btn sec2 chico" type="submit">Portada</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{% url 'enfermedades:eliminar_foto' e.pk %}" data-confirmar="¿Eliminar esta foto?" data-confirmar-detalle="Se quitará de la guía y del comparador visual." data-confirmar-boton="Sí, eliminar" data-confirmar-peligro>
+        {% csrf_token %}
+        <input type="hidden" name="origen" value="{{ g.origen }}">
+        <input type="hidden" name="ref" value="{{ g.ref }}">
+        <input type="hidden" name="volver" value="{{ volver_clave }}">
+        <button class="btn peligro chico" type="submit">Eliminar</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>

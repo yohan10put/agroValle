@@ -1,0 +1,72 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Enfermedades de cultivos{% endblock %}
+{% block contenido %}
+<section aria-labelledby="t-enf">
+  <div class="seccion-cab seccion-cab-accion">
+    <div>
+      <span class="eyebrow">Sanidad vegetal</span>
+      <h1 id="t-enf">Enfermedades y plagas</h1>
+      <p class="seccion-sub">Identifique síntomas por cultivo, cómo afectan la producción y cómo combatirlas a tiempo.</p>
+    </div>
+    <div class="botones">
+      <a class="btn" href="{% url 'enfermedades:diagnosticar' %}{% if cultivo_elegido %}?cultivo={{ cultivo_elegido }}{% endif %}">{% icono "lupa" %} Analizar foto</a>
+      {% if es_tecnico %}
+      <a class="btn petrol chico" href="{% url 'enfermedades:gestion' %}">Gestionar enfermedades</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <form method="get" class="mercado-filtros" role="search">
+    {% if cultivo_elegido %}<input type="hidden" name="cultivo" value="{{ cultivo_elegido }}">{% endif %}
+    <label class="visualmente-oculto" for="enf-q">Buscar enfermedad o síntoma</label>
+    <input type="search" id="enf-q" name="q" value="{{ texto }}" placeholder="Buscar por nombre, síntoma o tratamiento">
+    <label class="visualmente-oculto" for="enf-tipo">Tipo</label>
+    <select id="enf-tipo" name="tipo">
+      <option value="">Todos los tipos</option>
+      {% for val, etq in tipos %}<option value="{{ val }}" {% if val == tipo_elegido %}selected{% endif %}>{{ etq }}</option>{% endfor %}
+    </select>
+    <button class="btn sec2" type="submit">{% icono "lupa" %} Buscar</button>
+    {% if hay_filtros %}<a class="mercado-limpiar" href="{% url 'enfermedades:lista' %}">Quitar filtros</a>{% endif %}
+  </form>
+
+  <nav class="filtros-chip" aria-label="Filtrar por cultivo">
+    <a href="{% url 'enfermedades:lista' %}{% if tipo_elegido or texto %}?{% if tipo_elegido %}tipo={{ tipo_elegido }}{% endif %}{% if texto %}{% if tipo_elegido %}&{% endif %}q={{ texto|urlencode }}{% endif %}{% endif %}" {% if not cultivo_elegido %}aria-current="true"{% endif %}>Todos</a>
+    {% for c in cultivos %}
+    <a href="{% url 'enfermedades:lista' %}?cultivo={{ c.slug }}{% if tipo_elegido %}&tipo={{ tipo_elegido }}{% endif %}{% if texto %}&q={{ texto|urlencode }}{% endif %}" {% if cultivo_elegido == c.slug %}aria-current="true"{% endif %}>{{ c|emoji }} {{ c.nombre }}</a>
+    {% endfor %}
+  </nav>
+
+  {% if enfermedades %}
+  <div class="rejilla enf-grid">
+    {% for e in enfermedades %}
+    <a class="tarjeta enf-card" href="{% url 'enfermedades:detalle' e.slug %}">
+      <div class="enf-img">
+        {% if e.imagen_url %}
+          <img src="{{ e.imagen_url }}" alt="{{ e.nombre }}" loading="lazy">
+        {% else %}
+          <span class="enf-img-vacia" aria-hidden="true">{% icono "escudo" %}</span>
+        {% endif %}
+      </div>
+      <div class="enf-cuerpo">
+        <div class="enf-etiquetas">
+          <span class="etq azul">{{ e.cultivo|emoji }} {{ e.cultivo.nombre }}</span>
+          <span class="etq {{ e.gravedad_clase }}">Gravedad {{ e.get_gravedad_display|lower }}</span>
+        </div>
+        <h2>{{ e.nombre }}</h2>
+        {% if e.nombre_cientifico %}<p class="enf-cientifico">{{ e.nombre_cientifico }}</p>{% endif %}
+        <p class="enf-resumen">{{ e.descripcion|truncatechars:125 }}</p>
+      </div>
+      <span class="ir">Ver síntomas y cómo combatir {% icono "flecha" %}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="tarjeta vacio-tarjeta">
+    <span class="pilar-ico" aria-hidden="true">{% icono "escudo" %}</span>
+    <h2 class="mt-2">{% if hay_filtros %}No hay enfermedades con estos filtros{% else %}Aún no hay enfermedades registradas{% endif %}</h2>
+    <p>{% if hay_filtros %}Pruebe con otro cultivo o quite los filtros.{% else %}El equipo de agrónomos publicará aquí las fichas fitosanitarias de cada cultivo.{% endif %}</p>
+    {% if hay_filtros %}<div class="botones centrados"><a class="btn sec2" href="{% url 'enfermedades:lista' %}">Ver todas</a></div>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

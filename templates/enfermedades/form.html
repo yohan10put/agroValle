@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<div class="form-pagina">
+  <p class="volver"><a href="{% url volver %}">{% icono "atras" %}Volver</a></p>
+  <h1>{{ titulo }}</h1>
+  {% if e and e.imagen_url %}
+  <div class="tarjeta enf-preview">
+    <small class="sec">Imagen principal actual</small>
+    <img src="{{ e.imagen_url }}" alt="{{ e.nombre }}" class="foto-reg mt-2">
+  </div>
+  {% endif %}
+  <form method="post" enctype="multipart/form-data" class="form tarjeta">
+    {% csrf_token %}
+    {% include "includes/campos.html" %}
+    <div class="campo">
+      <label for="id_galeria">Fotos adicionales de referencia (puedes elegir varias)</label>
+      <input type="file" id="id_galeria" name="galeria" accept="image/*" multiple>
+      <small class="ayuda">Cuantas más fotos reales cargues (distintos ángulos o etapas), más precisa será la comparación del escáner.</small>
+    </div>
+    <button class="btn bloque grande" type="submit">Guardar</button>
+  </form>
+
+  {% if e and galeria %}
+  <h2 class="mt-5">Todas las fotos de esta enfermedad ({{ galeria|length }})</h2>
+  {% include "enfermedades/_galeria.html" with es_tecnico=True volver_clave="editar" %}
+  {% endif %}
+</div>
+{% endblock %}

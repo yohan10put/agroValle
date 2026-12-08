@@ -186,3 +186,66 @@ class ZonasComunidadesTests(TestCase):
         self.client.post(reverse("panel:zona_estado", args=[self.zona.pk]))
         self.client.logout()
         self.assertNotContains(self.client.get(registro), "El Pajonal")
+
+
+class AccesoRapidoTests(TestCase):
+    def setUp(self):
+        self.admin = Usuario.objects.create_user("admin", password="x123456", rol="admin")
+        self.agro = Usuario.objects.create_user("agronomo", password="x123456", rol="agronomo")
+        self.prod = Usuario.objects.create_user("71234567", password="x123456", rol="productor")
+        self.comp = Usuario.objects.create_user("76666666", password="x123456", rol="comprador")
+
+    def test_deshabilitado_fuera_de_debug(self):
+        with self.settings(DEBUG=False):
+            self.assertNotContains(self.client.get(reverse("cuentas:login")), "Inicio rápido por rol")
+            r = self.client.post(reverse("cuentas:entrar_rapido"), {"rol": "admin"})
+            self.assertEqual(r.status_code, 404)
+
+    def test_inicia_sesion_por_rol_en_debug(self):
+        with self.settings(DEBUG=True):
+            self.assertContains(self.client.get(reverse("cuentas:login")), "Inicio rápido por rol")
+            for rol, usuario in [
+                ("admin", self.admin),
+                ("agronomo", self.agro),
+                ("productor", self.prod),
+                ("comprador", self.comp),
+            ]:
+                r = self.client.post(reverse("cuentas:entrar_rapido"), {"rol": rol})
+                self.assertRedirects(r, reverse("cuentas:inicio"), fetch_redirect_response=False)
+                self.assertEqual(int(self.client.session["_auth_user_id"]), usuario.pk)
+
+    def test_rol_invalido_en_debug_no_falla(self):
+        with self.settings(DEBUG=True):
+            r = self.client.post(reverse("cuentas:entrar_rapido"), {"rol": "desconocido"})
+            self.assertRedirects(r, reverse("cuentas:login"))
+
+    def test_panel_admin_muestra_nuevo_diseno_y_modulos(self):
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("panel:inicio"))
+        self.assertEqual(r.status_code, 200)
+        for texto in (
+            "admin-sidebar",
+            "DASHBOARD",
+            "Actividad por cultivo",
+            "Registros y diagnósticos recientes",
+            "Equipo y productores",
+            "Consultas y alertas recientes",
+            "Módulos del sistema",
+        ):
+            self.assertContains(r, texto)
+        self.client.force_login(self.prod)
+        self.assertEqual(self.client.get(reverse("panel:inicio")).status_code, 403)
+
+    def test_roles_no_admin_pueden_ir_a_portada_publica(self):
+        for usuario in (self.agro, self.prod, self.comp):
+            self.client.force_login(usuario)
+            r = self.client.get(reverse("publico:inicio"))
+            self.assertEqual(r.status_code, 200)
+            self.assertTrue(any(i["texto"] == "Portada" and i["url"] == "/" for i in r.context["menu_items"]))
+            if usuario in (self.agro, self.prod):
+                self.assertTrue(any(i["texto"] == "Enfermedades" for i in r.context["menu_items"]))
+                self.assertTrue(any(i["texto"] == "Detector" for i in r.context["menu_items"]))
+        self.client.force_login(self.prod)
+        r_mi = self.client.get(reverse("productor:inicio"))
+        self.assertContains(r_mi, "Detector de enfermedades (foto)")
+        self.assertContains(r_mi, "Ver enfermedades y plagas")

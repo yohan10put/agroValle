@@ -121,6 +121,7 @@ urlpatterns = [
     path("agronomo/", include((agronomo, "agronomo"))),
     path("mi/", include((productor, "productor"))),
     path("mercado/", include((mercado_urls, "mercado"))),
+    path("enfermedades/", include("apps.enfermedades.urls")),
     path("consultas/", include((consultas_urls, "consultas"))),
     path("", include((alertas_urls, "alertas"))),
     path("admin/", admin.site.urls),

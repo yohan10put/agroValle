@@ -1,0 +1,155 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Resultado del análisis{% endblock %}
+{% block contenido %}
+<nav class="migas" aria-label="Ruta">
+  <a href="{% url 'enfermedades:lista' %}">{% icono "atras" %}Enfermedades</a>
+  <span aria-hidden="true">/</span>
+  <a href="{% url 'enfermedades:diagnosticar' %}">Analizar foto</a>
+  <span aria-hidden="true">/</span>
+  <span aria-current="page">Resultado #{{ a.pk }}</span>
+</nav>
+
+<section class="tarjeta diag-res-cab" aria-labelledby="t-diag">
+  <div class="diag-comparar-par">
+    <figure class="diag-res-foto">
+      <img src="{{ a.foto.url }}" alt="Foto subida para diagnóstico">
+      <figcaption>Tu foto</figcaption>
+    </figure>
+    {% if comparacion and comparacion.0.ref_url %}
+    <figure class="diag-res-foto">
+      <img src="{{ comparacion.0.ref_url }}" alt="Referencia más parecida: {{ comparacion.0.nombre }}">
+      <figcaption>Referencia más parecida</figcaption>
+    </figure>
+    {% endif %}
+  </div>
+  <div class="diag-res-info">
+    <div class="enf-etiquetas">
+      {% if a.estado_salud == 'sana' %}
+        <span class="etq azul">Aspecto mayormente sano</span>
+      {% elif a.estado_salud == 'enferma' %}
+        <span class="etq rojo">Posible enfermedad detectada</span>
+      {% elif a.estado_salud == 'no_planta' %}
+        <span class="etq ambar">No parece ser una planta</span>
+      {% else %}
+        <span class="etq ambar">Señal moderada · Vigilar</span>
+      {% endif %}
+      {% if "Gemini" in detalles.modo %}
+        <span class="etq azul">✨ IA Multimodal (Gemini)</span>
+      {% else %}
+        <span class="etq gris">🧠 Red neuronal local CLIP (0 tokens)</span>
+      {% endif %}
+      {% if a.cultivo %}<span class="etq gris">{{ a.cultivo|emoji }} {{ a.cultivo.nombre }}</span>{% endif %}
+      {% if a.parte_afectada %}<span class="etq gris">{{ a.get_parte_afectada_display }}</span>{% endif %}
+    </div>
+
+    {% if principal %}
+      <div class="diag-pct-fila">
+        <span class="diag-pct">{{ a.confianza_pct }}%</span>
+        <div>
+          <span class="sec">Coincidencia principal</span>
+          <h1 id="t-diag">{{ principal.nombre }}</h1>
+          {% if principal.nombre_cientifico %}<p class="enf-cientifico">{{ principal.nombre_cientifico }}</p>{% endif %}
+        </div>
+      </div>
+    {% else %}
+      <h1 id="t-diag">{% if a.estado_salud == 'no_planta' %}Imagen no corresponde a un cultivo{% else %}Análisis completado{% endif %}</h1>
+    {% endif %}
+
+    <p class="diag-resumen">{{ a.resumen }}</p>
+    {% if detalles.modo %}<p class="sec"><small>Método: {{ detalles.modo }}</small></p>{% endif %}
+
+    <div class="botones mt-3">
+      <a class="btn sec2 chico" href="{% url 'enfermedades:diagnosticar' %}{% if a.cultivo %}?cultivo={{ a.cultivo.slug }}{% endif %}">Analizar otra foto</a>
+      {% if principal %}
+        <a class="btn petrol chico" href="{% url 'enfermedades:detalle' principal.slug %}">Ver ficha completa</a>
+      {% endif %}
+      {% if user.is_authenticated and user.es_productor and principal %}
+        <a class="btn chico" href="{% url 'consultas:nueva' %}?asunto={{ principal.nombre|urlencode }}%20({{ a.confianza_pct }}%25)&texto=Sub%C3%AD%20una%20foto%20al%20analizador%20y%20sali%C3%B3%20{{ a.confianza_pct }}%25%20de%20coincidencia%20con%20{{ principal.nombre|urlencode }}.%20%C2%BFPuede%20confirmar%20el%20tratamiento%3F">{% icono "chat" %} Confirmar con agrónomo</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% if a.estado_salud == 'no_planta' %}
+<h2 class="mt-5">¿Cómo obtener un diagnóstico válido?</h2>
+<div class="enf-bloques">
+  <section class="tarjeta enf-bloque">
+    <h3>{% icono "lupa" %} Enfoca la parte afectada</h3>
+    <p>Acerca la cámara a una hoja, tallo, fruto o tubérculo para que ocupe la mayor parte de la foto.</p>
+  </section>
+  <section class="tarjeta enf-bloque">
+    <h3>{% icono "escudo" %} Evita rostros u objetos</h3>
+    <p>El escáner solo evalúa tejidos vegetales y no muestra enfermedades falsas cuando la imagen no corresponde a un cultivo.</p>
+  </section>
+  <section class="tarjeta enf-bloque enf-bloque-control">
+    <h3>{% icono "check" %} Buena iluminación</h3>
+    <p>Toma la foto con luz natural, evitando sombras fuertes o fondos que tapen los síntomas.</p>
+  </section>
+</div>
+{% else %}
+<h2 class="mt-5">Detalles detectados en tu imagen</h2>
+<div class="diag-metricas">
+  <div class="tarjeta diag-met"><b>{{ detalles.verde_pct|default:0 }} %</b><span>Tejido verde sano</span></div>
+  <div class="tarjeta diag-met"><b>{{ detalles.oscuro_pct|default:0 }} %</b><span>Manchas oscuras / necrosis</span></div>
+  <div class="tarjeta diag-met"><b>{{ detalles.amarillo_pct|default:0 }} %</b><span>Amarillamiento / halos</span></div>
+  <div class="tarjeta diag-met"><b>{{ detalles.blanco_pct|default:0 }} %</b><span>Polvo o moho claro</span></div>
+  <div class="tarjeta diag-met"><b>{{ detalles.oxido_pct|default:0 }} %</b><span>Tonos óxido / marrón</span></div>
+  <div class="tarjeta diag-met"><b>{{ detalles.contraste_pct|default:0 }} %</b><span>Contraste de lesiones</span></div>
+</div>
+{% endif %}
+
+{% if comparacion %}
+<h2 class="mt-5">Comparación con enfermedades del catálogo</h2>
+<div class="diag-cand-lista">
+  {% for c in comparacion %}
+  <div class="tarjeta diag-cand">
+    <div class="diag-cand-thumb">
+      {% if c.ref_url %}
+        <img src="{{ c.ref_url }}" alt="{{ c.nombre }}">
+      {% elif c.obj and c.obj.imagen_url %}
+        <img src="{{ c.obj.imagen_url }}" alt="{{ c.nombre }}">
+      {% else %}
+        <span class="enf-img-vacia" aria-hidden="true">{% icono "escudo" %}</span>
+      {% endif %}
+    </div>
+    <div class="diag-cand-cuerpo">
+      <div class="fila">
+        <div>
+          <strong>{{ forloop.counter }}. {{ c.nombre }}</strong>
+          <small class="sec"> · {{ c.cultivo }}</small>
+        </div>
+        <span class="etq {% if forloop.first %}rojo{% else %}gris{% endif %}">{{ c.porcentaje }} %</span>
+      </div>
+      <div class="barra diag-barra"><i style="width:{{ c.porcentaje }}%"></i></div>
+      {% if c.razones %}
+      <ul class="diag-razones">
+        {% for r in c.razones %}<li>{{ r }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      <a class="ir" href="{% url 'enfermedades:detalle' c.slug %}">Ver cómo afecta y cómo combatir {% icono "flecha" %}</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if principal %}
+<h2 class="mt-5">Qué le pasa y cómo combatir: {{ principal.nombre }}</h2>
+<div class="enf-bloques">
+  <section class="tarjeta enf-bloque">
+    <h3>{% icono "lupa" %} Descripción y síntomas</h3>
+    <p>{{ principal.descripcion|linebreaksbr }}</p>
+  </section>
+  <section class="tarjeta enf-bloque enf-bloque-alerta">
+    <h3>{% icono "escudo" %} Cómo afecta al cultivo</h3>
+    <p>{{ principal.como_afecta|linebreaksbr }}</p>
+  </section>
+  <section class="tarjeta enf-bloque enf-bloque-control">
+    <h3>{% icono "check" %} Cómo combatirla</h3>
+    <p>{{ principal.como_combatir|linebreaksbr }}</p>
+  </section>
+</div>
+{% endif %}
+
+<p class="sec mt-4">Nota: este diagnóstico visual orienta la identificación inicial. Ante daños avanzados o dudas de dosis, consulta siempre a tu agrónomo con la foto de tu parcela.</p>
+{% endblock %}

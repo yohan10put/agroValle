@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "django.contrib.humanize",
     "apps.cuentas",
     "apps.catalogo",
+    "apps.enfermedades",
     "apps.ciclos",
     "apps.consultas",
     "apps.alertas",

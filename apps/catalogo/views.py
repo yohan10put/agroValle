@@ -68,7 +68,12 @@ def ficha_cultivo(request, slug):
     return render(
         request,
         "publico/ficha.html",
-        {"cultivo": cultivo, "plan": cultivo.plan_publicado, "variedades": cultivo.variedades.all()},
+        {
+            "cultivo": cultivo,
+            "plan": cultivo.plan_publicado,
+            "variedades": cultivo.variedades.all(),
+            "enfermedades": cultivo.enfermedades.filter(activa=True),
+        },
     )
 
 

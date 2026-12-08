@@ -20,6 +20,25 @@
     <input type="hidden" name="next" value="{{ next }}">
     <button class="btn bloque grande" type="submit">Entrar</button>
   </form>
+  {% if roles_rapidos %}
+  <section class="tarjeta acceso-rapido" aria-labelledby="t-rapido">
+    <h2 id="t-rapido">Inicio rápido por rol</h2>
+    <p class="sec">Solo en desarrollo: toque un rol para entrar sin escribir contraseña.</p>
+    <div class="acceso-rapido-rejilla">
+      {% for r in roles_rapidos %}
+      <form method="post" action="{% url 'cuentas:entrar_rapido' %}" hx-boost="false">
+        {% csrf_token %}
+        <input type="hidden" name="rol" value="{{ r.rol }}">
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <button class="btn sec2 acceso-rapido-btn" type="submit">
+          <strong>{{ r.nombre }}</strong>
+          <small>{{ r.usuario }} · {{ r.detalle }}</small>
+        </button>
+      </form>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
   <div class="acceso-pie">
     <p class="sec">¿No tiene cuenta?</p>
     <a class="btn sec2 bloque" href="{% url 'cuentas:registro' %}">{{ sitio.portada.boton_registro }}</a>
