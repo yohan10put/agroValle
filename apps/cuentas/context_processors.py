@@ -58,31 +58,40 @@ def menu(request):
 
         n_revision = Cultivo.objects.filter(estado=Cultivo.Estado.REVISION).count()
         n_sin_verif = Usuario.objects.filter(rol=Usuario.Rol.PRODUCTOR, verificado=False, is_active=True).count()
+        p = u.permisos
+        contexto["mis_permisos"] = p
+        roles_url = reverse("panel:roles")
+        # (texto, url, ícono, contador, color, permiso que hace falta o None)
         items = [
-            ("Panel", reverse("panel:inicio"), "casa", 0, ""),
-            ("Productores", reverse("panel:productores"), "personas", 0, ""),
-            ("Revisión", reverse("panel:revision"), "check", n_revision, "rosa"),
-            ("Alertas", reverse("alertas:lista"), "campana", 0, ""),
-            ("Mercado", reverse("panel:mercado"), "canasta", 0, ""),
-            ("Reportes", reverse("panel:reportes"), "grafico", 0, ""),
+            ("Panel", reverse("panel:inicio"), "casa", 0, "", None),
+            ("Roles", roles_url, "personas", 0, "", "roles"),
+            ("Revisión", reverse("panel:revision"), "check", n_revision, "rosa", "revision"),
+            ("Alertas", reverse("alertas:lista"), "campana", 0, "", None),
+            ("Mercado", reverse("panel:mercado"), "canasta", 0, "", "mercado"),
+            ("Reportes", reverse("panel:reportes"), "grafico", 0, "", "reportes"),
         ]
         items_sidebar = [
-            ("Inicio", reverse("panel:inicio"), "casa", 0, ""),
-            ("Productores", reverse("panel:productores"), "personas", n_sin_verif, "ambar"),
-            ("Agrónomos", reverse("panel:agronomos"), "persona", 0, ""),
-            ("Revisión", reverse("panel:revision"), "check", n_revision, "rosa"),
-            ("Consultas", reverse("consultas:lista"), "chat", n_consultas, "verde"),
-            ("Cultivos", reverse("agronomo:cultivos"), "hoja", 0, ""),
-            ("Enfermedades", reverse("enfermedades:gestion"), "escudo", 0, ""),
-            ("Analizador IA", reverse("enfermedades:diagnosticar"), "lupa", 0, ""),
-            ("Zonas", reverse("panel:zonas"), "mapa", 0, ""),
-            ("Alertas", reverse("alertas:lista"), "campana", 0, ""),
-            ("Mercado", reverse("panel:mercado"), "canasta", 0, ""),
-            ("Compradores", reverse("panel:compradores"), "personas", 0, ""),
-            ("Reportes", reverse("panel:reportes"), "grafico", 0, ""),
-            ("Portada", reverse("sitio:textos"), "lista", 0, ""),
+            ("Inicio", reverse("panel:inicio"), "casa", 0, "", None),
+            ("Roles", roles_url, "personas", n_sin_verif if "productores" in p else 0, "ambar", "roles|productores"),
+            ("Revisión", reverse("panel:revision"), "check", n_revision, "rosa", "revision"),
+            ("Consultas", reverse("consultas:lista"), "chat", n_consultas, "verde", "consultas"),
+            ("Cultivos", reverse("agronomo:cultivos"), "hoja", 0, "", "cultivos"),
+            ("Enfermedades", reverse("enfermedades:gestion"), "escudo", 0, "", "enfermedades"),
+            ("Analizador IA", reverse("enfermedades:diagnosticar"), "lupa", 0, "", None),
+            ("Zonas", reverse("panel:zonas"), "mapa", 0, "", "zonas"),
+            ("Alertas", reverse("alertas:lista"), "campana", 0, "", None),
+            ("Mercado", reverse("panel:mercado"), "canasta", 0, "", "mercado"),
+            ("Reportes", reverse("panel:reportes"), "grafico", 0, "", "reportes"),
+            ("Portada", reverse("sitio:textos"), "lista", 0, "", "portada"),
         ]
-        contexto["admin_menu_items"] = _marcar(request, items_sidebar)
+
+        def permitido(item):
+            return item[5] is None or any(c in p for c in item[5].split("|"))
+
+        items = [i[:5] for i in items if permitido(i)]
+        # Productores, agrónomos y compradores viven dentro de Roles: su menú queda marcado.
+        alias = {roles_url: [reverse("panel:productores"), reverse("panel:agronomos"), reverse("panel:compradores")]}
+        contexto["admin_menu_items"] = _marcar(request, [i[:5] for i in items_sidebar if permitido(i)], alias)
     elif u.es_agronomo:
         items = [
             ("Inicio", reverse("agronomo:inicio"), "casa"),
@@ -117,8 +126,11 @@ def menu(request):
     return contexto
 
 
-def _marcar(request, items):
+def _marcar(request, items, alias=None):
     actual = request.path
+    for url, otras in (alias or {}).items():
+        if any(actual.startswith(o) for o in otras):
+            actual = url
     # Se marca solo la entrada cuya URL es el prefijo más largo de la página actual.
     coincidencias = [i[1] for i in items if actual == i[1] or (len(i[1]) > 4 and actual.startswith(i[1]))]
     elegida = max(coincidencias, key=len) if coincidencias else None

@@ -5,7 +5,7 @@ from django.contrib.auth.forms import AuthenticationForm
 
 from apps.catalogo.models import Comunidad, Zona
 
-from .models import Usuario
+from .models import PERMISOS, RolUsuario, Usuario
 
 
 def normalizar_celular(valor):
@@ -236,3 +236,72 @@ class PerfilFotoForm(forms.Form):
         if anterior:
             usuario.foto.storage.delete(anterior)
         return usuario
+
+
+class RolForm(forms.ModelForm):
+    """Crear o editar un rol. En los roles de sistema solo cambia la descripción."""
+
+    permisos = forms.MultipleChoiceField(
+        label="Permisos en el panel",
+        choices=[(c, n) for c, n, _ in PERMISOS],
+        widget=forms.CheckboxSelectMultiple,
+        required=False,
+    )
+
+    class Meta:
+        model = RolUsuario
+        fields = ["nombre", "descripcion", "tipo", "permisos"]
+        help_texts = {"tipo": "Decide qué pantallas usa la persona. Los permisos solo se aplican al panel."}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        r = self.instance
+        self.ayudas_permisos = {c: d for c, _, d in PERMISOS}
+        if r.pk:
+            self.fields["permisos"].initial = list(r.permisos_efectivos)
+            if r.sistema:
+                for campo in ("nombre", "tipo", "permisos"):
+                    self.fields[campo].disabled = True
+            elif r.usuarios.exists():
+                self.fields["tipo"].disabled = True
+                self.fields["tipo"].help_text = "No se puede cambiar el tipo mientras el rol tenga personas."
+
+    def clean_nombre(self):
+        nombre = " ".join(self.cleaned_data["nombre"].split())
+        if RolUsuario.objects.filter(nombre__iexact=nombre).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError("Ya existe un rol con ese nombre.")
+        return nombre
+
+    def clean(self):
+        datos = super().clean()
+        if self.instance.sistema:
+            datos["permisos"] = self.instance.permisos
+        elif datos.get("tipo") != "admin":
+            datos["permisos"] = []
+        return datos
+
+
+class CuentaConRolForm(forms.ModelForm):
+    """Crear la cuenta de una persona directamente con un rol."""
+
+    password = forms.CharField(label="Contraseña inicial", min_length=6, widget=forms.PasswordInput)
+
+    class Meta:
+        model = Usuario
+        fields = ["first_name", "last_name", "username", "telefono"]
+        labels = {"first_name": "Nombre", "last_name": "Apellido", "username": "Usuario (para iniciar sesión)"}
+        help_texts = {"username": ""}
+
+    def __init__(self, *args, rol, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.rol = rol
+        self.fields["first_name"].required = True
+
+    def save(self, commit=True):
+        u = super().save(commit=False)
+        u.rol = self.rol.tipo
+        u.rol_asignado = None if self.rol.sistema else self.rol
+        u.set_password(self.cleaned_data["password"])
+        if commit:
+            u.save()
+        return u

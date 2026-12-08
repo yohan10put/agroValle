@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.alertas.servicios import notificar_devolucion, notificar_plan_nuevo
-from apps.cuentas.permisos import rol_requerido, solo_admin
+from apps.cuentas.permisos import requiere_permiso, rol_requerido
 
 from .forms import (
     ActividadForm,
@@ -21,7 +21,7 @@ from .forms import (
 )
 from .models import Actividad, Cultivo, Etapa, Variedad
 
-editor = rol_requerido("agronomo")
+editor = rol_requerido("agronomo", permiso="cultivos")
 
 
 # --- Página pública -----------------------------------------------------------
@@ -340,13 +340,13 @@ def enviar_revision(request, pk):
 # --- Revisión del administrador ----------------------------------------------
 
 
-@solo_admin
+@requiere_permiso("revision")
 def revision(request):
     pendientes = Cultivo.objects.filter(estado=Cultivo.Estado.REVISION).select_related("enviado_por")
     return render(request, "panel/revision.html", {"pendientes": pendientes})
 
 
-@solo_admin
+@requiere_permiso("revision")
 def revisar(request, pk):
     cultivo = get_object_or_404(Cultivo, pk=pk)
     en_revision = cultivo.estado == Cultivo.Estado.REVISION

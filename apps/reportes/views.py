@@ -10,7 +10,7 @@ from django.utils import timezone
 from apps.catalogo.models import Cultivo, Zona
 from apps.ciclos.models import CicloCultivo
 from apps.cuentas.models import Usuario
-from apps.cuentas.permisos import solo_admin
+from apps.cuentas.permisos import requiere_permiso
 
 MESES = ["", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
 
@@ -23,7 +23,7 @@ def _filtrar_zona(qs, zona, campo):
     return qs.filter(**{campo: zona}) if zona else qs
 
 
-@solo_admin
+@requiere_permiso("reportes")
 def reportes(request):
     hoy = timezone.localdate()
     zona_id = request.GET.get("zona") or None
@@ -159,7 +159,7 @@ def _mercado(zona_id):
     }
 
 
-@solo_admin
+@requiere_permiso("reportes")
 def exportar_ciclos(request):
     """Todos los ciclos en CSV (se abre en Excel)."""
     respuesta = HttpResponse(content_type="text/csv; charset=utf-8")

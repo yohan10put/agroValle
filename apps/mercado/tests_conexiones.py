@@ -103,8 +103,10 @@ class ConexionesTests(TestCase):
         self.pedido()
         self.client.force_login(self.admin)
         inicio = self.client.get(reverse("panel:inicio"))
-        for url in (reverse("panel:mercado"), reverse("panel:compradores"), reverse("sitio:textos")):
+        for url in (reverse("panel:mercado"), reverse("panel:roles"), reverse("sitio:textos")):
             self.assertContains(inicio, url)
+        # Compradores vive dentro de Roles.
+        self.assertContains(self.client.get(reverse("panel:roles")), reverse("panel:compradores"))
         r = self.client.get(reverse("panel:reportes"))
         self.assertContains(r, "<h2>Mercado</h2>", html=False)
         self.assertEqual(r.context["mercado"], [{"cultivo": "Papa", "ofertas": 1, "pedidos": 1}])

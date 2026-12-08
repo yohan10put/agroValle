@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Compradores{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'panel:inicio' %}">{% icono "atras" %}Panel</a></p>
+<p class="volver"><a href="{% url 'panel:roles' %}">{% icono "atras" %}Roles</a></p>
 <div class="fila"><h1>Compradores</h1>
   <a class="btn sec2 chico" href="{% url 'panel:mercado' %}?tipo=compradores">Ver sus pedidos</a></div>
 <p class="sec">Se registran solos desde el mercado para escribir a los productores y publicar pedidos. Si desactiva una cuenta, sus pedidos dejan de verse.</p>

@@ -18,7 +18,7 @@ from .analisis import analizar_imagen_planta, calcular_firma, invalidar_cache_ru
 from .forms import ClaveGeminiForm, DiagnosticoForm, EnfermedadForm, FotoReferenciaForm
 from .models import EXTENSIONES_IMG, AnalisisImagen, ConfiguracionIA, Enfermedad, ImagenEnfermedad
 
-editor = rol_requerido("agronomo")
+editor = rol_requerido("agronomo", permiso="enfermedades")
 
 
 def _es_tecnico(usuario):

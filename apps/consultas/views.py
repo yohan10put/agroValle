@@ -21,7 +21,7 @@ from .models import Consulta, Mensaje, RespuestaRapida
 def consultas_de(usuario):
     qs = Consulta.objects.select_related("productor", "agronomo", "ciclo__cultivo")
     if usuario.es_admin:
-        return qs
+        return qs if usuario.tiene_permiso("consultas") else qs.none()
     if usuario.es_agronomo:
         return qs.filter(Q(agronomo=usuario) | Q(agronomo__isnull=True))
     return qs.filter(productor=usuario)
@@ -36,6 +36,8 @@ def n_pendientes(usuario):
 
 @login_required
 def lista(request):
+    if request.user.es_admin and not request.user.tiene_permiso("consultas"):
+        raise PermissionDenied
     qs = consultas_de(request.user)
     if not request.user.es_productor:
         qs = qs.annotate(

@@ -1,0 +1,72 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block admin_titulo %}{{ titulo }}{% endblock %}
+{% block admin_subtitulo %}Roles y permisos{% endblock %}
+{% block contenido %}
+<p class="volver"><a href="{% if el_rol %}{% url 'panel:rol' el_rol.pk %}{% else %}{% url 'panel:roles' %}{% endif %}">{% icono "atras" %}{% if el_rol %}{{ el_rol }}{% else %}Roles{% endif %}</a></p>
+<form method="post" class="form rol-form" novalidate>
+  {% csrf_token %}
+  {% if form.errors %}<div class="aviso error" role="alert">Revise los datos marcados para poder guardar.</div>{% endif %}
+
+  <section class="dash-tarjeta dash-bloque" aria-labelledby="t-datos-rol">
+    <div class="dash-bloque-cab"><h2 id="t-datos-rol">Datos del rol</h2></div>
+    {% if el_rol.sistema %}<p class="aviso">Es un rol del sistema: solo se puede cambiar la descripción.{% if el_rol.es_admin_total %} El Administrador siempre tiene todos los permisos.{% endif %}</p>{% endif %}
+    <div class="rol-form-datos">
+      {% for campo in form %}{% if campo.name != "permisos" %}
+      <div class="campo{% if campo.errors %} con-error{% endif %}">
+        <label for="{{ campo.id_for_label }}">{{ campo.label }}{% if not campo.field.required %} <small>(opcional)</small>{% endif %}</label>
+        {{ campo }}
+        {% if campo.help_text %}<div class="ayuda">{{ campo.help_text }}</div>{% endif %}
+        {% if campo.errors %}<div class="err">{{ campo.errors.0 }}</div>{% endif %}
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+  </section>
+
+  <section class="dash-tarjeta dash-bloque" aria-labelledby="t-permisos-rol" id="bloque-permisos">
+    <div class="dash-bloque-cab">
+      <h2 id="t-permisos-rol">Permisos en el panel</h2>
+      {% if not form.permisos.field.disabled %}<div class="rol-todos">
+        <button type="button" class="btn sec2 chico" data-marcar="1">Marcar todos</button>
+        <button type="button" class="btn sec2 chico" data-marcar="0">Quitar todos</button>
+      </div>{% endif %}
+    </div>
+    <p class="sec" id="permisos-no-aplica" hidden>Este tipo de cuenta no usa el panel, así que no lleva permisos.</p>
+    <div class="rol-permisos-grid" id="permisos-lista">
+      {% for op in form.permisos %}
+      <label class="rol-permiso">
+        {{ op.tag }}
+        <span><strong>{{ op.choice_label }}</strong><small>{% for c, d in form.ayudas_permisos.items %}{% if c == op.data.value %}{{ d }}{% endif %}{% endfor %}</small></span>
+      </label>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="botones">
+    {% if not el_rol.es_admin_total %}<button class="btn grande" type="submit">Guardar rol</button>{% endif %}
+    <a class="btn sec2" href="{% if el_rol %}{% url 'panel:rol' el_rol.pk %}{% else %}{% url 'panel:roles' %}{% endif %}">{% if el_rol.es_admin_total %}Volver{% else %}Cancelar{% endif %}</a>
+  </div>
+</form>
+
+<script>
+(function () {
+  var tipo = document.getElementById("{{ form.tipo.id_for_label }}");
+  var lista = document.getElementById("permisos-lista");
+  var aviso = document.getElementById("permisos-no-aplica");
+  var botones = document.querySelector(".rol-todos");
+  function actualizar() {
+    if (!tipo) return;
+    var panel = tipo.value === "admin";
+    lista.hidden = !panel;
+    aviso.hidden = panel;
+    if (botones) botones.hidden = !panel;
+  }
+  if (tipo) { tipo.addEventListener("change", actualizar); actualizar(); }
+  document.querySelectorAll("[data-marcar]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      lista.querySelectorAll("input[type=checkbox]").forEach(function (c) { c.checked = b.dataset.marcar === "1"; });
+    });
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}{{ el_rol }}{% endblock %}
+{% block admin_titulo %}Rol: {{ el_rol }}{% endblock %}
+{% block admin_subtitulo %}{{ el_rol.get_tipo_display }}{% endblock %}
+{% block contenido %}
+<p class="volver"><a href="{% url 'panel:roles' %}">{% icono "atras" %}Roles</a></p>
+<div class="dash">
+  <header class="dash-cab">
+    <div class="dash-cab-txt">
+      <h1>{{ el_rol }}</h1>
+      <p class="dash-cab-sub">{{ el_rol.descripcion|default:el_rol.get_tipo_display }}</p>
+    </div>
+    <div class="rol-acciones">
+      <a class="btn sec2 chico" href="{% url 'panel:rol_editar' el_rol.pk %}">{% if el_rol.sistema %}Ver permisos{% else %}Editar rol y permisos{% endif %}</a>
+      {% if not el_rol.sistema and not personas %}
+      <form method="post" action="{% url 'panel:rol_eliminar' el_rol.pk %}" data-confirmar="¿Borrar el rol «{{ el_rol }}»?" data-confirmar-boton="Borrar rol" data-confirmar-peligro>{% csrf_token %}
+        <button class="btn peligro chico" type="submit">Borrar rol</button>
+      </form>{% endif %}
+    </div>
+  </header>
+
+  <div class="rol-cuerpo">
+    <section class="dash-tarjeta dash-bloque" aria-labelledby="t-personas">
+      <div class="dash-bloque-cab"><h2 id="t-personas">Personas con este rol ({{ personas|length }})</h2></div>
+      {% if personas %}
+      <ul class="rol-personas">
+        {% for u in personas %}
+        <li class="{% if not u.is_active %}inactivo{% endif %}">
+          <span class="admin-top-foto rol-foto">{% if u.foto %}<img src="{{ u.foto.url }}" alt="">{% else %}{{ u.iniciales }}{% endif %}</span>
+          <span class="rol-persona-dat"><strong>{{ u }}</strong><small>Usuario {{ u.username }}{% if not u.is_active %} · inactivo{% endif %}{% if u.pk == user.pk %} · usted{% endif %}</small></span>
+          {% if otros_roles and u.pk != user.pk %}
+          <form method="post" action="{% url 'panel:persona_rol' u.pk %}" class="rol-mover">{% csrf_token %}
+            <label class="visualmente-oculto" for="rol-{{ u.pk }}">Cambiar rol de {{ u }}</label>
+            <select name="rol" id="rol-{{ u.pk }}">
+              <option value="{{ el_rol.pk }}" selected>{{ el_rol }}</option>
+              {% for o in otros_roles %}<option value="{{ o.pk }}">{{ o }}</option>{% endfor %}
+            </select>
+            <button class="btn sec2 chico" type="submit">Cambiar</button>
+          </form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="sec">Todavía nadie tiene este rol.{% if form %} Cree una cuenta abajo.{% endif %}</p>
+      {% endif %}
+    </section>
+
+    <aside class="rol-lado">
+      <section class="dash-tarjeta dash-bloque" aria-labelledby="t-permisos">
+        <div class="dash-bloque-cab"><h2 id="t-permisos">Permisos</h2></div>
+        {% if el_rol.tipo != "admin" %}
+        <p class="sec">Este rol no usa el panel de administración: entra a las pantallas de {{ el_rol.get_tipo_display|lower }}.</p>
+        {% else %}
+        <ul class="rol-permisos">
+          {% for c, nombre, desc, tiene in permisos %}
+          <li class="{% if tiene %}si{% else %}no{% endif %}"><span aria-hidden="true">{% if tiene %}✓{% else %}–{% endif %}</span><span><strong>{{ nombre }}</strong><small>{{ desc }}</small></span><span class="visualmente-oculto">{% if tiene %}permitido{% else %}no permitido{% endif %}</span></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </section>
+
+      {% if form %}
+      <section class="dash-tarjeta dash-bloque" aria-labelledby="t-cuenta">
+        <div class="dash-bloque-cab"><h2 id="t-cuenta">Crear cuenta con este rol</h2></div>
+        <form method="post" class="form" novalidate>{% csrf_token %}
+          {% include "includes/campos.html" %}
+          <div class="botones"><button class="btn petrol" type="submit">Crear cuenta</button></div>
+        </form>
+      </section>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

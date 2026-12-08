@@ -112,7 +112,7 @@ def lista(request):
     return render(
         request,
         "alertas/lista.html",
-        {"alertas": alertas, "anteriores": anteriores, "puede_crear": u.es_admin or u.es_agronomo},
+        {"alertas": alertas, "anteriores": anteriores, "puede_crear": u.tiene_permiso("alertas") or u.es_agronomo},
     )
 
 
@@ -131,7 +131,7 @@ def _ids(request, nombre):
     return [int(v) for v in request.GET.getlist(nombre) if v.isdigit()]
 
 
-@rol_requerido("agronomo")
+@rol_requerido("agronomo", permiso="alertas")
 def nueva(request):
     form = AlertaForm(request.POST or None, request.FILES or None, usuario=request.user)
     if request.method == "POST" and form.is_valid():
@@ -185,7 +185,7 @@ def nueva(request):
     return render(request, "alertas/nueva.html", contexto)
 
 
-@rol_requerido("agronomo")
+@rol_requerido("agronomo", permiso="alertas")
 def alcance(request):
     """Cuántos productores recibirían la alerta con esas zonas y cultivos (contador en vivo)."""
     zonas = Zona.objects.filter(pk__in=_ids(request, "zonas"))

@@ -9,6 +9,7 @@ from apps.catalogo import views as catalogo
 from apps.ciclos import views as ciclos
 from apps.consultas import views as consultas
 from apps.cuentas import views as cuentas
+from apps.cuentas import views_roles as cuentas_roles
 from apps.mercado import views as mercado
 from apps.reportes import views as reportes
 from apps.sitio import views as sitio
@@ -25,6 +26,12 @@ publico = [
 
 panel = [
     path("", cuentas.panel, name="inicio"),
+    path("roles/", cuentas_roles.roles, name="roles"),
+    path("roles/nuevo/", cuentas_roles.rol_nuevo, name="rol_nuevo"),
+    path("roles/<int:pk>/", cuentas_roles.rol_detalle, name="rol"),
+    path("roles/<int:pk>/editar/", cuentas_roles.rol_editar, name="rol_editar"),
+    path("roles/<int:pk>/borrar/", cuentas_roles.rol_eliminar, name="rol_eliminar"),
+    path("roles/persona/<int:pk>/", cuentas_roles.persona_cambiar_rol, name="persona_rol"),
     path("agronomos/", cuentas.agronomos, name="agronomos"),
     path("agronomos/nuevo/", cuentas.agronomo_nuevo, name="agronomo_nuevo"),
     path("agronomos/<int:pk>/estado/", cuentas.agronomo_estado, name="agronomo_estado"),

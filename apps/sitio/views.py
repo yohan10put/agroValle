@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.shortcuts import redirect, render
 
-from apps.cuentas.permisos import solo_admin
+from apps.cuentas.permisos import requiere_permiso
 
 from .forms import TextosForm
 from .models import TextoEditable
@@ -15,7 +15,7 @@ def _valor(sitio, clave):
     return destino
 
 
-@solo_admin
+@requiere_permiso("portada")
 def editar_textos(request):
     """Editar Misión, Visión, título y subtítulo de la portada (solo administrador)."""
     sitio = sitio_actual()

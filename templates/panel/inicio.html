@@ -13,10 +13,10 @@
     <p class="dash-cab-sub">Así va AgroValle hoy.</p>
   </div>
   <nav class="dash-atencion" aria-label="Pendientes">
-    <a class="dash-chip{% if n_sin_verificar %} pendiente{% endif %}" href="{% url 'panel:productores' %}?filtro=sin_verificar"><b>{{ n_sin_verificar }}</b> por verificar</a>
-    <a class="dash-chip{% if n_sin_agronomo %} pendiente{% endif %}" href="{% url 'panel:productores' %}?filtro=sin_agronomo"><b>{{ n_sin_agronomo }}</b> sin agrónomo</a>
-    <a class="dash-chip{% if n_revision %} pendiente{% endif %}" href="{% url 'panel:revision' %}"><b>{{ n_revision }}</b> en revisión</a>
-    <a class="dash-chip ok" href="{% url 'panel:agronomos' %}"><b>{{ n_agronomos }}</b> agrónomos</a>
+    {% if "productores" in mis_permisos %}<a class="dash-chip{% if n_sin_verificar %} pendiente{% endif %}" href="{% url 'panel:productores' %}?filtro=sin_verificar"><b>{{ n_sin_verificar }}</b> por verificar</a>{% endif %}
+    {% if "productores" in mis_permisos %}<a class="dash-chip{% if n_sin_agronomo %} pendiente{% endif %}" href="{% url 'panel:productores' %}?filtro=sin_agronomo"><b>{{ n_sin_agronomo }}</b> sin agrónomo</a>{% endif %}
+    {% if "revision" in mis_permisos %}<a class="dash-chip{% if n_revision %} pendiente{% endif %}" href="{% url 'panel:revision' %}"><b>{{ n_revision }}</b> en revisión</a>{% endif %}
+    {% if "roles" in mis_permisos %}<a class="dash-chip ok" href="{% url 'panel:agronomos' %}"><b>{{ n_agronomos }}</b> agrónomos</a>{% endif %}
   </nav>
 </header>
 

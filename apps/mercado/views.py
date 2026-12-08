@@ -6,7 +6,7 @@ from django.views.decorators.http import require_POST
 
 from apps.catalogo.models import Comunidad, Cultivo
 from apps.cuentas.models import Usuario
-from apps.cuentas.permisos import rol_requerido, solo_admin, solo_productor
+from apps.cuentas.permisos import requiere_permiso, rol_requerido, solo_productor
 from config.contenido_sitio import SITIO
 
 from . import avisos
@@ -160,7 +160,7 @@ def pedido_retirar(request, pk):
 # --- Administrador: moderación del mercado y compradores ------------------------------
 
 
-@solo_admin
+@requiere_permiso("mercado")
 def panel_mercado(request):
     """Todas las ofertas y pedidos (también los ocultos) para moderarlos."""
     tipo = request.GET.get("tipo", "productores")
@@ -184,7 +184,7 @@ def panel_mercado(request):
     )
 
 
-@solo_admin
+@requiere_permiso("mercado")
 @require_POST
 def panel_mercado_estado(request, tipo, pk):
     """Ocultar o volver a mostrar una oferta o un pedido."""
@@ -204,7 +204,7 @@ def panel_mercado_estado(request, tipo, pk):
     return redirect(f'{reverse("panel:mercado")}?tipo={destino}')
 
 
-@solo_admin
+@requiere_permiso("roles")
 def panel_compradores(request):
     compradores = (
         Usuario.objects.filter(rol=Usuario.Rol.COMPRADOR)
@@ -214,7 +214,7 @@ def panel_compradores(request):
     return render(request, "panel/compradores.html", {"compradores": compradores[:300]})
 
 
-@solo_admin
+@requiere_permiso("roles")
 @require_POST
 def panel_comprador_estado(request, pk):
     c = get_object_or_404(Usuario, pk=pk, rol=Usuario.Rol.COMPRADOR)

@@ -28,7 +28,7 @@ from .forms import (
     ZonaAgronomoForm,
 )
 from .models import Usuario
-from .permisos import solo_admin, solo_agronomo
+from .permisos import requiere_permiso, rol_requerido, solo_admin
 
 
 class EntrarView(auth_views.LoginView):
@@ -134,7 +134,7 @@ def perfil(request):
 # --- Agrónomo: registro de productores en campo -------------------------------
 
 
-@solo_agronomo
+@rol_requerido("agronomo", permiso="productores")
 def registrar_productor(request):
     form = RegistroProductorForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -235,7 +235,7 @@ def panel(request):
     return render(request, "panel/inicio.html", contexto)
 
 
-@solo_admin
+@requiere_permiso("roles")
 def agronomos(request):
     lista = Usuario.objects.filter(rol=Usuario.Rol.AGRONOMO).annotate(
         n_productores=Count("productores_asignados", distinct=True)
@@ -243,7 +243,7 @@ def agronomos(request):
     return render(request, "panel/agronomos.html", {"agronomos": lista})
 
 
-@solo_admin
+@requiere_permiso("roles")
 def agronomo_nuevo(request):
     form = AgronomoForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -253,7 +253,7 @@ def agronomo_nuevo(request):
     return render(request, "form.html", {"form": form, "titulo": "Nuevo agrónomo", "volver": "panel:agronomos"})
 
 
-@solo_admin
+@requiere_permiso("roles")
 @require_POST
 def agronomo_estado(request, pk):
     a = get_object_or_404(Usuario, pk=pk, rol=Usuario.Rol.AGRONOMO)
@@ -263,7 +263,7 @@ def agronomo_estado(request, pk):
     return redirect("panel:agronomos")
 
 
-@solo_admin
+@requiere_permiso("productores")
 def productores(request):
     qs = Usuario.objects.filter(rol=Usuario.Rol.PRODUCTOR).select_related("comunidad__zona", "agronomo")
     zona = request.GET.get("zona")
@@ -287,7 +287,7 @@ def productores(request):
     return render(request, "panel/productores.html", contexto)
 
 
-@solo_admin
+@requiere_permiso("productores")
 def productor_admin(request, pk):
     p = get_object_or_404(Usuario, pk=pk, rol=Usuario.Rol.PRODUCTOR)
     form = AsignarAgronomoForm(request.POST or None, instance=p)
@@ -334,7 +334,7 @@ def productor_admin(request, pk):
 PRODUCTORES = Q(usuarios__rol="productor")
 
 
-@solo_admin
+@requiere_permiso("zonas")
 def zonas(request):
     """Zonas y comunidades: crear, renombrar, desactivar y asignar agrónomo."""
     comunidades = Comunidad.objects.order_by("-activa", "nombre")
@@ -354,7 +354,7 @@ def zonas(request):
     return render(request, "panel/zonas.html", {"zonas": lista, "form": form})
 
 
-@solo_admin
+@requiere_permiso("zonas")
 def zona_editar(request, pk):
     zona = get_object_or_404(Zona.objects.select_related("agronomo"), pk=pk)
     form = ZonaAgronomoForm(instance=zona)
@@ -382,7 +382,7 @@ def zona_editar(request, pk):
     return render(request, "panel/zona.html", contexto)
 
 
-@solo_admin
+@requiere_permiso("zonas")
 @require_POST
 def zona_estado(request, pk):
     zona = get_object_or_404(Zona, pk=pk)
@@ -395,7 +395,7 @@ def zona_estado(request, pk):
     return redirect("panel:zona", pk=zona.pk)
 
 
-@solo_admin
+@requiere_permiso("zonas")
 def comunidad_editar(request, pk):
     c = get_object_or_404(Comunidad.objects.select_related("zona"), pk=pk)
     form = ComunidadForm(request.POST or None, instance=c)
@@ -407,7 +407,7 @@ def comunidad_editar(request, pk):
     return render(request, "form.html", {"form": form, "titulo": f"Comunidad {c.nombre}", "volver_url": volver})
 
 
-@solo_admin
+@requiere_permiso("zonas")
 @require_POST
 def comunidad_estado(request, pk):
     c = get_object_or_404(Comunidad, pk=pk)

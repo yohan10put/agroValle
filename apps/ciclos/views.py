@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from apps.catalogo.models import Cultivo
 from apps.consultas.views import n_pendientes
 from apps.cuentas.models import Usuario
-from apps.cuentas.permisos import puede_ver_productor, rol_requerido, solo_agronomo, solo_productor
+from apps.cuentas.permisos import puede_ver_productor, rol_requerido, solo_productor
 
 from .forms import ConfirmarActividadForm, CosechaForm, EmpezarCicloForm, ParcelaForm
 from .models import CicloCultivo, Parcela, RegistroActividad, hoy
@@ -270,7 +270,7 @@ def _resumen_productores(productores, fecha):
     return resultado
 
 
-@solo_agronomo
+@rol_requerido("agronomo", permiso="productores")
 def agronomo_inicio(request):
     productores = Usuario.objects.filter(rol=Usuario.Rol.PRODUCTOR, is_active=True).select_related("comunidad")
     if not request.user.es_admin:
@@ -287,7 +287,7 @@ def agronomo_inicio(request):
     )
 
 
-@solo_agronomo
+@rol_requerido("agronomo", permiso="productores")
 def agronomo_productor(request, pk):
     p = get_object_or_404(Usuario.objects.select_related("comunidad__zona"), pk=pk, rol=Usuario.Rol.PRODUCTOR)
     if not puede_ver_productor(request.user, p):

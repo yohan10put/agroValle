@@ -2939,3 +2939,73 @@ body.admin-shell {
 .perfil-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--e-4); }
 .perfil-datos > .aviso, .perfil-datos > .botones { grid-column: 1 / -1; }
 @media (max-width: 520px) { .perfil-datos { grid-template-columns: minmax(0, 1fr); } }
+
+/* ------------------------------------------------ Roles y permisos */
+.roles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--e-4); }
+.rol-card { padding: var(--e-5); display: flex; flex-direction: column; gap: var(--e-4); }
+.rol-card-cab { display: flex; align-items: center; gap: var(--e-3); }
+.rol-card-tit { flex: 1; min-width: 0; }
+.rol-card-tit h2 { margin: 0; font-size: var(--t-lg); color: var(--brand-petrol); }
+.rol-tipo { font-size: var(--t-xs); color: var(--text-secondary); }
+.rol-ico { width: 44px; height: 44px; border-radius: var(--r-2); display: grid; place-items: center; flex: none; }
+.rol-ico svg { width: 20px; height: 20px; }
+.rol-ico.tipo-admin { background: var(--brand-petrol); color: #FFFFFF; }
+.rol-ico.tipo-agronomo { background: var(--status-teal-soft); color: var(--status-teal); }
+.rol-ico.tipo-productor { background: var(--accent-coral-soft); color: var(--accent-coral-hover); }
+.rol-ico.tipo-comprador { background: var(--bg-muted); color: var(--brand-petrol); }
+.rol-desc { margin: 0; font-size: var(--t-sm); color: var(--text-secondary); line-height: 1.45; }
+.rol-datos { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); }
+.rol-datos > div { background: var(--bg-muted); border-radius: var(--r-1); padding: var(--e-2) var(--e-3); }
+.rol-datos dt { font-size: var(--t-xs); color: var(--text-secondary); }
+.rol-datos dd { margin: 2px 0 0; font-weight: 800; color: var(--text-primary); }
+.rol-datos dd .sec { font-weight: 500; font-size: var(--t-xs); }
+.rol-acciones { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-top: auto; align-items: center; }
+.rol-acciones form { margin: 0; }
+.rol-acciones .btn svg { width: 16px; height: 16px; }
+
+.rol-cuerpo { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--e-5); align-items: start; }
+.rol-lado { display: grid; gap: var(--e-5); }
+.rol-personas { list-style: none; margin: 0; padding: 0; display: grid; }
+.rol-personas li { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
+.rol-personas li:last-child { border-bottom: 0; }
+.rol-personas li.inactivo { opacity: .6; }
+.rol-foto { width: 38px; height: 38px; box-shadow: none; }
+.rol-persona-dat { flex: 1; min-width: 140px; display: grid; }
+.rol-persona-dat strong { font-size: var(--t-sm); color: var(--text-primary); }
+.rol-persona-dat small { font-size: var(--t-xs); color: var(--text-secondary); }
+.rol-mover { display: flex; gap: var(--e-2); align-items: center; margin: 0; }
+.rol-mover select { min-height: 40px; max-width: 180px; }
+.rol-permisos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-2); }
+.rol-permisos li { display: flex; gap: var(--e-3); align-items: flex-start; font-size: var(--t-sm); }
+.rol-permisos li > span:first-child { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 800; font-size: .75rem; }
+.rol-permisos li.si > span:first-child { background: var(--status-teal-soft); color: var(--status-teal); }
+.rol-permisos li.no > span:first-child { background: var(--bg-muted); color: var(--text-secondary); }
+.rol-permisos li.no strong { color: var(--text-secondary); font-weight: 600; }
+.rol-permisos small, .rol-permiso small { display: block; font-size: var(--t-xs); color: var(--text-secondary); }
+
+form.form.rol-form { display: grid; gap: var(--e-5); max-width: 980px; }
+.rol-cuerpo form.form { max-width: none; }
+.rol-form-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--e-4); }
+.rol-form-datos .campo:nth-child(2) { grid-column: 1 / -1; order: 3; }
+.rol-todos { display: flex; gap: var(--e-2); }
+.rol-permisos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--e-3); }
+.rol-permiso {
+  display: flex; gap: var(--e-3); align-items: flex-start;
+  padding: var(--e-3) var(--e-4);
+  border: 1px solid var(--border-subtle); border-radius: var(--r-2);
+  background: var(--bg-surface); cursor: pointer;
+  transition: border-color var(--dur-1), background var(--dur-1);
+}
+.rol-permiso:hover { border-color: var(--border-hover); }
+.rol-permiso:has(input:checked) { border-color: var(--status-teal); background: var(--status-teal-soft); }
+.rol-permiso:has(input:disabled) { cursor: default; }
+.rol-permiso input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--status-teal); flex: none; }
+.rol-permiso strong { font-size: var(--t-sm); color: var(--text-primary); }
+
+@media (max-width: 900px) {
+  .rol-cuerpo { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .rol-form-datos { grid-template-columns: minmax(0, 1fr); }
+  .rol-form-datos .campo:nth-child(2) { order: 0; }
+}

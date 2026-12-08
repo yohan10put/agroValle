@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Roles{% endblock %}
+{% block admin_titulo %}Roles y permisos{% endblock %}
+{% block admin_subtitulo %}Quién usa el sistema y qué puede hacer{% endblock %}
+{% block contenido %}
+<div class="dash">
+  <header class="dash-cab">
+    <div class="dash-cab-txt">
+      <h1>Roles</h1>
+      <p class="dash-cab-sub">Cada persona tiene un rol. El rol decide qué pantallas usa y, en el panel, qué módulos puede abrir.</p>
+    </div>
+    {% if puede_roles %}<a class="btn" href="{% url 'panel:rol_nuevo' %}">{% icono "mas" %} Nuevo rol</a>{% endif %}
+  </header>
+
+  <div class="roles-grid">
+    {% for r in roles %}{% if puede_roles or r.tipo == "productor" and r.sistema %}
+    <article class="dash-tarjeta rol-card">
+      <div class="rol-card-cab">
+        <span class="rol-ico tipo-{{ r.tipo }}">{% if r.tipo == "admin" %}{% icono "escudo" %}{% elif r.tipo == "agronomo" %}{% icono "hoja" %}{% elif r.tipo == "productor" %}{% icono "brote" %}{% else %}{% icono "canasta" %}{% endif %}</span>
+        <div class="rol-card-tit">
+          <h2>{{ r.nombre }}</h2>
+          <span class="rol-tipo">{{ r.get_tipo_display }}{% if r.sistema %} · del sistema{% endif %}</span>
+        </div>
+        {% if r.tipo == "productor" and r.sistema and n_sin_verificar %}<span class="admin-badge ambar" title="Productores por verificar">{{ n_sin_verificar }}</span>{% endif %}
+      </div>
+      {% if r.descripcion %}<p class="rol-desc">{{ r.descripcion }}</p>{% endif %}
+      <dl class="rol-datos">
+        <div><dt>Personas</dt><dd>{{ r.n_personas }}</dd></div>
+        <div><dt>Permisos del panel</dt><dd>
+          {% if r.tipo != "admin" %}<span class="sec">No usa el panel</span>
+          {% elif r.es_admin_total %}Todos
+          {% else %}{{ r.permisos_efectivos|length }} de {{ n_permisos }}{% endif %}
+        </dd></div>
+      </dl>
+      <div class="rol-acciones">
+        <a class="btn sec2 chico" href="{% if r.lista_url %}{% url r.lista_url %}{% else %}{% url 'panel:rol' r.pk %}{% endif %}">{% icono "personas" %} Ver personas</a>
+        {% if puede_roles %}<a class="btn sec2 chico" href="{% url 'panel:rol_editar' r.pk %}">{% if not r.sistema %}Editar permisos{% elif r.tipo == "admin" %}Ver permisos{% else %}Editar descripción{% endif %}</a>{% endif %}
+      </div>
+    </article>
+    {% endif %}{% endfor %}
+  </div>
+</div>
+{% endblock %}
