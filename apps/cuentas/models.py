@@ -35,6 +35,8 @@ class Usuario(AbstractUser):
     registrado_por = models.ForeignKey(
         "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
+    # Foto de perfil: se guarda recortada en cuadrado y reducida (ver PerfilFotoForm).
+    foto = models.ImageField("foto de perfil", upload_to="perfiles/", blank=True)
 
     class Meta:
         verbose_name = "usuario"
@@ -42,6 +44,12 @@ class Usuario(AbstractUser):
 
     def __str__(self):
         return self.get_full_name() or self.username
+
+    @property
+    def iniciales(self):
+        nombre = self.get_full_name() or self.username
+        letras = "".join(p[0] for p in nombre.split()[:2] if p).upper()
+        return letras or self.username[:2].upper()
 
     @property
     def es_admin(self):

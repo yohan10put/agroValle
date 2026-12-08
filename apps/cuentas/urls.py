@@ -12,4 +12,5 @@ urlpatterns = [
     path("registro/", views.registro, name="registro"),
     path("registro/comprador/", views.registro_comprador, name="registro_comprador"),
     path("inicio/", views.inicio, name="inicio"),
+    path("perfil/", views.perfil, name="perfil"),
 ]

@@ -1,0 +1,70 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Mi perfil{% endblock %}
+{% block admin_titulo %}Mi perfil{% endblock %}
+{% block admin_subtitulo %}Su foto y sus datos de cuenta{% endblock %}
+{% block contenido %}
+<div class="perfil-pagina">
+  <section class="tarjeta perfil-tarjeta" aria-labelledby="t-perfil">
+    <div class="perfil-cab">
+      <div class="perfil-foto-grande" id="perfil-vista">
+        {% if user.foto %}<img src="{{ user.foto.url }}" alt="Foto de perfil de {{ user }}">
+        {% else %}<span class="perfil-iniciales" aria-hidden="true">{{ user.iniciales }}</span>{% endif %}
+      </div>
+      <div>
+        <h1 id="t-perfil">{{ user.get_full_name|default:user.username }}</h1>
+        <p class="sec">{{ user.get_rol_display }} · usuario <strong>{{ user.username }}</strong></p>
+      </div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="form perfil-form">
+      {% csrf_token %}
+      {% if form.errors %}<div class="aviso error" role="alert">{{ form.foto.errors.0 }}</div>{% endif %}
+      {{ form.foto }}
+      <label class="perfil-elegir" for="{{ form.foto.id_for_label }}">
+        {% icono "camara" %}<span id="perfil-nombre-archivo">{% if user.foto %}Elegir otra foto{% else %}Elegir una foto{% endif %}</span>
+      </label>
+      <p class="ayuda">{{ form.foto.help_text }}</p>
+      <div class="botones">
+        <button class="btn" type="submit" id="perfil-guardar" disabled>Guardar foto</button>
+        {% if user.foto %}<button class="btn sec2" type="submit" name="accion" value="quitar" formnovalidate>Quitar foto</button>{% endif %}
+      </div>
+    </form>
+  </section>
+
+  <section class="tarjeta perfil-tarjeta" aria-labelledby="t-datos">
+    <div>
+      <h2 id="t-datos" class="perfil-sub">Mi nombre</h2>
+      <p class="sec">Así aparece en el menú, en los avisos y en las consultas. Para entrar sigue usando el usuario <strong>{{ user.username }}</strong>.</p>
+    </div>
+    <form method="post" class="form perfil-datos" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="datos">
+      {% include "includes/campos.html" with form=datos %}
+      <div class="botones">
+        <button class="btn petrol" type="submit">Guardar nombre</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<script>
+(function () {
+  var input = document.getElementById("{{ form.foto.id_for_label }}");
+  var vista = document.getElementById("perfil-vista");
+  var nombre = document.getElementById("perfil-nombre-archivo");
+  var guardar = document.getElementById("perfil-guardar");
+  if (!input) return;
+  input.addEventListener("change", function () {
+    var f = input.files && input.files[0];
+    guardar.disabled = !f;
+    if (!f) return;
+    nombre.textContent = f.name;
+    var img = document.createElement("img");
+    img.alt = "Vista previa de la nueva foto";
+    img.src = URL.createObjectURL(f);
+    vista.innerHTML = "";
+    vista.appendChild(img);
+  });
+})();
+</script>
+{% endblock %}

@@ -225,14 +225,19 @@ class AccesoRapidoTests(TestCase):
         self.assertEqual(r.status_code, 200)
         for texto in (
             "admin-sidebar",
-            "DASHBOARD",
+            "Panel principal",
             "Actividad por cultivo",
+            "Superficie por zona",
+        ):
+            self.assertContains(r, texto)
+        for texto in (
+            "t-modulos-todos",
+            "dash-calendario",
             "Registros y diagnósticos recientes",
             "Equipo y productores",
             "Consultas y alertas recientes",
-            "Módulos del sistema",
         ):
-            self.assertContains(r, texto)
+            self.assertNotContains(r, texto)
         self.client.force_login(self.prod)
         self.assertEqual(self.client.get(reverse("panel:inicio")).status_code, 403)
 
@@ -249,3 +254,91 @@ class AccesoRapidoTests(TestCase):
         r_mi = self.client.get(reverse("productor:inicio"))
         self.assertContains(r_mi, "Detector de enfermedades (foto)")
         self.assertContains(r_mi, "Ver enfermedades y plagas")
+
+
+class FotoPerfilTests(TestCase):
+    """Cambiar y quitar la foto de perfil."""
+
+    def setUp(self):
+        import tempfile
+
+        self.media = tempfile.mkdtemp(prefix="agrovalle-perfil-")
+        self.ajuste = self.settings(MEDIA_ROOT=self.media)
+        self.ajuste.enable()
+        self.u = Usuario.objects.create_user("admfoto", password="x", rol=Usuario.Rol.ADMIN, first_name="Ana")
+        self.client.force_login(self.u)
+
+    def tearDown(self):
+        import shutil
+
+        self.ajuste.disable()
+        shutil.rmtree(self.media, ignore_errors=True)
+
+    def _imagen(self, ancho=900, alto=600, nombre="foto.png"):
+        from io import BytesIO
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        buf = BytesIO()
+        Image.new("RGB", (ancho, alto), (200, 80, 60)).save(buf, "PNG")
+        return SimpleUploadedFile(nombre, buf.getvalue(), content_type="image/png")
+
+    def test_sube_foto_recortada_y_se_ve_en_el_panel(self):
+        from PIL import Image
+
+        r = self.client.post(reverse("cuentas:perfil"), {"foto": self._imagen()})
+        self.assertRedirects(r, reverse("cuentas:perfil"))
+        self.u.refresh_from_db()
+        self.assertTrue(self.u.foto.name.startswith("perfiles/"))
+        with Image.open(self.u.foto.path) as im:
+            self.assertEqual(im.size, (400, 400))
+        self.assertContains(self.client.get(reverse("panel:inicio")), self.u.foto.url)
+
+    def test_cambiar_foto_borra_la_anterior_y_quitar_la_elimina(self):
+        import os
+
+        self.client.post(reverse("cuentas:perfil"), {"foto": self._imagen()})
+        self.u.refresh_from_db()
+        primera = self.u.foto.path
+        self.client.post(reverse("cuentas:perfil"), {"foto": self._imagen(300, 500)})
+        self.u.refresh_from_db()
+        self.assertFalse(os.path.exists(primera))
+        segunda = self.u.foto.path
+        self.client.post(reverse("cuentas:perfil"), {"accion": "quitar"})
+        self.u.refresh_from_db()
+        self.assertFalse(self.u.foto)
+        self.assertFalse(os.path.exists(segunda))
+
+    def test_rechaza_archivo_que_no_es_imagen(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        r = self.client.post(reverse("cuentas:perfil"), {"foto": SimpleUploadedFile("x.png", b"no soy imagen")})
+        self.assertEqual(r.status_code, 200)
+        self.u.refresh_from_db()
+        self.assertFalse(self.u.foto)
+
+    def test_requiere_sesion(self):
+        self.client.logout()
+        r = self.client.get(reverse("cuentas:perfil"))
+        self.assertEqual(r.status_code, 302)
+
+
+class NombrePerfilTests(TestCase):
+    def setUp(self):
+        self.u = Usuario.objects.create_user("admnom", password="x", rol=Usuario.Rol.ADMIN, first_name="Ana", last_name="Rojas")
+        self.client.force_login(self.u)
+
+    def test_cambia_nombre_y_apellido_sin_tocar_el_usuario(self):
+        r = self.client.post(reverse("cuentas:perfil"), {"accion": "datos", "first_name": "  María  José ", "last_name": "Pérez"})
+        self.assertRedirects(r, reverse("cuentas:perfil"))
+        self.u.refresh_from_db()
+        self.assertEqual((self.u.first_name, self.u.last_name, self.u.username), ("María José", "Pérez", "admnom"))
+        self.assertContains(self.client.get(reverse("panel:inicio")), "María José Pérez")
+
+    def test_nombre_vacio_no_se_guarda(self):
+        r = self.client.post(reverse("cuentas:perfil"), {"accion": "datos", "first_name": "", "last_name": "X"})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Revise")
+        self.u.refresh_from_db()
+        self.assertEqual(self.u.first_name, "Ana")

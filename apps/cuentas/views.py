@@ -21,6 +21,8 @@ from .forms import (
     AsignarAgronomoForm,
     ComunidadForm,
     EntrarForm,
+    PerfilDatosForm,
+    PerfilFotoForm,
     RegistroCompradorForm,
     RegistroProductorForm,
     ZonaAgronomoForm,
@@ -99,6 +101,36 @@ def inicio(request):
     return redirect("publico:ofertas")
 
 
+@login_required
+def perfil(request):
+    """Mi perfil: cambiar nombre y apellido, y cambiar o quitar la foto."""
+    u = request.user
+    form = PerfilFotoForm()
+    datos = PerfilDatosForm(instance=u)
+    if request.method == "POST":
+        if request.POST.get("accion") == "datos":
+            datos = PerfilDatosForm(request.POST, instance=u)
+            if datos.is_valid():
+                datos.save()
+                messages.success(request, "Nombre actualizado.")
+                return redirect("cuentas:perfil")
+            u.refresh_from_db()
+            return render(request, "cuentas/perfil.html", {"form": form, "datos": datos})
+        if request.POST.get("accion") == "quitar":
+            if u.foto:
+                u.foto.delete(save=False)
+                u.foto = ""
+                u.save(update_fields=["foto"])
+                messages.success(request, "Foto de perfil quitada.")
+            return redirect("cuentas:perfil")
+        form = PerfilFotoForm(request.POST, request.FILES)
+        if form.is_valid():
+            form.guardar(u)
+            messages.success(request, "Foto de perfil actualizada.")
+            return redirect("cuentas:perfil")
+    return render(request, "cuentas/perfil.html", {"form": form, "datos": datos})
+
+
 # --- Agrónomo: registro de productores en campo -------------------------------
 
 
@@ -120,12 +152,8 @@ def registrar_productor(request):
 
 @solo_admin
 def panel(request):
-    import calendar
-    from datetime import datetime, time
-    from apps.alertas.models import Alerta
-    from apps.consultas.models import Consulta
-    from apps.enfermedades.models import AnalisisImagen, Enfermedad
-    from apps.mercado.models import Oferta, Pedido
+    from apps.enfermedades.models import AnalisisImagen
+    from apps.mercado.models import Oferta
 
     hoy = timezone.localdate()
     productores = Usuario.objects.filter(rol=Usuario.Rol.PRODUCTOR)
@@ -191,149 +219,6 @@ def panel(request):
         for g in grupos_brutos
     ]
 
-    # Calendario real del mes + eventos en los próximos/últimos meses
-    eventos_cal = {}
-
-    def _add_ev(fecha_obj, titulo, color):
-        if not fecha_obj:
-            return
-        k = fecha_obj.isoformat()
-        eventos_cal.setdefault(k, []).append({"titulo": titulo, "color": color})
-
-    _add_ev(hoy, "Hoy", "azul")
-    for c in CicloCultivo.objects.select_related("cultivo").order_by("-fecha_inicio")[:25]:
-        _add_ev(c.fecha_inicio, f"Siembra: {c.cultivo.nombre}", "verde")
-    for al in Alerta.objects.order_by("-creada")[:15]:
-        _add_ev(timezone.localdate(al.creada), f"Alerta: {al.titulo}", "rosa")
-        _add_ev(al.vigente_hasta, f"Fin alerta: {al.titulo}", "ambar")
-    for an in AnalisisImagen.objects.select_related("enfermedad_principal").order_by("-creado")[:15]:
-        etq = an.enfermedad_principal.nombre if an.enfermedad_principal else "Escaneo IA"
-        _add_ev(timezone.localdate(an.creado), f"IA: {etq}", "ambar" if an.estado_salud == "no_planta" else "rosa")
-
-    meses_es = [
-        "", "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
-        "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE",
-    ]
-    cal = calendar.Calendar(firstweekday=0)
-    cal_semanas = []
-    for semana in cal.monthdatescalendar(hoy.year, hoy.month):
-        fila = []
-        for d in semana:
-            evs = eventos_cal.get(d.isoformat(), [])
-            color = "azul" if d == hoy else (evs[0]["color"] if evs else "")
-            fila.append({
-                "dia": d.day,
-                "en_mes": d.month == hoy.month,
-                "es_hoy": d == hoy,
-                "color": color,
-                "tooltip": " · ".join(e["titulo"] for e in evs[:2]),
-            })
-        cal_semanas.append(fila)
-
-    # Registros y diagnósticos recientes (tabla principal)
-    registros_mix = []
-    for c in CicloCultivo.objects.select_related("productor", "cultivo").order_by("-creado")[:4]:
-        color_c = "verde" if c.estado == CicloCultivo.Estado.ACTIVO else ("azul" if c.estado == CicloCultivo.Estado.COSECHADO else "rosa")
-        registros_mix.append({
-            "ts": c.creado,
-            "nombre": str(c.productor),
-            "detalle": f"{c.cultivo.nombre} · {c.superficie_ha} ha",
-            "fecha": c.fecha_inicio,
-            "estado": c.get_estado_display(),
-            "color": color_c,
-            "url": reverse("panel:productor", args=[c.productor_id]),
-        })
-    for an in AnalisisImagen.objects.select_related("usuario", "cultivo", "enfermedad_principal").order_by("-creado")[:4]:
-        if an.estado_salud == "no_planta":
-            est, col = "No planta", "ambar"
-        elif an.estado_salud == "sana":
-            est, col = "Hoja sana", "verde"
-        elif an.estado_salud == "enferma":
-            est, col = f"IA {an.confianza_pct}%", "rosa"
-        else:
-            est, col = "Vigilar", "ambar"
-        nombre_u = str(an.usuario) if an.usuario else "Visitante web"
-        det = an.enfermedad_principal.nombre if an.enfermedad_principal else (an.cultivo.nombre if an.cultivo else "Diagnóstico visual")
-        registros_mix.append({
-            "ts": an.creado,
-            "nombre": nombre_u,
-            "detalle": det,
-            "fecha": timezone.localdate(an.creado),
-            "estado": est,
-            "color": col,
-            "url": reverse("enfermedades:resultado", args=[an.pk]),
-        })
-    for of in Oferta.objects.select_related("productor", "cultivo").order_by("-creada")[:3]:
-        registros_mix.append({
-            "ts": of.creada,
-            "nombre": str(of.productor),
-            "detalle": f"Oferta: {of.cultivo.nombre}",
-            "fecha": timezone.localdate(of.creada),
-            "estado": "En mercado" if of.activa else "Pausada",
-            "color": "azul" if of.activa else "ambar",
-            "url": reverse("panel:mercado"),
-        })
-    # Equipo y productores (tarjetas de contactos)
-    colores_avatar = ["rosa", "morado", "ambar", "azul"]
-    contactos_panel = []
-    usuarios_contacto = list(
-        Usuario.objects.filter(rol__in=[Usuario.Rol.AGRONOMO, Usuario.Rol.PRODUCTOR], is_active=True)
-        .select_related("comunidad")
-        .order_by("rol", "-id")[:6]
-    )
-    for idx, usr in enumerate(usuarios_contacto):
-        nom = usr.get_full_name() or usr.username
-        partes = [p[0].upper() for p in nom.split()[:2] if p]
-        iniciales = "".join(partes) or usr.username[:2].upper()
-        sub = "Agrónomo" if usr.es_agronomo else (str(usr.comunidad) if usr.comunidad else "Productor")
-        contactos_panel.append({
-            "nombre": nom,
-            "subtexto": f"{sub} · {usr.username}",
-            "iniciales": iniciales,
-            "color": colores_avatar[idx % len(colores_avatar)],
-            "url": reverse("panel:agronomos") if usr.es_agronomo else reverse("panel:productor", args=[usr.pk]),
-        })
-
-    # Actividad reciente (consultas y alertas)
-    feed_mix = []
-    for q in Consulta.objects.select_related("productor").prefetch_related("mensajes").order_by("-actualizada")[:4]:
-        ultimo_msg = q.mensajes.last()
-        if q.estado == Consulta.Estado.ABIERTA:
-            etq, col = "Responder", "rosa"
-        elif q.estado == Consulta.Estado.RESPONDIDA:
-            etq, col = "Respondida", "verde"
-        else:
-            etq, col = "Cerrada", "azul"
-        feed_mix.append({
-            "ts": q.actualizada,
-            "autor": str(q.productor),
-            "accion": "consultó sobre",
-            "titulo": q.asunto,
-            "texto": ultimo_msg.texto if ultimo_msg else "Sin mensajes adicionales.",
-            "etiqueta": etq,
-            "color": col,
-            "url": reverse("consultas:detalle", args=[q.pk]),
-        })
-    for al in Alerta.objects.select_related("autor").order_by("-creada")[:3]:
-        feed_mix.append({
-            "ts": al.creada,
-            "autor": str(al.autor) if al.autor else "Administración",
-            "accion": "emitió aviso",
-            "titulo": al.titulo,
-            "texto": al.mensaje,
-            "etiqueta": "Vigente" if al.vigente else "Finalizada",
-            "color": "ambar" if al.es_urgente else "verde",
-            "url": reverse("alertas:detalle", args=[al.pk]),
-        })
-
-    def _norm_dt(val):
-        if isinstance(val, datetime):
-            return val
-        return timezone.make_aware(datetime.combine(val, time.min))
-
-    actividad_feed = sorted(feed_mix, key=lambda x: _norm_dt(x["ts"]), reverse=True)[:4]
-    ultimos_registros = sorted(registros_mix, key=lambda x: _norm_dt(x["ts"]), reverse=True)[:6]
-
     contexto = {
         "n_productores": productores.count(),
         "n_sin_verificar": productores.filter(verificado=False, is_active=True).count(),
@@ -341,25 +226,11 @@ def panel(request):
         "n_agronomos": Usuario.objects.filter(rol=Usuario.Rol.AGRONOMO, is_active=True).count(),
         "n_revision": Cultivo.objects.filter(estado=Cultivo.Estado.REVISION).count(),
         "n_ciclos": activos.count(),
-        "n_enfermedades": Enfermedad.objects.filter(activa=True).count(),
         "n_analisis": AnalisisImagen.objects.count(),
-        "n_ofertas": Oferta.objects.visibles().count(),
-        "n_pedidos": Pedido.objects.visibles().count(),
-        "n_consultas_abiertas": Consulta.objects.filter(estado=Consulta.Estado.ABIERTA).count(),
-        "n_alertas_vigentes": Alerta.objects.filter(vigente_hasta__gte=hoy).count(),
         "superficie": activos.aggregate(s=Sum("superficie_ha"))["s"] or 0,
         "por_cultivo": por_cultivo,
         "por_zona": por_zona,
         "grafico_grupos": grafico_grupos,
-        "cal_mes_titulo": f"{meses_es[hoy.month]} {hoy.year}",
-        "cal_anio": hoy.year,
-        "cal_mes": hoy.month,
-        "cal_hoy": hoy.isoformat(),
-        "cal_semanas": cal_semanas,
-        "cal_eventos": eventos_cal,
-        "ultimos_registros": ultimos_registros,
-        "contactos_panel": contactos_panel,
-        "actividad_feed": actividad_feed,
     }
     return render(request, "panel/inicio.html", contexto)
 

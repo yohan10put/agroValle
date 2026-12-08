@@ -173,3 +173,66 @@ class ComunidadForm(forms.ModelForm):
             zonas = zonas | Zona.objects.filter(pk=self.instance.zona_id)
         self.fields["zona"].queryset = zonas.distinct()
         self.fields["zona"].empty_label = None
+
+
+class PerfilDatosForm(forms.ModelForm):
+    """Nombre y apellido que se muestran en el sistema (no cambia el usuario para entrar)."""
+
+    class Meta:
+        model = Usuario
+        fields = ["first_name", "last_name"]
+        labels = {"first_name": "Nombre", "last_name": "Apellido"}
+        widgets = {
+            "first_name": forms.TextInput(attrs={"autocomplete": "given-name"}),
+            "last_name": forms.TextInput(attrs={"autocomplete": "family-name"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["first_name"].required = True
+
+    def clean_first_name(self):
+        return " ".join(self.cleaned_data["first_name"].split())
+
+    def clean_last_name(self):
+        return " ".join(self.cleaned_data["last_name"].split())
+
+
+class PerfilFotoForm(forms.Form):
+    """Sube una foto de perfil: se recorta en cuadrado (centro) y se reduce a 400 px."""
+
+    MAX_MB = 5
+    LADO = 400
+
+    foto = forms.ImageField(
+        label="Nueva foto",
+        widget=forms.FileInput(attrs={"accept": "image/*", "class": "perfil-input"}),
+        help_text="JPG o PNG, hasta 5 MB. Se recorta en cuadrado.",
+    )
+
+    def clean_foto(self):
+        f = self.cleaned_data["foto"]
+        if f.size > self.MAX_MB * 1024 * 1024:
+            raise forms.ValidationError(f"La foto pesa más de {self.MAX_MB} MB. Elija una más liviana.")
+        return f
+
+    def guardar(self, usuario):
+        import uuid
+        from io import BytesIO
+
+        from django.core.files.base import ContentFile
+        from PIL import Image, ImageOps
+
+        f = self.cleaned_data["foto"]
+        f.seek(0)
+        im = ImageOps.exif_transpose(Image.open(f)).convert("RGB")
+        im = ImageOps.fit(im, (self.LADO, self.LADO), Image.Resampling.LANCZOS)
+        buf = BytesIO()
+        im.save(buf, "JPEG", quality=85, optimize=True)
+
+        anterior = usuario.foto.name if usuario.foto else ""
+        usuario.foto.save(f"perfil-{usuario.pk}-{uuid.uuid4().hex[:8]}.jpg", ContentFile(buf.getvalue()), save=False)
+        usuario.save(update_fields=["foto"])
+        if anterior:
+            usuario.foto.storage.delete(anterior)
+        return usuario

@@ -67,7 +67,7 @@ def menu(request):
             ("Reportes", reverse("panel:reportes"), "grafico", 0, ""),
         ]
         items_sidebar = [
-            ("Panel", reverse("panel:inicio"), "casa", 0, ""),
+            ("Inicio", reverse("panel:inicio"), "casa", 0, ""),
             ("Productores", reverse("panel:productores"), "personas", n_sin_verif, "ambar"),
             ("Agrónomos", reverse("panel:agronomos"), "persona", 0, ""),
             ("Revisión", reverse("panel:revision"), "check", n_revision, "rosa"),
