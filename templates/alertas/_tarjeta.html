@@ -1,0 +1,36 @@
+{% load agro %}
+<a class="al-card {{ a.tipo }}{% if not a.vigente %} pasada{% endif %}" href="{% url 'alertas:detalle' a.pk %}">
+  <span class="al-media">{% if a.foto %}<img src="{{ a.foto.url }}" alt="" loading="lazy">{% else %}<span class="al-emoji" aria-hidden="true">{{ a.tipo_emoji }}</span>{% endif %}
+    <span class="al-chip tipo al-sobre">{{ a.tipo_emoji }} {{ a.tipo_nombre }}</span></span>
+  <span class="al-cuerpo">
+    <span class="al-chips">
+      {% if a.vigente %}
+      <span class="al-chip {% if a.es_urgente %}urgente{% else %}suave{% endif %}">{% if a.es_urgente %}Urgente{% else %}{{ a.get_urgencia_display }}{% endif %}</span>
+      <span class="al-chip suave">{% icono "calendario" %}{% if a.dias_restantes == 0 %}Vence hoy{% elif a.dias_restantes == 1 %}Vence mañana{% else %}Hasta el {{ a.vigente_hasta|date:"d/m" }}{% endif %}</span>
+      {% else %}
+      <span class="al-chip suave">Ya pasó · {{ a.creada|date:"d/m/Y" }}</span>
+      {% endif %}
+    </span>
+    <strong class="al-titulo">{{ a.titulo }}</strong>
+    <span class="al-msg">{{ a.mensaje|truncatechars:160 }}</span>
+    {% if destacada %}
+    <span class="al-resumen">
+      <span class="al-dato"><small>{% icono "mapa" %}Para</small><b>{{ a.texto_zonas }}</b></span>
+      <span class="al-dato"><small>{% icono "hoja" %}Cultivos</small><b>{{ a.texto_cultivos }}</b></span>
+      {% if puede_crear %}<span class="al-dato"><small>{% icono "personas" %}Llegó a</small><b>{{ a.n_destinatarios }} productor{{ a.n_destinatarios|pluralize:"es" }}</b></span>{% endif %}
+      <span class="al-dato"><small>{% icono "persona" %}Enviada por</small><b>{{ a.autor|default:"la universidad" }}</b><em>{{ a.creada|date:"d/m/Y H:i" }}</em></span>
+    </span>
+    <span class="al-vigencia">
+      <span class="al-vig-txt"><b>{% if a.dias_restantes == 0 %}Vence hoy{% elif a.dias_restantes == 1 %}Queda 1 día{% else %}Quedan {{ a.dias_restantes }} días{% endif %}</b><small>vigente hasta el {{ a.vigente_hasta|date:"d/m/Y" }}</small></span>
+      <span class="al-barra" role="progressbar" aria-valuenow="{{ a.porcentaje_restante }}" aria-valuemin="0" aria-valuemax="100" aria-label="Vigencia restante"><span style="width: {{ a.porcentaje_restante }}%"></span></span>
+    </span>
+    {% else %}
+    <span class="al-meta">
+      <span>{% icono "mapa" %}{{ a.texto_zonas }}</span>
+      <span>{% icono "hoja" %}{{ a.texto_cultivos }}</span>
+      {% if puede_crear %}<span>{% icono "personas" %}{{ a.n_destinatarios }} productor{{ a.n_destinatarios|pluralize:"es" }}</span>{% endif %}
+    </span>
+    {% endif %}
+  </span>
+  <span class="al-ir">Leer alerta {% icono "flecha" %}</span>
+</a>

@@ -102,6 +102,36 @@ class Alerta(models.Model):
         return TipoAlerta.etiqueta(self.tipo)
 
     @property
+    def tipo_info(self):
+        """(emoji, nombre) del tipo, para mostrarlos por separado."""
+        if not hasattr(self, "_tipo_info"):
+            t = TipoAlerta.objects.filter(slug=self.tipo).first()
+            self._tipo_info = (t.emoji, t.nombre) if t else ("📢", str(self.tipo).replace("-", " ").capitalize())
+        return self._tipo_info
+
+    @property
+    def tipo_emoji(self):
+        return self.tipo_info[0]
+
+    @property
+    def tipo_nombre(self):
+        return self.tipo_info[1]
+
+    @property
+    def dias_restantes(self):
+        return (self.vigente_hasta - timezone.localdate()).days
+
+    @property
+    def dias_vigencia(self):
+        """Días totales entre el envío y el vencimiento (mínimo 1)."""
+        return max((self.vigente_hasta - timezone.localdate(self.creada)).days, 1)
+
+    @property
+    def porcentaje_restante(self):
+        """Qué parte de la vigencia queda (0–100), para la barra."""
+        return max(0, min(100, round(100 * max(self.dias_restantes, 0) / self.dias_vigencia)))
+
+    @property
     def vigente(self):
         return self.vigente_hasta >= timezone.localdate()
 

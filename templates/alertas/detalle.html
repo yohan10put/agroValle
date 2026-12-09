@@ -2,17 +2,32 @@
 {% block titulo %}{{ alerta.titulo }}{% endblock %}
 {% block contenido %}
 <p class="volver"><a href="{% url 'alertas:lista' %}">{% icono "atras" %}Volver</a></p>
-<header class="cab-foto"><h1>{{ alerta.titulo }}</h1></header>
-<div class="tarjeta alerta {{ alerta.tipo }}">
-  <p><span class="etq {% if alerta.vigente %}ambar{% else %}gris{% endif %}">{{ alerta.get_tipo_display }}{% if not alerta.vigente %} · ya pasó{% endif %}</span>
-    <span class="etq {% if alerta.es_urgente and alerta.vigente %}rojo{% else %}gris{% endif %}">{{ alerta.get_urgencia_display }}</span></p>
-  <p>{{ alerta.mensaje|linebreaksbr }}</p>
-  {% if alerta.foto %}<img src="{{ alerta.foto.url }}" alt="" class="foto-reg">{% endif %}
-  <p class="sec">{{ alerta.texto_zonas }} · {{ alerta.texto_cultivos }} ·
-    vigente hasta el {{ alerta.vigente_hasta|date:"d/m/Y" }}<br>
-    Enviada por {{ alerta.autor|default:"la universidad" }} el {{ alerta.creada|date:"d/m/Y H:i" }}
-    {% if not user.es_productor %}· llegó a {{ alerta.n_destinatarios }} productor{{ alerta.n_destinatarios|pluralize:"es" }}{% endif %}</p>
-</div>
+<article class="al-det {{ alerta.tipo }}{% if not alerta.vigente %} pasada{% endif %}{% if alerta.foto %} con-foto{% endif %}">
+  {% if alerta.foto %}
+  <a class="al-det-media" href="{{ alerta.foto.url }}" target="_blank" rel="noopener" title="Ver la foto completa">
+    <img src="{{ alerta.foto.url }}" alt="Foto de la alerta: {{ alerta.titulo }}">
+  </a>
+  {% endif %}
+  <div class="al-det-info">
+    <div class="al-chips">
+      <span class="al-chip tipo">{{ alerta.tipo_emoji }} {{ alerta.tipo_nombre }}</span>
+      {% if alerta.vigente %}
+      <span class="al-chip {% if alerta.es_urgente %}urgente{% else %}suave{% endif %}">{% if alerta.es_urgente %}Urgente{% else %}{{ alerta.get_urgencia_display }}{% endif %}</span>
+      <span class="al-chip suave">{% icono "calendario" %}{% if alerta.dias_restantes == 0 %}Vence hoy{% elif alerta.dias_restantes == 1 %}Vence mañana{% else %}Faltan {{ alerta.dias_restantes }} días{% endif %}</span>
+      {% else %}<span class="al-chip suave">Ya pasó</span>{% endif %}
+    </div>
+    <h1>{{ alerta.titulo }}</h1>
+    <div class="al-det-msg"><small>Mensaje</small><p>{{ alerta.mensaje|linebreaksbr }}</p></div>
+
+    <dl class="al-datos">
+      <div><dt>{% icono "mapa" %}Para</dt><dd>{{ alerta.texto_zonas }}</dd></div>
+      <div><dt>{% icono "hoja" %}Cultivos</dt><dd>{{ alerta.texto_cultivos }}</dd></div>
+      <div><dt>{% icono "calendario" %}{% if alerta.vigente %}Vigente hasta{% else %}Venció el{% endif %}</dt><dd>{{ alerta.vigente_hasta|date:"d/m/Y" }}</dd></div>
+      {% if not user.es_productor %}<div><dt>{% icono "personas" %}Llegó a</dt><dd>{{ alerta.n_destinatarios }} productor{{ alerta.n_destinatarios|pluralize:"es" }}</dd></div>{% endif %}
+      <div class="ancho"><dt>{% icono "persona" %}Enviada por</dt><dd>{{ alerta.autor|default:"la universidad" }} <small>el {{ alerta.creada|date:"d/m/Y" }} a las {{ alerta.creada|date:"H:i" }}</small></dd></div>
+    </dl>
+  </div>
+</article>
 {% if user.es_productor %}
 <a class="btn bloque sec2" href="{% url 'consultas:nueva' %}">{% icono "chat" %} Tengo una duda: consultar al agrónomo</a>
 {% endif %}
