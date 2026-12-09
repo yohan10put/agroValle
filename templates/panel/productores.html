@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Productores{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'panel:roles' %}">{% icono "atras" %}Roles</a></p>
+<p class="volver"><a href="{% url 'panel:roles' %}">{% icono "atras" %}Volver</a></p>
 <h1>Productores</h1>
 <form method="get" class="filtros">
   <input type="search" name="q" value="{{ q }}" placeholder="Nombre o celular">

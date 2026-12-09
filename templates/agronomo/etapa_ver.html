@@ -3,7 +3,7 @@
 {% block contenido %}
 {# Ver una etapa: imagen, información importante y sus actividades. #}
 <div class="ce cf">
-<p class="volver"><a href="{% url 'agronomo:cultivo' cultivo.pk %}">{% icono "atras" %}{{ cultivo.nombre }}</a></p>
+<p class="volver"><a href="{% url 'agronomo:cultivo' cultivo.pk %}">{% icono "atras" %}Volver</a></p>
 
 <section class="ve-cab">
   <div class="ve-img">{% if etapa.imagen %}<img src="{{ etapa.imagen.url }}" alt="Imagen de la etapa {{ etapa.nombre }}">{% else %}{% icono "brote" %}{% endif %}</div>

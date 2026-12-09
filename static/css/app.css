@@ -834,17 +834,19 @@ details.plan .det li { margin-bottom: var(--e-2); }
 .tabla tr.pasado td { color: var(--peligro); }
 
 /* ------------------------------------------------- vistas internas comunes */
-/* Enlace "volver" arriba de cada pantalla interna */
-.volver { margin: 0 0 var(--e-3); }
+/* Botón "Volver" arriba a la izquierda de cada pantalla interna (siempre dice solo "Volver") */
+.volver { margin: 0 0 var(--e-4); }
 .volver a {
-  display: inline-flex; align-items: center; gap: 2px; min-height: var(--toque);
-  margin-left: -6px; padding: 0 10px 0 4px; border-radius: var(--r-2);
-  color: var(--texto-2); font-weight: 600; font-size: var(--t-sm); text-decoration: none;
-  transition: background-color var(--dur-1), color var(--dur-1);
+  display: inline-flex; align-items: center; gap: 4px; min-height: 40px;
+  padding: 0 16px 0 10px; border: 1px solid var(--borde); border-radius: var(--r-pill);
+  background: var(--superficie); box-shadow: var(--sombra);
+  color: var(--marca-texto); font-weight: 600; font-size: var(--t-sm); line-height: 1; text-decoration: none;
+  transition: background-color var(--dur-1), border-color var(--dur-1), color var(--dur-1);
 }
-.volver a svg { width: 20px; height: 20px; transition: translate var(--dur-2) var(--curva-salida); }
+.volver a svg { width: 18px; height: 18px; flex: none; transition: translate var(--dur-2) var(--curva-salida); }
+.volver a:focus-visible { outline: 2px solid var(--marca-texto); outline-offset: 2px; }
 @media (hover: hover) {
-  .volver a:hover { background: var(--superficie-2); color: var(--texto); }
+  .volver a:hover { background: var(--superficie-2); border-color: var(--border-hover); color: var(--texto); }
   .volver a:hover svg { translate: -3px 0; }
 }
 

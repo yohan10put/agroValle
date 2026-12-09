@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% load agro humanize %}
 {% block titulo %}{{ ciclo.cultivo }}{% endblock %}
 {% block contenido %}
-{% if es_dueno %}<p class="volver"><a href="{% url 'productor:inicio' %}">{% icono "atras" %}Inicio</a></p>
-{% else %}<p class="volver"><a href="{% url 'agronomo:productor' ciclo.productor_id %}">{% icono "atras" %}{{ ciclo.productor }}</a></p>{% endif %}
+{% if es_dueno %}<p class="volver"><a href="{% url 'productor:inicio' %}">{% icono "atras" %}Volver</a></p>
+{% else %}<p class="volver"><a href="{% url 'agronomo:productor' ciclo.productor_id %}">{% icono "atras" %}Volver</a></p>{% endif %}
 
 <h1>{{ ciclo.cultivo|emoji }} {{ ciclo.cultivo }} <small class="sec">{% if ciclo.variedad %}· {{ ciclo.variedad }}{% endif %}</small></h1>
 <p class="sec">{{ ciclo.parcela.nombre }} · {{ ciclo.superficie_ha }} ha ·

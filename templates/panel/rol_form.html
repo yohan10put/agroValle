@@ -3,7 +3,7 @@
 {% block admin_titulo %}{{ titulo }}{% endblock %}
 {% block admin_subtitulo %}Roles y permisos{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% if el_rol %}{% url 'panel:rol' el_rol.pk %}{% else %}{% url 'panel:roles' %}{% endif %}">{% icono "atras" %}{% if el_rol %}{{ el_rol }}{% else %}Roles{% endif %}</a></p>
+<p class="volver"><a href="{% if el_rol %}{% url 'panel:rol' el_rol.pk %}{% else %}{% url 'panel:roles' %}{% endif %}">{% icono "atras" %}Volver</a></p>
 <form method="post" class="form rol-form" novalidate>
   {% csrf_token %}
   {% if form.errors %}<div class="aviso error" role="alert">Revise los datos marcados para poder guardar.</div>{% endif %}

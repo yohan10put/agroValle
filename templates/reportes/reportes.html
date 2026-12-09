@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load humanize agro %}
 {% block titulo %}Reportes{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'panel:inicio' %}">{% icono "atras" %}Panel</a></p>
+<p class="volver"><a href="{% url 'panel:inicio' %}">{% icono "atras" %}Volver</a></p>
 <div class="fila"><h1>Reportes</h1>
   <a class="btn sec2 chico" href="{% url 'panel:exportar_ciclos' %}" hx-boost="false">{% icono "descarga" %} Descargar ciclos (Excel/CSV)</a></div>
 

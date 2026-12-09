@@ -3,7 +3,7 @@
 {% block contenido %}
 {# Nuevo cultivo (paso 1 de 2: luego se agregan las etapas) y edición de sus datos. #}
 <div class="ce">
-<p class="volver"><a href="{% if cultivo %}{% url 'agronomo:cultivo' cultivo.pk %}{% else %}{% url 'agronomo:cultivos' %}{% endif %}">{% icono "atras" %}{% if cultivo %}{{ cultivo.nombre }}{% else %}Cultivos{% endif %}</a></p>
+<p class="volver"><a href="{% if cultivo %}{% url 'agronomo:cultivo' cultivo.pk %}{% else %}{% url 'agronomo:cultivos' %}{% endif %}">{% icono "atras" %}Volver</a></p>
 
 <header class="ce-cab">
   <span class="ce-cab-ico" aria-hidden="true">{% if cultivo %}{{ cultivo|emoji }}{% else %}{% icono "brote" %}{% endif %}</span>
