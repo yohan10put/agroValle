@@ -1,44 +1,63 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Analizar foto de planta{% endblock %}
 {% block contenido %}
-<div class="form-pagina">
+<div class="detector">
   <p class="volver"><a href="{% url 'enfermedades:lista' %}">{% icono "atras" %}Volver</a></p>
   <header class="cab-foto"><h1>Analizar foto de tu planta</h1></header>
-  <p class="sec">Sube o toma una foto clara de la hoja, tallo, fruto o raíz afectada. El sistema analiza los colores, manchas y textura para compararlos con las enfermedades registradas.</p>
 
-  <form method="post" enctype="multipart/form-data" class="form tarjeta" id="form-diagnostico">
-    {% csrf_token %}
-    {% include "includes/campos.html" %}
-    <p class="sec">
-      {% if gemini_disponible %}
-        <span class="etq azul">IA con internet lista</span> Si marcas la casilla superior, Gemini IA analizará la foto junto con nuestras imágenes de referencia; si no, usa la red neuronal local CLIP (0 tokens).
-      {% else %}
-        <span class="etq gris">Modo local activo</span> El escáner usa red neuronal visual local CLIP (0 tokens). Para activar Gemini con internet, el administrador debe pegar una clave API de Google AI Studio.
-        {% if user.is_authenticated and user.es_admin %} <a href="{% url 'enfermedades:gestion' %}">Configurar clave aquí</a>{% endif %}
-      {% endif %}
-    </p>
-    <div id="diag-preview-wrap" class="diag-preview" hidden>
-      <small class="sec">Vista previa de la foto seleccionada</small>
-      <img id="diag-preview-img" src="" alt="Vista previa" class="foto-reg mt-2">
+  <div class="detector-cols">
+    <div class="detector-principal">
+      <p class="sec detector-intro">Sube o toma una foto clara de la hoja, tallo, fruto o raíz afectada. El sistema analiza los colores, manchas y textura para compararlos con las enfermedades registradas.</p>
+
+      <form method="post" enctype="multipart/form-data" class="form tarjeta detector-form" id="form-diagnostico">
+        {% csrf_token %}
+        {% include "includes/campos.html" %}
+        <div id="diag-preview-wrap" class="diag-preview" hidden>
+          <small class="sec">Vista previa de la foto seleccionada</small>
+          <img id="diag-preview-img" src="" alt="Vista previa" class="foto-reg mt-2">
+        </div>
+        <button class="btn bloque grande" type="submit">{% icono "lupa" %} Analizar imagen</button>
+      </form>
     </div>
-    <button class="btn bloque grande" type="submit">{% icono "lupa" %} Analizar imagen</button>
-  </form>
+
+    <aside class="detector-lateral" aria-label="Ayuda para el análisis">
+      <section class="tarjeta detector-consejos">
+        <h2>Para una buena foto</h2>
+        <ol>
+          <li><b>De cerca y nítida.</b> Acércate hasta que se vean bien las manchas o los bichos.</li>
+          <li><b>Con luz natural.</b> Evita el flash y las sombras fuertes.</li>
+          <li><b>Una sola parte.</b> Que la hoja, el tallo o el fruto ocupe casi toda la foto.</li>
+          <li><b>Si puedes, otra más.</b> Una foto de la planta completa ayuda a confirmar el resultado.</li>
+        </ol>
+      </section>
+      <section class="tarjeta detector-modo">
+        {% if gemini_disponible %}
+          <span class="etq azul">IA con internet lista</span>
+          <p class="sec">Si marcas la casilla de análisis avanzado, Gemini IA analizará la foto junto con nuestras imágenes de referencia; si no, usa la red neuronal local CLIP (0 tokens).</p>
+        {% else %}
+          <span class="etq gris">Modo local activo</span>
+          <p class="sec">El escáner usa red neuronal visual local CLIP (0 tokens). Para activar Gemini con internet, el administrador debe pegar una clave API de Google AI Studio.
+            {% if user.is_authenticated and user.es_admin %} <a href="{% url 'enfermedades:gestion' %}">Configurar clave aquí</a>{% endif %}</p>
+        {% endif %}
+      </section>
+    </aside>
+  </div>
 
   {% if historial %}
-  <h2 class="mt-5">Tus análisis recientes</h2>
-  <div class="diag-hist">
+  <h2 class="detector-hist-tit">Tus análisis recientes</h2>
+  <div class="diag-hist diag-hist-fotos">
     {% for h in historial %}
-    <a class="tarjeta diag-hist-item" href="{% url 'enfermedades:resultado' h.pk %}">
-      <img src="{{ h.foto.url }}" alt="Foto analizada">
-      <div>
-        <strong>{% if h.enfermedad_principal %}{{ h.enfermedad_principal.nombre }}{% elif h.estado_salud == 'no_planta' %}Imagen sin planta{% else %}Análisis #{{ h.pk }}{% endif %}</strong>
-        <small class="sec">{{ h.cultivo|default:"Sin cultivo indicado" }} · {{ h.creado|date:"d/m/Y H:i" }}</small>
-      </div>
+    <a class="diag-tile" href="{% url 'enfermedades:resultado' h.pk %}">
+      <img src="{{ h.foto.url }}" alt="Foto analizada" loading="lazy">
       {% if h.estado_salud == 'no_planta' %}
-        <span class="etq gris">No planta</span>
+        <span class="etq gris diag-tile-pct">No planta</span>
       {% else %}
-        <span class="etq {% if h.estado_salud == 'sana' %}azul{% elif h.confianza_pct >= 65 %}rojo{% else %}ambar{% endif %}">{{ h.confianza_pct }} %</span>
+        <span class="etq {% if h.estado_salud == 'sana' %}azul{% elif h.confianza_pct >= 65 %}rojo{% else %}ambar{% endif %} diag-tile-pct">{{ h.confianza_pct }} %</span>
       {% endif %}
+      <span class="diag-tile-txt">
+        <strong>{% if h.enfermedad_principal %}{{ h.enfermedad_principal.nombre }}{% elif h.estado_salud == 'no_planta' %}Imagen sin planta{% else %}Análisis #{{ h.pk }}{% endif %}</strong>
+        <small>{{ h.cultivo|default:"Sin cultivo indicado" }} · {{ h.creado|date:"d/m/Y" }}</small>
+      </span>
     </a>
     {% endfor %}
   </div>
