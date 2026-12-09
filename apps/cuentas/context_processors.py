@@ -76,7 +76,6 @@ def menu(request):
             ("Revisión", reverse("panel:revision"), "check", n_revision, "rosa", "revision"),
             ("Cultivos", reverse("agronomo:cultivos"), "hoja", 0, "", "cultivos"),
             ("Enfermedades", reverse("enfermedades:gestion"), "escudo", 0, "", "enfermedades"),
-            ("Analizador IA", reverse("enfermedades:diagnosticar"), "lupa", 0, "", None),
             ("Zonas", reverse("panel:zonas"), "mapa", 0, "", "zonas"),
             ("Alertas", reverse("alertas:lista"), "campana", 0, "", None),
             ("Mercado", reverse("panel:mercado"), "canasta", 0, "", "mercado"),

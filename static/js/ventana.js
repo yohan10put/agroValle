@@ -25,7 +25,7 @@
 
   function pintar(html, url) {
     var doc = new DOMParser().parseFromString(html, "text/html");
-    var parte = doc.querySelector("main .ce") || doc.querySelector("main");
+    var parte = doc.querySelector("main .ce, main .form-pagina") || doc.querySelector("main");
     if (!parte) { location.href = url; return; }
     // Dentro de la ventana no hacen falta "Volver" ni pasar a otras etapas.
     parte.querySelectorAll(".volver, .ve-nav, script").forEach(function (n) { n.remove(); });
@@ -68,6 +68,9 @@
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
     if (typeof HTMLDialogElement !== "function") return;
     e.preventDefault();
+    crear();
+    // data-ventana-ir: al guardar, ir a la página que devuelve el servidor (p. ej. la ficha nueva)
+    if (!dlg.open) dlg._ir = a.hasAttribute("data-ventana-ir");
     abrir(a.href);
   });
 
@@ -78,7 +81,7 @@
   // Guardar sin salir de la ventana
   document.addEventListener("submit", function (e) {
     var form = e.target;
-    if (!dlg || !dlg.open || !dlg.contains(form) || !form.matches("[data-ce-form]")) return;
+    if (!dlg || !dlg.open || !dlg.contains(form) || !form.matches("[data-ce-form], [data-ventana-form]")) return;
     e.preventDefault();
     var boton = form.querySelector("[type=submit]");
     if (boton) boton.disabled = true;
@@ -89,7 +92,7 @@
     })
       .then(function (r) {
         // Guardado: se recarga la página de fondo, que muestra el aviso "guardado".
-        if (r.redirected) { location.reload(); return null; }
+        if (r.redirected) { if (dlg._ir) location.href = r.url; else location.reload(); return null; }
         return r.text();
       })
       .then(function (html) { if (html !== null) pintar(html, dlg._url); })

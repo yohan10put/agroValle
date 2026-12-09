@@ -48,7 +48,6 @@
         {% if e.nombre_cientifico %}<p class="enf-cientifico">{{ e.nombre_cientifico }}</p>{% endif %}
         <p class="enf-resumen">{{ e.descripcion|truncatechars:125 }}</p>
       </div>
-      <span class="ir">Ver síntomas y cómo combatir {% icono "flecha" %}</span>
     </a>
     {% endfor %}
   </div>

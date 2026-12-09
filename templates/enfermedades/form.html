@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load agro %}
+{% extends "base.html" %}{% load agro static %}
 {% block titulo %}{{ titulo }}{% endblock %}
 {% block contenido %}
 <div class="form-pagina">
@@ -10,12 +10,13 @@
     <img src="{{ e.imagen_url }}" alt="{{ e.nombre }}" class="foto-reg mt-2">
   </div>
   {% endif %}
-  <form method="post" enctype="multipart/form-data" class="form tarjeta">
+  <form method="post" enctype="multipart/form-data" class="form tarjeta" hx-boost="false" data-ventana-form>
     {% csrf_token %}
     {% include "includes/campos.html" %}
     <div class="campo">
       <label for="id_galeria">Fotos adicionales de referencia (puedes elegir varias)</label>
-      <input type="file" id="id_galeria" name="galeria" accept="image/*" multiple>
+      <input type="file" id="id_galeria" name="galeria" accept="image/*" multiple data-fotos-previa>
+      <ul class="fp-lista" data-fotos-lista></ul>
       <small class="ayuda">Cuantas más fotos reales cargues (distintos ángulos o etapas), más precisa será la comparación del escáner.</small>
     </div>
     <button class="btn bloque grande" type="submit">Guardar</button>
@@ -26,4 +27,5 @@
   {% include "enfermedades/_galeria.html" with es_tecnico=True volver_clave="editar" %}
   {% endif %}
 </div>
+<script src="{% static 'js/fotos-previa.js' %}?v=1"></script>
 {% endblock %}

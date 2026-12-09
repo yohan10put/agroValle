@@ -325,23 +325,27 @@
   document.addEventListener("change", function (e) {
     var input = e.target;
     if (input.type !== "file" || !input.files || !input.files.length || input.dataset.comprimido) return;
-    var aviso = input.parentNode.querySelector(".ayuda-foto");
-    if (!aviso) {
+    // Las fotos con vista previa propia (data-fotos-previa) no muestran este aviso.
+    var aviso = input.hasAttribute("data-fotos-previa") ? null : input.parentNode.querySelector(".ayuda-foto");
+    if (!aviso && !input.hasAttribute("data-fotos-previa")) {
       aviso = document.createElement("div");
       aviso.className = "ayuda ayuda-foto";
       input.parentNode.appendChild(aviso);
     }
-    aviso.textContent = "Preparando foto…";
+    var varias = input.files.length > 1;
+    if (aviso) aviso.textContent = varias ? "Preparando fotos…" : "Preparando foto…";
     comprimiendo++;
-    comprimir(input.files[0]).then(function (archivo) {
+    // Se comprimen TODAS las fotos elegidas (antes solo quedaba la primera).
+    Promise.all(Array.prototype.map.call(input.files, comprimir)).then(function (archivos) {
       try {
         var dt = new DataTransfer();
-        dt.items.add(archivo);
+        archivos.forEach(function (a) { dt.items.add(a); });
         input.dataset.comprimido = "1";
         input.files = dt.files;
         delete input.dataset.comprimido;
-      } catch (err) { /* navegador antiguo: se sube el original */ }
-      aviso.textContent = "Foto lista (" + Math.round(archivo.size / 1024) + " KB)";
+      } catch (err) { /* navegador antiguo: se suben los originales */ }
+      var kb = Math.round(archivos.reduce(function (t, a) { return t + a.size; }, 0) / 1024);
+      if (aviso) aviso.textContent = (varias ? archivos.length + " fotos listas (" : "Foto lista (") + kb + " KB)";
     }).finally(function () { comprimiendo--; });
   });
 

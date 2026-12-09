@@ -1,32 +1,30 @@
-<div class="enf-galeria">
+{% load agro %}<ul class="gal-grid">
   {% for g in galeria %}
-  <div class="tarjeta enf-gal-item">
+  <li class="gal-item{% if g.url == e.imagen_url %} es-portada{% endif %}">
     <img src="{{ g.url }}" alt="{{ g.etiqueta }}" loading="lazy">
-    <div class="enf-gal-meta">
-      <small class="sec">{{ g.etiqueta|truncatechars:36 }}</small>
-      {% if g.url == e.imagen_url %}<span class="etq azul">Portada</span>{% endif %}
-    </div>
+    <span class="gal-num">{{ g.etiqueta|truncatechars:22 }}</span>
+    {% if g.url == e.imagen_url %}<span class="gal-portada"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Portada</span>{% endif %}
     {% if es_tecnico %}
-    <div class="enf-gal-acc">
-      <a class="btn sec2 chico" href="{% url 'enfermedades:editar_foto' e.pk %}?origen={{ g.origen }}&ref={{ g.ref|urlencode }}&volver={{ volver_clave }}">Editar</a>
+    <div class="gal-acc">
+      <a class="gal-btn" href="{% url 'enfermedades:editar_foto' e.pk %}?origen={{ g.origen }}&ref={{ g.ref|urlencode }}&volver={{ volver_clave }}" title="Editar foto" aria-label="Editar la foto {{ g.etiqueta }}">{% icono "lapiz" %}</a>
       {% if g.origen != 'principal' and g.url != e.imagen_url %}
-      <form method="post" action="{% url 'enfermedades:portada_foto' e.pk %}">
+      <form method="post" action="{% url 'enfermedades:portada_foto' e.pk %}" hx-boost="false">
         {% csrf_token %}
         <input type="hidden" name="origen" value="{{ g.origen }}">
         <input type="hidden" name="ref" value="{{ g.ref }}">
         <input type="hidden" name="volver" value="{{ volver_clave }}">
-        <button class="btn sec2 chico" type="submit">Portada</button>
+        <button class="gal-btn" type="submit" title="Usar como portada" aria-label="Usar la foto {{ g.etiqueta }} como portada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
       </form>
       {% endif %}
-      <form method="post" action="{% url 'enfermedades:eliminar_foto' e.pk %}" data-confirmar="¿Eliminar esta foto?" data-confirmar-detalle="Se quitará de la guía y del comparador visual." data-confirmar-boton="Sí, eliminar" data-confirmar-peligro>
+      <form method="post" action="{% url 'enfermedades:eliminar_foto' e.pk %}" hx-boost="false" data-confirmar="¿Eliminar esta foto?" data-confirmar-detalle="Se quitará de la guía y del comparador visual." data-confirmar-boton="Sí, eliminar" data-confirmar-peligro>
         {% csrf_token %}
         <input type="hidden" name="origen" value="{{ g.origen }}">
         <input type="hidden" name="ref" value="{{ g.ref }}">
         <input type="hidden" name="volver" value="{{ volver_clave }}">
-        <button class="btn peligro chico" type="submit">Eliminar</button>
+        <button class="gal-btn peligro" type="submit" title="Eliminar foto" aria-label="Eliminar la foto {{ g.etiqueta }}">{% icono "papelera" %}</button>
       </form>
     </div>
     {% endif %}
-  </div>
+  </li>
   {% endfor %}
-</div>
+</ul>

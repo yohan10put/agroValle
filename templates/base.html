@@ -8,9 +8,9 @@
   <link rel="manifest" href="{% url 'manifest' %}">
   <link rel="icon" href="{% static 'img/icono.svg' %}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{% static 'img/icono-192.png' %}">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261210s">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261211d">
   <script src="{% static 'js/htmx.min.js' %}" defer></script>
-  <script src="{% static 'js/app.js' %}?v=20261209a" defer></script>
+  <script src="{% static 'js/app.js' %}?v=20261210a" defer></script>
   {% if rol == "agronomo" or rol == "admin" %}<script src="{% static 'js/registrar-flotante.js' %}" defer></script>{% endif %}
 </head>
 <body hx-boost="{% if user.is_authenticated and usa_sidebar %}false{% else %}true{% endif %}" data-rol="{{ rol|default:'' }}" data-usuario="{{ user.pk|default:'' }}"{% if user.is_authenticated and usa_sidebar and request.resolver_match.namespace != "publico" %} class="admin-shell"{% endif %}>

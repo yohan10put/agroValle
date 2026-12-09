@@ -7,6 +7,7 @@ from django.core.files.base import ContentFile
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 from PIL import Image, ImageOps
@@ -89,18 +90,12 @@ def detalle(request, slug):
     if not _es_tecnico(request.user):
         qs = qs.filter(activa=True, cultivo__activo=True)
     enfermedad = get_object_or_404(qs, slug=slug)
-    relacionadas = (
-        Enfermedad.objects.visibles()
-        .filter(cultivo=enfermedad.cultivo)
-        .exclude(pk=enfermedad.pk)[:4]
-    )
     return render(
         request,
         "enfermedades/detalle.html",
         {
             "e": enfermedad,
             "galeria": enfermedad.referencias_visuales(),
-            "relacionadas": relacionadas,
             "es_tecnico": _es_tecnico(request.user),
         },
     )
@@ -126,9 +121,17 @@ def gestion(request):
         return redirect("enfermedades:gestion")
 
     cultivo_slug = request.GET.get("cultivo", "").strip()
+    gravedad = request.GET.get("gravedad", "").strip()
+    texto = request.GET.get("q", "").strip()
     qs = Enfermedad.objects.select_related("cultivo").prefetch_related("imagenes")
     if cultivo_slug:
         qs = qs.filter(cultivo__slug=cultivo_slug)
+    if gravedad in Enfermedad.Gravedad.values:
+        qs = qs.filter(gravedad=gravedad)
+    else:
+        gravedad = ""
+    if texto:
+        qs = qs.filter(Q(nombre__icontains=texto) | Q(nombre_cientifico__icontains=texto))
     lista_enf = list(qs)
     for item in lista_enf:
         item.n_fotos = len(item.referencias_visuales())
@@ -139,6 +142,9 @@ def gestion(request):
             "enfermedades": lista_enf,
             "cultivos": Cultivo.objects.filter(activo=True).order_by("nombre"),
             "cultivo_elegido": cultivo_slug,
+            "gravedad_elegida": gravedad,
+            "gravedades": Enfermedad.Gravedad.choices,
+            "texto": texto,
             "gemini_form": ClaveGeminiForm(),
             "gemini_activa": bool(ConfiguracionIA.clave_activa()),
         },
@@ -371,14 +377,29 @@ def eliminar_imagen(request, img_id):
     return redirect("enfermedades:detalle", slug=e.slug)
 
 
+def _volver_gestion(request, ancla=""):
+    """Vuelve a la gestión con los mismos filtros (y a la tarjeta tocada, si sigue)."""
+    from urllib.parse import urlencode
+
+    filtros = {k: request.POST.get(k, "").strip() for k in ("cultivo", "gravedad", "q")}
+    filtros = {k: v for k, v in filtros.items() if v}
+    url = reverse("enfermedades:gestion")
+    if filtros:
+        url += "?" + urlencode(filtros)
+    return redirect(url + (f"#{ancla}" if ancla else ""))
+
+
 @editor
 @require_POST
 def estado(request, pk):
     e = get_object_or_404(Enfermedad, pk=pk)
     e.activa = not e.activa
     e.save(update_fields=["activa"])
-    messages.success(request, f"“{e.nombre}” {'activada' if e.activa else 'ocultada del catálogo'}.")
-    return redirect("enfermedades:gestion")
+    messages.success(
+        request,
+        f"“{e.nombre}” {'vuelve a ser visible para los productores' if e.activa else 'quedó oculta: los productores ya no la ven'}.",
+    )
+    return _volver_gestion(request, f"enf-{e.pk}")
 
 
 @editor
@@ -388,7 +409,7 @@ def eliminar(request, pk):
     nombre = e.nombre
     e.delete()
     messages.success(request, f"Enfermedad “{nombre}” eliminada.")
-    return redirect("enfermedades:gestion")
+    return _volver_gestion(request)
 
 
 def diagnosticar(request):
