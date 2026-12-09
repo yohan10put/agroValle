@@ -1,54 +1,125 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Municipio {{ zona.nombre }}{% endblock %}
 {% block contenido %}
+<div class="ter mun">
 <p class="volver"><a href="{% if zona.provincia %}{% url 'panel:provincia' zona.provincia_id %}{% else %}{% url 'panel:zonas' %}{% endif %}" data-volver-fijo>{% icono "atras" %}Volver</a></p>
-{% if zona.provincia %}<p class="ter-ruta">{% icono "mapa" %}<a href="{% url 'panel:zonas' %}#dep-{{ zona.provincia.departamento_id }}">{{ zona.provincia.departamento }}</a> › <a href="{% url 'panel:provincia' zona.provincia_id %}">{{ zona.provincia }}</a> › <strong>{{ zona.nombre }}</strong></p>{% endif %}
-<div class="fila"><h1>Municipio {{ zona.nombre }}</h1>
-  {% if zona.activa %}<span class="etq">Activo</span>{% else %}<span class="etq gris">Inactivo</span>{% endif %}</div>
 
-<h2>Datos del municipio</h2>
-<form method="post" class="form tarjeta">
-  {% csrf_token %}
-  {% include "includes/campos.html" %}
-  <div class="botones"><button class="btn" type="submit">Guardar cambios</button></div>
-</form>
+{# ---------------------------------------------------------------- cabecera #}
+<section class="mun-cab{% if not zona.activa %} inactivo{% endif %}">
+  <div class="mun-cab-arriba">
+    <span class="ter-ico" aria-hidden="true">{% icono "casa" %}</span>
+    <div class="mun-cab-txt">
+      <small>Municipio{% if zona.provincia %} · Provincia {{ zona.provincia }}{% endif %}</small>
+      <h1>{{ zona.nombre }}</h1>
+    </div>
+    {% if zona.activa %}<span class="mun-estado">Activo</span>{% else %}<span class="mun-estado apagado">Inactivo</span>{% endif %}
+  </div>
 
-<h2>Comunidades</h2>
-<div class="tarjeta">
-  <ul class="lista">
-    {% for c in comunidades %}
-    <li{% if not c.activa %} class="inactivo"{% endif %}>
-      <span><strong>{{ c.nombre }}</strong>{% if not c.activa %} <span class="etq gris">Inactiva</span>{% endif %}<br>
-        <small class="sec">{{ c.n_productores }} productor{{ c.n_productores|pluralize:"es" }} · {{ c.n_parcelas }} parcela{{ c.n_parcelas|pluralize }}</small></span>
-      <span class="botones">
-        <a class="btn sec2 chico" href="{% url 'panel:comunidad' c.pk %}">Renombrar</a>
-        <form method="post" action="{% url 'panel:comunidad_estado' c.pk %}"{% if c.activa %} data-confirmar="¿Desactivar la comunidad «{{ c.nombre }}»?" data-confirmar-detalle="Ya no se ofrecerá al registrarse ni al crear parcelas. Los productores y parcelas que ya tiene no cambian." data-confirmar-boton="Sí, desactivar" data-confirmar-peligro{% endif %}>{% csrf_token %}
-          <button class="btn {% if c.activa %}peligro{% else %}sec2{% endif %} chico" type="submit">{% if c.activa %}Desactivar{% else %}Activar{% endif %}</button></form>
-      </span>
-    </li>
-    {% empty %}<li class="sec">Este municipio aún no tiene comunidades.</li>{% endfor %}
+  <div class="mun-agro{% if not zona.agronomo %} falta{% endif %}">
+    <span class="mun-agro-ico" aria-hidden="true">{% icono "persona" %}</span>
+    <span class="mun-agro-txt">
+      <small>Agrónomo responsable</small>
+      <strong>{{ zona.agronomo|default:"Sin agrónomo asignado" }}</strong>
+      <span>{% if zona.agronomo %}Los productores nuevos de este municipio se le asignan solos.{% else %}Asigne uno para que atienda a los productores nuevos.{% endif %}</span>
+    </span>
+    <a class="btn chico mun-editar" href="#dlg-mun" data-abrir-dialogo="dlg-mun">{% icono "lapiz" %}{% if zona.agronomo %}Editar datos{% else %}Asignar agrónomo{% endif %}</a>
+  </div>
+
+  <ul class="mun-cifras" aria-label="Resumen">
+    <li><b>{{ comunidades|length }}</b><span>comunidad{{ comunidades|length|pluralize:"es" }}{% if n_activas != comunidades|length %} ({{ n_activas }} activa{{ n_activas|pluralize }}){% endif %}</span></li>
+    <li><b>{{ total_productores }}</b><span>productor{{ total_productores|pluralize:"es" }}</span></li>
+    <li><b>{{ total_parcelas }}</b><span>parcela{{ total_parcelas|pluralize }}</span></li>
   </ul>
-  <form method="post" class="filtros mt-3">
-    {% csrf_token %}
-    <input type="hidden" name="com-zona" value="{{ zona.pk }}">
-    <input type="text" name="com-nombre" placeholder="Nueva comunidad" maxlength="80" required aria-label="Nombre de la nueva comunidad">
-    <button class="btn sec2 chico" type="submit">Agregar</button>
-  </form>
-  {% for e in form_comunidad.non_field_errors %}<div class="aviso error" role="alert">{{ e }}</div>{% endfor %}
-  {% for e in form_comunidad.nombre.errors %}<div class="aviso error" role="alert">{{ e }}</div>{% endfor %}
-  {% for e in form_comunidad.zona.errors %}<div class="aviso error" role="alert">{{ e }}</div>{% endfor %}
-</div>
+</section>
 
-<h2>Estado</h2>
-<div class="tarjeta">
+{# ---------------------------------------------------------------- comunidades #}
+<div class="mun-sec-cab">
+  <h2>Comunidades</h2>
+  <span class="ter-cuenta suave">{{ comunidades|length }}</span>
+</div>
+<ul class="ter-muns mun-coms">
+  {% for c in comunidades %}
+  <li class="mun-com{% if not c.activa %} inactivo{% endif %}">
+    <div class="mun-com-tit"><strong>{{ c.nombre }}</strong>{% if not c.activa %}<span class="etq gris">Inactiva</span>{% endif %}</div>
+    <span class="mun-com-datos">{% icono "personas" %}{{ c.n_productores }} productor{{ c.n_productores|pluralize:"es" }} · {{ c.n_parcelas }} parcela{{ c.n_parcelas|pluralize }}</span>
+    <div class="mun-com-acc">
+      <button class="mun-com-btn" type="button" data-renombrar="{% url 'panel:comunidad' c.pk %}" data-nombre="{{ c.nombre }}">{% icono "lapiz" %}Renombrar</button>
+      <form method="post" action="{% url 'panel:comunidad_estado' c.pk %}"{% if c.activa %} data-confirmar="¿Desactivar la comunidad «{{ c.nombre }}»?" data-confirmar-detalle="Ya no se ofrecerá al registrarse ni al crear parcelas. Los productores y parcelas que ya tiene no cambian." data-confirmar-boton="Sí, desactivar" data-confirmar-peligro{% endif %}>{% csrf_token %}
+        <button class="mun-com-btn{% if c.activa %} peligro{% endif %}" type="submit">{% if c.activa %}{% icono "cerrar" %}Desactivar{% else %}{% icono "check" %}Activar{% endif %}</button>
+      </form>
+    </div>
+  </li>
+  {% endfor %}
+  <li>
+    <details class="ter-nuevo ter-nuevo-mun"{% if form_comunidad.errors or not comunidades %} open{% endif %}>
+      <summary>{% icono "mas" %}Agregar comunidad</summary>
+      <form method="post" class="ter-form">
+        {% csrf_token %}
+        <input type="hidden" name="com-zona" value="{{ zona.pk }}">
+        <input type="text" name="com-nombre" placeholder="Nombre de la comunidad" maxlength="80" required aria-label="Nombre de la nueva comunidad">
+        <button class="btn chico" type="submit">Agregar</button>
+        {% for e in form_comunidad.non_field_errors %}<p class="err">{{ e }}</p>{% endfor %}
+        {% for e in form_comunidad.nombre.errors %}<p class="err">{{ e }}</p>{% endfor %}
+        {% for e in form_comunidad.zona.errors %}<p class="err">{{ e }}</p>{% endfor %}
+      </form>
+    </details>
+  </li>
+</ul>
+
+{# ---------------------------------------------------------------- estado #}
+<section class="mun-peligro">
+  <div>
+    <strong>{% if zona.activa %}Desactivar municipio{% else %}El municipio está inactivo{% endif %}</strong>
+    <p>{% if zona.activa %}Él y sus comunidades dejan de ofrecerse en registros, parcelas y avisos. No se borra nada y puede volver a activarlo.{% else %}Sus comunidades no se ofrecen en registros ni parcelas.{% endif %}</p>
+  </div>
   {% if zona.activa %}
-  <p class="sec">Si desactiva el municipio, él y sus comunidades dejan de ofrecerse en registros, parcelas y avisos. No se borra nada y puede volver a activarla.</p>
   <form method="post" action="{% url 'panel:zona_estado' zona.pk %}" data-confirmar="¿Desactivar el municipio {{ zona.nombre }}?" data-confirmar-detalle="Sus comunidades dejarán de ofrecerse en registros y parcelas. Los productores y ciclos actuales no cambian." data-confirmar-boton="Sí, desactivar" data-confirmar-peligro>{% csrf_token %}
-    <button class="btn peligro chico" type="submit">Desactivar municipio</button></form>
+    <button class="btn peligro chico" type="submit">Desactivar</button></form>
   {% else %}
-  <p class="sec">El municipio está inactivo: sus comunidades no se ofrecen en registros ni parcelas.</p>
   <form method="post" action="{% url 'panel:zona_estado' zona.pk %}">{% csrf_token %}
     <button class="btn chico" type="submit">Activar municipio</button></form>
   {% endif %}
+</section>
 </div>
+
+{# ---------------------------------------------------------------- ventanas #}
+<dialog class="dialogo dialogo-form" id="dlg-mun" aria-labelledby="dlg-mun-tit">
+  <h2 id="dlg-mun-tit">Datos del municipio</h2>
+  <form method="post" class="form" hx-boost="false">
+    {% csrf_token %}
+    {% include "includes/campos.html" %}
+    <div class="botones">
+      <button class="btn sec2" type="button" data-cerrar-dialogo>Cancelar</button>
+      <button class="btn" type="submit">Guardar cambios</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialogo dialogo-form" id="dlg-com" aria-labelledby="dlg-com-tit">
+  <h2 id="dlg-com-tit">Renombrar comunidad</h2>
+  <form method="post" class="form" hx-boost="false" data-com-form>
+    {% csrf_token %}
+    <input type="hidden" name="zona" value="{{ zona.pk }}">
+    <label for="dlg-com-nombre">Nombre de la comunidad</label>
+    <input type="text" id="dlg-com-nombre" name="nombre" maxlength="80" required>
+    <div class="botones">
+      <button class="btn sec2" type="button" data-cerrar-dialogo>Cancelar</button>
+      <button class="btn" type="submit">Guardar</button>
+    </div>
+  </form>
+</dialog>
+<script>
+(function () {
+  var dlg = document.getElementById("dlg-com"), form = dlg.querySelector("form"), campo = dlg.querySelector("input[name=nombre]");
+  document.querySelectorAll("[data-renombrar]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      form.action = b.dataset.renombrar;
+      campo.value = b.dataset.nombre;
+      dlg.showModal();
+      campo.select();
+    });
+  });
+  {% if form.errors %}document.getElementById("dlg-mun").showModal();{% endif %}
+})();
+</script>
 {% endblock %}

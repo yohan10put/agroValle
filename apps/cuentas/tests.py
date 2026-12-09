@@ -584,3 +584,16 @@ class TerritorioTests(ZonasComunidadesTests):
         z = Zona.objects.get(nombre="Nuevo")
         self.assertRedirects(r, reverse("panel:zona", args=[z.pk]))
         self.assertEqual(z.provincia, prov)
+
+
+class MunicipioUbicadoTests(ZonasComunidadesTests):
+    def test_no_se_cambia_de_provincia_al_editar(self):
+        prov = Provincia.objects.get(nombre="Vallegrande")
+        otra = Provincia.objects.get(nombre="Sara")
+        self.zona.provincia = prov
+        self.zona.save()
+        r = self.client.get(reverse("panel:zona", args=[self.zona.pk]))
+        self.assertNotContains(r, 'name="provincia"')
+        self.client.post(reverse("panel:zona", args=[self.zona.pk]), {"nombre": "Norte", "agronomo": "", "provincia": otra.pk})
+        self.zona.refresh_from_db()
+        self.assertEqual(self.zona.provincia, prov)

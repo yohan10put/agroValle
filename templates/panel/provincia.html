@@ -3,7 +3,6 @@
 {% block contenido %}
 <div class="ter">
 <p class="volver"><a href="{% url 'panel:zonas' %}#dep-{{ prov.departamento_id }}" data-volver-fijo>{% icono "atras" %}Volver</a></p>
-<p class="ter-ruta">{% icono "mapa" %}<a href="{% url 'panel:zonas' %}#dep-{{ prov.departamento_id }}">{{ prov.departamento }}</a> › <strong>{{ prov.nombre }}</strong></p>
 
 <section class="ter-dep" aria-labelledby="dep-tit">
   <div class="ter-dep-cab">

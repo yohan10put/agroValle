@@ -518,7 +518,16 @@ def zona_editar(request, pk):
     comunidades = zona.comunidades.annotate(
         n_productores=Count("usuarios", filter=PRODUCTORES, distinct=True), n_parcelas=Count("parcelas", distinct=True)
     ).order_by("-activa", "nombre")
-    contexto = {"zona": zona, "form": form, "form_comunidad": form_comunidad, "comunidades": comunidades}
+    comunidades = list(comunidades)
+    contexto = {
+        "zona": zona,
+        "form": form,
+        "form_comunidad": form_comunidad,
+        "comunidades": comunidades,
+        "total_productores": sum(c.n_productores for c in comunidades),
+        "total_parcelas": sum(c.n_parcelas for c in comunidades),
+        "n_activas": sum(1 for c in comunidades if c.activa),
+    }
     return render(request, "panel/zona.html", contexto)
 
 

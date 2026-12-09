@@ -4648,3 +4648,54 @@ form.form.detector-form { max-width: none; display: grid; grid-template-columns:
   .ter-provs-lista { grid-template-columns: 1fr; }
   .ter-provs-lista > li:first-child::before { left: calc(-1 * var(--e-3) - 2px); width: var(--e-3); }
 }
+/* ---- Página de municipio */
+.mun-cab { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 18px; padding: var(--e-4); margin-bottom: var(--e-5, 28px); box-shadow: 0 2px 8px rgb(15 41 66 / .05); display: grid; gap: var(--e-3); }
+.mun-cab.inactivo { opacity: .75; }
+.mun-cab-arriba { display: flex; align-items: center; gap: var(--e-3); }
+.mun-cab-txt { flex: 1; min-width: 0; }
+.mun-cab-txt small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary); }
+.mun-cab-txt h1 { margin: 0; font-size: 1.6rem; color: var(--brand-petrol); }
+.mun-estado { padding: 4px 12px; border-radius: var(--r-pill); background: var(--status-teal-soft); color: var(--status-teal); font-size: var(--t-xs); font-weight: 700; }
+.mun-estado.apagado { background: var(--bg-muted); color: var(--text-secondary); }
+.mun-agro { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e-3); padding: var(--e-3); border-radius: 14px; background: var(--status-teal-soft); }
+.mun-agro.falta { background: #FEF3C7; }
+.mun-agro-ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-surface); color: var(--status-teal); }
+.mun-agro.falta .mun-agro-ico { color: #B45309; }
+.mun-agro-ico svg { width: 20px; height: 20px; }
+.mun-agro-txt { flex: 1 1 220px; display: grid; gap: 1px; }
+.mun-agro-txt small { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary); }
+.mun-agro-txt strong { color: var(--brand-petrol); font-size: 1.05rem; }
+.mun-agro.falta .mun-agro-txt strong { color: #B45309; }
+.mun-agro-txt span { font-size: var(--t-xs); color: var(--text-secondary); }
+.mun-editar { display: inline-flex; align-items: center; gap: 6px; }
+.mun-editar svg { width: 14px; height: 14px; }
+.mun-cifras { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e-2); }
+.mun-cifras li { display: grid; gap: 2px; padding: var(--e-2) var(--e-3); border-radius: 12px; background: var(--bg-canvas); border: 1px solid var(--border-subtle); }
+.mun-cifras b { font-size: 1.4rem; line-height: 1.1; color: var(--brand-petrol); }
+.mun-cifras span { font-size: var(--t-xs); color: var(--text-secondary); }
+.mun-sec-cab { display: flex; align-items: center; gap: var(--e-2); margin: var(--e-4) 0 var(--e-3); }
+.mun-sec-cab h2 { margin: 0; }
+.mun-coms { margin-bottom: var(--e-5, 28px); }
+.mun-com { display: grid; gap: 6px; padding: var(--e-3); border-radius: 12px; background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+.mun-com.inactivo { opacity: .65; }
+.mun-com-tit { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.mun-com-tit strong { color: var(--brand-petrol); }
+.mun-com-datos { display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-xs); color: var(--text-secondary); }
+.mun-com-datos svg { width: 14px; height: 14px; }
+.mun-com-acc { display: flex; gap: 6px; margin-top: 2px; padding-top: var(--e-2); border-top: 1px solid var(--border-subtle); }
+.mun-com-acc form { display: contents; }
+.mun-com-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--brand-petrol); font: inherit; font-size: var(--t-xs); font-weight: 700; cursor: pointer; }
+.mun-com-btn:hover { background: var(--bg-muted); }
+.mun-com-btn.peligro { color: var(--accent-coral-hover); }
+.mun-com-btn.peligro:hover { background: var(--accent-coral-soft); border-color: var(--accent-coral); }
+.mun-com-btn svg { width: 13px; height: 13px; }
+.mun-peligro { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--e-3); padding: var(--e-3) var(--e-4); border-radius: 14px; border: 1px dashed var(--border-hover); }
+.mun-peligro strong { color: var(--brand-petrol); }
+.mun-peligro p { margin: 2px 0 0; font-size: var(--t-xs); color: var(--text-secondary); max-width: 60ch; }
+.mun .ter-nuevo-mun > summary { min-height: 96px; }
+@media (max-width: 559px) {
+  .mun-cab { padding: var(--e-3); }
+  .mun-cab-txt h1 { font-size: 1.3rem; }
+  .mun-editar { width: 100%; justify-content: center; }
+  .mun-cifras b { font-size: 1.15rem; }
+}

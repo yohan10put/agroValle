@@ -153,7 +153,7 @@ class ZonaAgronomoForm(forms.ModelForm):
     """Municipio (en el código, «zona»): nombre, provincia y agrónomo responsable."""
 
     aplicar_existentes = forms.BooleanField(
-        label="Asignar también a los productores del municipio que ya están registrados", required=False
+        label="Asignarlo también a los productores ya registrados", required=False
     )
 
     class Meta:
@@ -168,6 +168,9 @@ class ZonaAgronomoForm(forms.ModelForm):
         self.fields["provincia"].label_from_instance = lambda p: f"{p.nombre} ({p.departamento})"
         self.fields["provincia"].empty_label = "Sin provincia"
         self.fields["agronomo"].help_text = "Los productores nuevos de este municipio se asignan a este agrónomo."
+        if self.instance.pk and self.instance.provincia_id:
+            # Un municipio ya ubicado no cambia de provincia desde aquí.
+            del self.fields["provincia"]
 
 
 class DepartamentoForm(forms.ModelForm):
