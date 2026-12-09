@@ -15,12 +15,11 @@
       <span class="cul-estado {{ cultivo.estado }}">{% if cultivo.estado == 'borrador' and cultivo.version %}Borrador v{{ cultivo.version|add:1 }}{% else %}{{ cultivo.get_estado_display }}{% endif %}</span>
     </div>
     {% if cultivo.nombre_cientifico %}<p class="cd-cientifico">{{ cultivo.nombre_cientifico }}</p>{% endif %}
-    <div class="cd-chips">
-      <span class="cd-chip">{% icono "brote" %}{{ cultivo.get_tipo_inicio_display }}</span>
-      {% if cultivo.detalle_inicio %}<span class="cd-chip">{{ cultivo.detalle_inicio|capfirst }}</span>{% endif %}
-      <span class="cd-chip">{% icono "calendario" %}{% if cultivo.version %}Versión {{ cultivo.version }} publicada el {{ cultivo.publicado_en|date:"d/m/Y" }}{% else %}Nunca publicado{% endif %}</span>
-    </div>
     {% if cultivo.descripcion %}<p class="cd-desc">{{ cultivo.descripcion|truncatechars:220 }}</p>{% endif %}
+    <dl class="cd-hechos">
+      <div><dt>{% icono "brote" %}Cómo empieza</dt><dd>{{ cultivo.get_tipo_inicio_display }}{% if cultivo.detalle_inicio %} · {{ cultivo.detalle_inicio|lower }}{% endif %}</dd></div>
+      <div><dt>{% icono "calendario" %}Publicado</dt><dd>{% if cultivo.version %}Versión {{ cultivo.version }} · {{ cultivo.publicado_en|date:"d/m/Y" }}{% else %}Todavía no{% endif %}</dd></div>
+    </dl>
   </div>
   <div class="cd-acciones">
     {% if user.es_admin %}
@@ -30,11 +29,10 @@
         <button class="btn chico cd-btn" type="submit">{% icono "check" %}Enviar a revisión</button></form>
     {% endif %}
     {% if user.es_admin %}
-    <a class="btn sec2 chico cd-btn" href="#cd-dlg-obs" data-abrir-dialogo="cd-dlg-obs">{% icono "chat" %}Enviar observación</a>
+    <a class="cd-accion-prin" href="#cd-dlg-obs" data-abrir-dialogo="cd-dlg-obs"><span class="cd-accion-ico" aria-hidden="true">{% icono "chat" %}</span><span class="cd-accion-txt"><strong>Enviar observación</strong><small>Al agrónomo, sobre lo que debe corregir</small></span></a>
     {% else %}
-    <a class="btn sec2 chico cd-btn" href="{% url 'agronomo:cultivo_editar' cultivo.pk %}" data-ventana>{% icono "lapiz" %}Editar datos</a>
+    <a class="cd-accion-prin" href="{% url 'agronomo:cultivo_editar' cultivo.pk %}" data-ventana><span class="cd-accion-ico" aria-hidden="true">{% icono "lapiz" %}</span><span class="cd-accion-txt"><strong>Editar datos</strong><small>Nombre, foto y descripción</small></span></a>
     {% endif %}
-    {% if cultivo.esta_publicado %}<a class="btn sec2 chico cd-btn" href="{% url 'publico:ficha' cultivo.slug %}">{% icono "lupa" %}Ver ficha pública</a>{% endif %}
   </div>
 </section>
 
