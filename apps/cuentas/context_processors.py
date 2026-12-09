@@ -74,7 +74,6 @@ def menu(request):
             ("Inicio", reverse("panel:inicio"), "casa", 0, "", None),
             ("Roles", roles_url, "personas", n_sin_verif if "productores" in p else 0, "ambar", "roles|productores"),
             ("Revisión", reverse("panel:revision"), "check", n_revision, "rosa", "revision"),
-            ("Consultas", reverse("consultas:lista"), "chat", n_consultas, "verde", "consultas"),
             ("Cultivos", reverse("agronomo:cultivos"), "hoja", 0, "", "cultivos"),
             ("Enfermedades", reverse("enfermedades:gestion"), "escudo", 0, "", "enfermedades"),
             ("Analizador IA", reverse("enfermedades:diagnosticar"), "lupa", 0, "", None),

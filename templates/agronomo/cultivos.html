@@ -1,21 +1,110 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Contenido de cultivos{% endblock %}
+{% block admin_titulo %}Cultivos{% endblock %}
+{% block admin_subtitulo %}Etapas y actividades de cada cultivo{% endblock %}
 {% block contenido %}
-<div class="fila"><h1>Contenido de cultivos</h1>
-  <div class="botones">
-    <a class="btn sec2" href="{% url 'enfermedades:gestion' %}">{% icono "escudo" %} Enfermedades</a>
-    <a class="btn" href="{% url 'agronomo:cultivo_nuevo' %}">+ Nuevo cultivo</a>
+<div class="dash cul">
+  <header class="dash-cab cul-cab">
+    <div class="dash-cab-txt">
+      <h1>Contenido de cultivos</h1>
+      <p class="dash-cab-sub">Edite etapas y actividades y envíelas a revisión. Al publicar una versión nueva, los productores con cultivos en curso reciben un aviso para actualizar.</p>
+    </div>
+    <div class="cul-acciones">
+      <a class="btn sec2" href="{% url 'enfermedades:gestion' %}">{% icono "escudo" %} Enfermedades</a>
+      <a class="btn" href="{% url 'agronomo:cultivo_nuevo' %}">{% icono "mas" %} Nuevo cultivo</a>
+    </div>
+  </header>
+
+  {% if cultivos %}
+  <div class="dash-tarjeta cul-barra" data-cul-barra>
+    <div class="cul-filtros" role="group" aria-label="Filtrar por estado">
+      <button type="button" class="cul-filtro activo" data-cul-filtro="" aria-pressed="true">Todos <span>{{ cultivos|length }}</span></button>
+      <button type="button" class="cul-filtro" data-cul-filtro="publicado" aria-pressed="false">Publicados <span>{{ cuenta.publicado }}</span></button>
+      {% if cuenta.revision %}<button type="button" class="cul-filtro" data-cul-filtro="revision" aria-pressed="false">En revisión <span>{{ cuenta.revision }}</span></button>{% endif %}
+      <button type="button" class="cul-filtro" data-cul-filtro="borrador" aria-pressed="false">Con borrador <span>{{ cuenta.borrador }}</span></button>
+    </div>
+    <label class="cul-buscar">{% icono "lupa" %}<span class="visualmente-oculto">Buscar cultivo</span>
+      <input type="search" placeholder="Filtrar cultivo…" data-cul-buscar autocomplete="off"></label>
+    <div class="cul-vista" role="group" aria-label="Forma de ver">
+      <button type="button" class="activo" data-cul-vista="rejilla" aria-label="Ver en tarjetas" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
+      <button type="button" data-cul-vista="lista" aria-label="Ver en lista" aria-pressed="false">{% icono "lista" %}</button>
+    </div>
   </div>
+
+  <ul class="cul-grid" data-cul-grid>
+    {% for c in cultivos %}
+    <li class="dash-tarjeta cul-card" data-estado="{{ c.estado }}" data-nombre="{{ c.nombre|lower }}">
+      <a class="cul-enlace" href="{% url 'agronomo:cultivo' c.pk %}">
+        <div class="cul-top">
+          <span class="cul-ico" aria-hidden="true">{{ c|emoji }}</span>
+          <div class="cul-nombre">
+            <strong>{{ c.nombre|capfirst }}</strong>
+            <small>{{ c.get_tipo_inicio_display }} · {% if c.version %}{% if c.estado == 'publicado' %}Versión {{ c.version }}{% else %}Activa v{{ c.version }}{% endif %}{% else %}Nunca publicado{% endif %}</small>
+          </div>
+          <span class="cul-estado {{ c.estado }}">{% if c.estado == 'publicado' %}Publicado{% elif c.estado == 'revision' %}En revisión{% else %}Borrador{% if c.version %} v{{ c.version|add:1 }}{% endif %}{% endif %}</span>
+        </div>
+        <div class="cul-datos">
+          <div><span>Etapas</span><strong>{{ c.n_etapas }}</strong></div>
+          <div><span>Actividades</span><strong>{{ c.n_actividades }}</strong></div>
+        </div>
+        <div class="cul-pie">
+          {% if c.n_ciclos %}<span class="cul-curso"><i aria-hidden="true"></i>{{ c.n_ciclos }} cultivo{{ c.n_ciclos|pluralize }} en curso</span>{% else %}<span class="cul-sin">Sin cultivos en curso</span>{% endif %}
+          <span class="cul-ir">Editar contenido {% icono "flecha" %}</span>
+        </div>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="dash-tarjeta cul-vacio" data-cul-vacio hidden>Ningún cultivo coincide con el filtro.</p>
+  {% else %}
+  <div class="dash-tarjeta cul-vacio"><p>Todavía no hay cultivos. Cree el primero con «Nuevo cultivo».</p></div>
+  {% endif %}
 </div>
-<p class="sec">Edite etapas y actividades y envíelas a revisión. El administrador publica los cambios;
-  los productores que ya empezaron un ciclo verán un aviso para aplicar la versión nueva.</p>
-{% for c in cultivos %}
-<a class="tarjeta" href="{% url 'agronomo:cultivo' c.pk %}">
-  <div class="fila"><strong>{{ c|emoji }} {{ c.nombre }}</strong>
-    <span class="etq {% if c.estado == 'revision' %}ambar{% elif c.estado == 'borrador' %}gris{% endif %}">{{ c.get_estado_display }}</span></div>
-  <small class="sec">{{ c.n_etapas }} etapas · {{ c.n_actividades }} actividades ·
-    {% if c.version %}publicado v{{ c.version }}{% else %}nunca publicado{% endif %} · {{ c.n_ciclos }} cultivos en curso</small><br>
-  <span class="ir">Editar contenido {% icono "flecha" %}</span>
-</a>
-{% endfor %}
+<script>
+(function () {
+  var barra = document.querySelector("[data-cul-barra]");
+  var grid = document.querySelector("[data-cul-grid]");
+  if (!barra || !grid || barra.dataset.listo) return;
+  barra.dataset.listo = "1";
+  var estado = "", texto = "";
+  var tarjetas = grid.querySelectorAll(".cul-card");
+  var vacio = document.querySelector("[data-cul-vacio]");
+  function aplicar() {
+    var n = 0;
+    tarjetas.forEach(function (t) {
+      var ok = (!estado || t.dataset.estado === estado) && (!texto || t.dataset.nombre.indexOf(texto) !== -1);
+      t.hidden = !ok;
+      if (ok) n++;
+    });
+    if (vacio) vacio.hidden = n > 0;
+  }
+  barra.addEventListener("click", function (e) {
+    var f = e.target.closest("[data-cul-filtro]");
+    if (f) {
+      estado = f.dataset.culFiltro;
+      barra.querySelectorAll("[data-cul-filtro]").forEach(function (b) {
+        b.classList.toggle("activo", b === f);
+        b.setAttribute("aria-pressed", b === f ? "true" : "false");
+      });
+      aplicar();
+    }
+    var v = e.target.closest("[data-cul-vista]");
+    if (v) {
+      grid.classList.toggle("lista", v.dataset.culVista === "lista");
+      barra.querySelectorAll("[data-cul-vista]").forEach(function (b) {
+        b.classList.toggle("activo", b === v);
+        b.setAttribute("aria-pressed", b === v ? "true" : "false");
+      });
+      try { localStorage.setItem("agro-cul-vista", v.dataset.culVista); } catch (err) {}
+    }
+  });
+  barra.querySelector("[data-cul-buscar]").addEventListener("input", function (e) {
+    texto = e.target.value.trim().toLowerCase();
+    aplicar();
+  });
+  try {
+    if (localStorage.getItem("agro-cul-vista") === "lista") barra.querySelector('[data-cul-vista="lista"]').click();
+  } catch (err) {}
+})();
+</script>
 {% endblock %}

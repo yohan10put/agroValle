@@ -146,7 +146,7 @@ class VariedadForm(forms.ModelForm):
 
 class RevisionForm(forms.Form):
     comentario = forms.CharField(
-        label="Comentario para el agrónomo (si devuelve el contenido)",
+        label="Si lo devuelve, ¿qué debe corregir?",
         required=False,
         widget=forms.Textarea(attrs={"rows": 3}),
     )

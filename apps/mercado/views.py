@@ -206,12 +206,25 @@ def panel_mercado_estado(request, tipo, pk):
 
 @requiere_permiso("roles")
 def panel_compradores(request):
-    compradores = (
+    from django.db.models import Prefetch
+
+    compradores = list(
         Usuario.objects.filter(rol=Usuario.Rol.COMPRADOR)
         .annotate(n_pedidos=Count("pedidos", filter=Q(pedidos__activo=True)))
-        .order_by("-is_active", "first_name")
+        .prefetch_related(
+            Prefetch(
+                "pedidos",
+                queryset=Pedido.objects.filter(activo=True).select_related("cultivo").order_by("-pk"),
+                to_attr="pedidos_activos",
+            )
+        )
+        .order_by("-is_active", "first_name")[:300]
     )
-    return render(request, "panel/compradores.html", {"compradores": compradores[:300]})
+    return render(
+        request,
+        "panel/compradores.html",
+        {"compradores": compradores, "n_activos": sum(1 for c in compradores if c.is_active)},
+    )
 
 
 @requiere_permiso("roles")

@@ -1,19 +1,56 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Compradores{% endblock %}
+{% block admin_titulo %}Compradores{% endblock %}
+{% block admin_subtitulo %}Quién compra en el mercado{% endblock %}
 {% block contenido %}
 <p class="volver"><a href="{% url 'panel:roles' %}">{% icono "atras" %}Volver</a></p>
-<div class="fila"><h1>Compradores</h1>
-  <a class="btn sec2 chico" href="{% url 'panel:mercado' %}?tipo=compradores">Ver sus pedidos</a></div>
-<p class="sec">Se registran solos desde el mercado para escribir a los productores y publicar pedidos. Si desactiva una cuenta, sus pedidos dejan de verse.</p>
-{% for c in compradores %}
-<div class="tarjeta{% if not c.is_active %} inactivo{% endif %}">
-  <div class="fila"><strong>{{ c }}</strong>
-    {% if c.is_active %}<span class="etq">Activo</span>{% else %}<span class="etq gris">Inactivo</span>{% endif %}</div>
-  <small class="sec">Celular: {{ c.telefono|default:c.username }} · {{ c.n_pedidos }} pedido{{ c.n_pedidos|pluralize }} activo{{ c.n_pedidos|pluralize }} · registrado el {{ c.date_joined|date:"d/m/Y" }}</small>
-  <form method="post" action="{% url 'panel:comprador_estado' c.pk %}" class="mt-2"{% if c.is_active %} data-confirmar="¿Desactivar a {{ c }}?" data-confirmar-detalle="No podrá entrar y sus pedidos dejarán de verse en el mercado." data-confirmar-boton="Sí, desactivar" data-confirmar-peligro{% endif %}>{% csrf_token %}
-    <button class="btn {% if c.is_active %}peligro{% else %}sec2{% endif %} chico" type="submit">{% if c.is_active %}Desactivar{% else %}Activar{% endif %}</button></form>
+<div class="dash">
+  <header class="dash-cab">
+    <div class="dash-cab-txt">
+      <h1>Compradores</h1>
+      <p class="dash-cab-sub">{{ n_activos }} activo{{ n_activos|pluralize }} de {{ compradores|length }}. Se registran solos desde el mercado para publicar pedidos y escribir a los productores.</p>
+    </div>
+  </header>
+
+  {% if compradores %}
+  <ul class="agr-grid comp-grid">
+    {% for c in compradores %}
+    <li class="dash-tarjeta agr-card{% if not c.is_active %} inactivo{% endif %}">
+      <div class="agr-cab">
+        <span class="admin-top-foto agr-foto">{% if c.foto %}<img src="{{ c.foto.url }}" alt="">{% else %}{{ c.iniciales }}{% endif %}</span>
+        <div class="agr-nombre">
+          <strong>{{ c }}</strong>
+          <small>Desde el {{ c.date_joined|date:"d/m/Y" }}</small>
+        </div>
+        <span class="agr-estado{% if not c.is_active %} apagado{% endif %}">{% if c.is_active %}Activo{% else %}Inactivo{% endif %}</span>
+      </div>
+
+      <div class="agr-datos">
+        <div><span>Pedidos activos</span><strong>{{ c.n_pedidos }}</strong></div>
+        <div><span>Celular</span><strong>{{ c.telefono|default:c.username }}</strong></div>
+      </div>
+
+      <div class="comp-pedidos">
+        <span class="comp-pedidos-tit">Lo que busca</span>
+        {% for pe in c.pedidos_activos|slice:":3" %}
+        <span class="comp-pedido"><span aria-hidden="true">{{ pe.cultivo|emoji }}</span><span>{{ pe.cultivo.nombre }} · {{ pe.cantidad_texto }}</span></span>
+        {% empty %}
+        <span class="sec">Sin pedidos publicados.</span>
+        {% endfor %}
+        {% if c.pedidos_activos|length > 3 %}<span class="sec">y {{ c.pedidos_activos|length|add:"-3" }} más</span>{% endif %}
+      </div>
+
+      <div class="agr-pie">
+        <a href="https://wa.me/591{{ c.telefono|default:c.username }}" target="_blank" rel="noopener" hx-boost="false">{% icono "whatsapp" %}WhatsApp</a>
+        <form method="post" action="{% url 'panel:comprador_estado' c.pk %}"{% if c.is_active %} data-confirmar="¿Desactivar a {{ c }}?" data-confirmar-detalle="No podrá entrar y sus pedidos dejarán de verse en el mercado." data-confirmar-boton="Sí, desactivar" data-confirmar-peligro{% endif %}>{% csrf_token %}
+          <button type="submit" class="{% if c.is_active %}peligro{% endif %}">{% if c.is_active %}Desactivar{% else %}Activar de nuevo{% endif %}</button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="dash-tarjeta agr-vacio"><p>Todavía no hay compradores registrados. Se registran solos desde el mercado.</p></div>
+  {% endif %}
 </div>
-{% empty %}
-<p class="vacio">Todavía no hay compradores registrados.</p>
-{% endfor %}
 {% endblock %}

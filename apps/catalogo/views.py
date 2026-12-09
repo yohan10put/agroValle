@@ -86,12 +86,15 @@ def aviso_legal(request):
 
 @editor
 def cultivos(request):
-    lista = Cultivo.objects.annotate(
-        n_etapas=Count("etapas", distinct=True),
-        n_actividades=Count("etapas__actividades", distinct=True),
-        n_ciclos=Count("ciclos", filter=Q(ciclos__estado="activo"), distinct=True),
+    lista = list(
+        Cultivo.objects.annotate(
+            n_etapas=Count("etapas", distinct=True),
+            n_actividades=Count("etapas__actividades", distinct=True),
+            n_ciclos=Count("ciclos", filter=Q(ciclos__estado="activo"), distinct=True),
+        )
     )
-    return render(request, "agronomo/cultivos.html", {"cultivos": lista})
+    cuenta = {e: sum(1 for c in lista if c.estado == e) for e in Cultivo.Estado.values}
+    return render(request, "agronomo/cultivos.html", {"cultivos": lista, "cuenta": cuenta})
 
 
 @editor
@@ -374,6 +377,17 @@ def revisar(request, pk):
             )
         return redirect("panel:revision")
     plan = cultivo.generar_plan()
+    actividades = [a for e in plan["etapas"] for a in e["actividades"]]
+    dias = [a["dia"] for a in actividades]
     return render(
-        request, "panel/revisar.html", {"cultivo": cultivo, "plan": plan, "form": form, "en_revision": en_revision}
+        request,
+        "panel/revisar.html",
+        {
+            "cultivo": cultivo,
+            "plan": plan,
+            "form": form,
+            "en_revision": en_revision,
+            "n_actividades": len(actividades),
+            "dias_total": (max(dias) - min(min(dias), 0)) if dias else 0,
+        },
     )

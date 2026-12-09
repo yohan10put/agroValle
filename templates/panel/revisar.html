@@ -1,27 +1,118 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Revisar {{ cultivo }}{% endblock %}
+{% block admin_titulo %}Revisar cultivo{% endblock %}
+{% block admin_subtitulo %}{{ cultivo.nombre|capfirst }}{% endblock %}
 {% block contenido %}
 <p class="volver"><a href="{% url 'panel:revision' %}">{% icono "atras" %}Volver</a></p>
-<h1>Revisar: {{ cultivo|emoji }} {{ cultivo.nombre }}</h1>
-<p class="sec">{{ cultivo.get_tipo_inicio_display }}{% if plan.detalle_inicio %} · {{ plan.detalle_inicio }}{% endif %} ·
-  {% if cultivo.version %}versión publicada actual: {{ cultivo.version }}{% else %}nunca publicado{% endif %}</p>
-{% if plan.descripcion %}<div class="tarjeta">{{ plan.descripcion|linebreaksbr }}</div>{% endif %}
 
-<h2>Así lo verán los productores</h2>
-{% include "includes/plan.html" with detalle=True abierto=True %}
-
-{% if en_revision %}
-<form method="post" class="form tarjeta" hx-boost="false">
-  {% csrf_token %}
-  {% include "includes/campos.html" %}
-  <div class="botones">
-    <button class="btn" name="accion" value="publicar" type="submit">✓ Publicar versión {{ cultivo.version|add:1 }}</button>
-    <button class="btn peligro" name="accion" value="devolver" type="submit">Devolver al agrónomo</button>
+<div class="rev-vivo">
+<section class="dash-tarjeta rev-cab rev-aparece">
+  <span class="rev-emoji" aria-hidden="true">{{ cultivo|emoji }}</span>
+  <div class="rev-cab-txt">
+    <h1>{{ cultivo.nombre|capfirst }}</h1>
+    <div class="rev-chips">
+      <span class="rev-chip">{{ cultivo.get_tipo_inicio_display }}{% if plan.detalle_inicio %} · {{ plan.detalle_inicio }}{% endif %}</span>
+      {% if en_revision %}<span class="rev-chip ambar rev-latido"><i aria-hidden="true"></i>Esperando su revisión</span>{% endif %}
+      <span class="rev-chip">{% if cultivo.version %}Versión publicada: {{ cultivo.version }}{% else %}Nunca publicado{% endif %}</span>
+    </div>
+    {% if cultivo.enviado_por and en_revision %}<p class="rev-enviado">Enviado por <b>{{ cultivo.enviado_por }}</b>{% if cultivo.enviado_en %} el {{ cultivo.enviado_en|date:"d/m/Y" }}{% endif %}</p>{% endif %}
   </div>
-  <p class="sec">Al publicar, los productores con cultivos en curso verán un aviso para aplicar la versión nueva; nada cambia sin su confirmación.</p>
-</form>
-{% else %}
-<div class="aviso">Estado actual: <strong>{{ cultivo.get_estado_display }}</strong>. No hay nada que revisar: se podrá publicar o devolver cuando el agrónomo lo envíe a revisión.</div>
-{% endif %}
-<p><a href="{% url 'agronomo:cultivo' cultivo.pk %}">Editar el contenido directamente</a></p>
+  <a class="rev-editar" href="{% url 'agronomo:cultivo' cultivo.pk %}">{% icono "lapiz" %}<span>Editar contenido</span></a>
+</section>
+
+<ul class="rev-cifras rev-aparece" aria-label="Resumen del plan" style="--d:1">
+  <li><span class="rev-cifra-ico">{% icono "lista" %}</span><b data-contar="{{ plan.etapas|length }}">{{ plan.etapas|length }}</b><span>etapa{{ plan.etapas|length|pluralize }}</span></li>
+  <li><span class="rev-cifra-ico">{% icono "check" %}</span><b data-contar="{{ n_actividades }}">{{ n_actividades }}</b><span>actividad{{ n_actividades|pluralize:"es" }}</span></li>
+  <li><span class="rev-cifra-ico">{% icono "calendario" %}</span><b data-contar="{{ dias_total }}">{{ dias_total }}</b><span>días de principio a fin</span></li>
+</ul>
+
+<div class="rev-rejilla">
+  <section class="rev-plan" aria-labelledby="rev-plan-tit">
+    <h2 id="rev-plan-tit">Así lo verán los productores</h2>
+    {% if plan.descripcion %}<p class="rev-desc">{{ plan.descripcion|linebreaksbr }}</p>{% endif %}
+    {% for etapa in plan.etapas %}
+    <details class="dash-tarjeta rev-etapa rev-revela" open>
+      <summary>
+        <span class="rev-num">{{ etapa.orden }}</span>
+        <span class="rev-etapa-tit"><strong>{{ etapa.nombre }}</strong>
+          <small>{{ etapa.actividades|length }} actividad{{ etapa.actividades|length|pluralize:"es" }}</small></span>
+        <span class="rev-flecha" aria-hidden="true"></span>
+      </summary>
+      {% if etapa.imagen %}<img src="{{ etapa.imagen }}" alt="" class="rev-foto">{% endif %}
+      {% if etapa.descripcion %}<p class="rev-desc">{{ etapa.descripcion|linebreaksbr }}</p>{% endif %}
+      <ol class="rev-acts">
+        {% for a in etapa.actividades %}
+        <li style="--i:{{ forloop.counter0 }}">
+          <span class="rev-dia">{{ a.dia|dias_texto }}</span>
+          <div class="rev-act">
+            <strong>{{ a.nombre }}</strong>
+            {% if a.descripcion %}<p>{{ a.descripcion }}</p>{% endif %}
+            {% if a.insumos or a.dosis %}<p class="rev-insumo"><b>Insumos:</b> {{ a.insumos|default:"—" }}{% if a.dosis %} · <b>Dosis:</b> {{ a.dosis }}{% endif %}</p>{% endif %}
+            {% if a.recomendaciones %}<p class="rev-consejo">💡 {{ a.recomendaciones }}</p>{% endif %}
+          </div>
+        </li>
+        {% empty %}
+        <li class="rev-sin">Esta etapa no tiene actividades.</li>
+        {% endfor %}
+      </ol>
+    </details>
+    {% empty %}
+    <div class="dash-tarjeta rev-sin">Este cultivo todavía no tiene etapas.</div>
+    {% endfor %}
+  </section>
+
+  <aside class="rev-lado">
+    {% if en_revision %}
+    <form method="post" class="dash-tarjeta rev-decision rev-aparece" style="--d:2" hx-boost="false">
+      {% csrf_token %}
+      <h2>Su decisión</h2>
+      <button class="btn rev-publicar" name="accion" value="publicar" type="submit">{% icono "check" %}Publicar versión {{ cultivo.version|add:1 }}</button>
+      <p class="rev-nota">Los productores con cultivos en curso verán un aviso para aplicar la versión nueva; nada cambia sin su confirmación.</p>
+      <div class="rev-devolver">
+        {% include "includes/campos.html" %}
+        <button class="btn sec2 rev-btn-devolver" name="accion" value="devolver" type="submit">Devolver al agrónomo</button>
+      </div>
+    </form>
+    {% else %}
+    <div class="dash-tarjeta rev-decision">
+      <h2>Estado: {{ cultivo.get_estado_display }}</h2>
+      <p class="rev-nota">No hay nada que revisar. Podrá publicarlo o devolverlo cuando el agrónomo lo envíe a revisión.</p>
+    </div>
+    {% endif %}
+  </aside>
+</div>
+</div>
+<script>
+(function () {
+  var raiz = document.querySelector(".rev-vivo");
+  if (!raiz) return;
+  var quieto = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Cifras que cuentan desde 0
+  raiz.querySelectorAll("[data-contar]").forEach(function (el) {
+    var fin = parseInt(el.getAttribute("data-contar"), 10) || 0;
+    if (quieto || !fin) return;
+    var t0 = null, dur = 900;
+    el.textContent = "0";
+    function paso(t) {
+      if (!t0) t0 = t;
+      var k = Math.min(1, (t - t0) / dur);
+      el.textContent = Math.round(fin * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(paso);
+    }
+    setTimeout(function () { requestAnimationFrame(paso); }, 250);
+  });
+  // Etapas y actividades que aparecen al bajar
+  var items = raiz.querySelectorAll(".rev-revela");
+  if (quieto || !("IntersectionObserver" in window)) {
+    items.forEach(function (el) { el.classList.add("visible"); });
+    return;
+  }
+  var obs = new IntersectionObserver(function (entradas) {
+    entradas.forEach(function (e) {
+      if (e.isIntersecting) { e.target.classList.add("visible"); obs.unobserve(e.target); }
+    });
+  }, { threshold: 0.12 });
+  items.forEach(function (el) { obs.observe(el); });
+})();
+</script>
 {% endblock %}
