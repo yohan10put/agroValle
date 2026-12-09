@@ -4134,3 +4134,30 @@ form.form.detector-form { max-width: none; display: grid; grid-template-columns:
 .diag-tile-txt strong { color: #fff; font-size: .95rem; line-height: 1.2; overflow-wrap: anywhere; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
 .diag-tile-txt small { color: rgba(255, 255, 255, .85); font-size: .78rem; }
 @media (max-width: 559px) { .diag-hist-fotos { grid-template-columns: repeat(2, minmax(0, 1fr)); } .detector-form { padding: var(--e-4); } }
+
+/* ===== Detector: botón que abre el formulario en una ventana flotante ===== */
+.detector-cta { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-3); padding: var(--e-6); background: linear-gradient(135deg, #fff 0%, #eef5fb 100%); }
+.detector-cta .cta-ico { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: var(--accent-coral-soft); color: var(--accent-coral-hover); box-shadow: inset 0 0 0 2px var(--accent-coral); }
+.detector-cta .cta-ico svg { width: 32px; height: 32px; }
+.detector-cta h2 { margin: 0; font-size: 1.5rem; color: var(--brand-petrol); }
+.detector-cta p { margin: 0; max-width: 52ch; line-height: 1.55; }
+.detector-cta .btn { font-size: 1.1rem; padding: 14px 28px; }
+.dialogo-detector { width: min(640px, calc(100% - 2 * var(--e-4))); }
+.dialogo-detector form.form.detector-form { padding: 0; }
+.detector-form .campo.foto-con-vista { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--e-3); align-items: center; }
+.detector-form .foto-con-vista > * { grid-column: 1 / -1; }
+.detector-form .foto-con-vista > input[type=file] { grid-column: 1; grid-row: 2; }
+.detector-form .foto-con-vista > .foto-mini { grid-column: 2; grid-row: 2; }
+.foto-mini { width: 84px; height: 84px; object-fit: cover; border-radius: var(--r-2); background: var(--bg-muted); box-shadow: 0 2px 8px rgba(15, 41, 66, .25); }
+@media (max-width: 559px) { .foto-mini { width: 64px; height: 64px; } .detector-cta { padding: var(--e-5); } }
+
+/* Detector: sin la palabra "(opcional)" en las etiquetas y la miniatura oculta hasta elegir una foto */
+.detector-form .campo label small { display: none; }
+.foto-mini[hidden] { display: none; }
+
+/* ===== Detector: borrar análisis del historial ===== */
+.diag-tile-wrap { position: relative; }
+.diag-borrar { position: absolute; top: 8px; left: 8px; z-index: 3; margin: 0; }
+.diag-borrar-btn { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgba(10, 25, 40, .62); color: #fff; cursor: pointer; backdrop-filter: blur(4px); transition: background .2s ease, transform .2s ease; }
+.diag-borrar-btn svg { width: 18px; height: 18px; }
+.diag-borrar-btn:hover, .diag-borrar-btn:focus-visible { background: var(--peligro); transform: scale(1.08); }

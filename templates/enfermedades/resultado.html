@@ -60,6 +60,10 @@
       {% if user.is_authenticated and user.es_productor and principal %}
         <a class="btn chico" href="{% url 'consultas:nueva' %}?asunto={{ principal.nombre|urlencode }}%20({{ a.confianza_pct }}%25)&texto=Sub%C3%AD%20una%20foto%20al%20analizador%20y%20sali%C3%B3%20{{ a.confianza_pct }}%25%20de%20coincidencia%20con%20{{ principal.nombre|urlencode }}.%20%C2%BFPuede%20confirmar%20el%20tratamiento%3F">{% icono "chat" %} Confirmar con agrónomo</a>
       {% endif %}
+      <form method="post" action="{% url 'enfermedades:eliminar_analisis' a.pk %}" data-confirmar="¿Borrar este análisis?" data-confirmar-detalle="Se borrará la foto y su resultado." data-confirmar-boton="Sí, borrar" data-confirmar-peligro>
+        {% csrf_token %}
+        <button class="btn peligro chico" type="submit">{% icono "papelera" %} Borrar análisis</button>
+      </form>
     </div>
   </div>
 </section>
