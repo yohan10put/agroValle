@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}¿Qué va a sembrar?{% endblock %}
 {% block contenido %}
-<h1>¿Qué va a sembrar?</h1>
+<header class="cab-foto"><h1>¿Qué va a sembrar?</h1></header>
 <div class="rejilla">
   {% for c in cultivos %}
   <a class="tarjeta cultivo-card" href="{% url 'productor:empezar' c.slug %}">

@@ -2,7 +2,7 @@
 {% block titulo %}Cosecha{% endblock %}
 {% block contenido %}
 <p class="volver"><a href="{% url 'productor:ciclo' ciclo.pk %}">{% icono "atras" %}Volver</a></p>
-<h1>🧺 Cosecha de {{ ciclo.cultivo }}</h1>
+<header class="cab-foto"><h1>🧺 Cosecha de {{ ciclo.cultivo }}</h1></header>
 <p class="sec">{{ ciclo.parcela.nombre }} · {{ ciclo.superficie_ha }} ha. Al guardar, el ciclo queda cerrado.</p>
 <form method="post" class="form tarjeta">
   {% csrf_token %}

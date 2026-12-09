@@ -2,7 +2,7 @@
 {% block titulo %}Mis ofertas{% endblock %}
 {% block contenido %}
 <p class="volver"><a href="{% url 'productor:inicio' %}">{% icono "atras" %}Volver</a></p>
-<div class="fila"><h1>Mis ofertas</h1>
+<div class="fila cab-foto"><h1>Mis ofertas</h1>
   {% if puede_publicar %}<a class="btn chico" href="{% url 'productor:oferta_nueva' %}">{{ sitio.ofertas.boton_publicar }}</a>{% endif %}</div>
 {% if not puede_publicar %}
 <div class="aviso alerta">Su cuenta todavía no está verificada. Cuando la universidad la verifique podrá publicar su cosecha.</div>

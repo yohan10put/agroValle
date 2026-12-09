@@ -2217,7 +2217,10 @@ body:has(.ce) { background: #F6F8F6; }
 @media (hover: hover) { .barra-dev-btn:not(.activo):hover { border-color: var(--brand-petrol); background: var(--superficie); } }
 
 /* Módulo de enfermedades */
-.enf-grid { gap: var(--e-4); }
+/* La cuadrícula general (.rejilla) calcula el ancho con un hueco de 14px; aquí el hueco era 16px,
+ * la tercera tarjeta no cabía y quedaban 2 por fila, centradas. Se usa CSS Grid: columnas iguales
+ * que se reparten todo el ancho y alineadas a la izquierda, con el mismo alto por fila. */
+.enf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--e-4); align-items: stretch; }
 .enf-card { display: flex; flex-direction: column; gap: var(--e-3); padding: 14px; text-decoration: none; color: inherit; }
 .enf-img { aspect-ratio: 3 / 2; border-radius: var(--r-2); overflow: hidden; background: var(--bg-muted); display: grid; place-items: center; }
 .enf-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -3243,6 +3246,162 @@ article.roles-fila::before {
   .rol-hero-acciones form { grid-column: 1 / -1; }
 }
 
+/* ------------------------------------------------ Contenido del productor con barra lateral
+ * Las pantallas del productor se diseñaron para celular (botones y tarjetas a todo el ancho).
+ * Dentro de la barra lateral, en pantallas grandes se veían estiradas: aquí se acota el ancho
+ * y se compactan. Para cambiar el ancho de la columna, modifique solo max-width.
+ */
+.admin-contenido-wrap.contenido-sencillo { max-width: 1320px; }
+.contenido-sencillo h1 { font-size: var(--t-xl); margin-bottom: var(--e-3); }
+.contenido-sencillo h2 { font-size: var(--t-lg); margin-top: var(--e-5); }
+@media (min-width: 720px) {
+  .contenido-sencillo .btn.bloque { display: inline-flex; width: auto; }
+  .contenido-sencillo .btn.grande { min-height: 52px; font-size: var(--t-base); padding-inline: var(--e-5); }
+  .contenido-sencillo .tarjeta { padding: var(--e-3) var(--e-4); margin-bottom: var(--e-3); }
+}
+
+/* ------------------------------------------------ Celular: filtros y tarjetas de enfermedades
+ * Filtros: el buscador ocupa su propia línea; tipo y botón comparten la siguiente.
+ * Los chips de cultivo se desplazan sin mostrar la barra. Tarjetas: miniatura a la izquierda. */
+.filtros-chip { scrollbar-width: none; }
+.filtros-chip::-webkit-scrollbar { display: none; }
+@media (max-width: 640px) {
+  .mercado-filtros input[type=search] { flex: 1 1 100%; }
+  .mercado-filtros select { flex: 1 1 0; min-width: 0; }
+  .mercado-filtros .btn { flex: 0 0 auto; }
+}
+@media (max-width: 559px) {
+  .enf-grid { grid-template-columns: minmax(0, 1fr); gap: var(--e-3); }
+  .enf-card { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: var(--e-3); align-items: start; padding: var(--e-3); }
+  .enf-card .enf-img { aspect-ratio: 1; }
+  .enf-card .ir { grid-column: 1 / -1; margin-top: 0; }
+  .enf-card .enf-resumen { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
+
+/* ===== Banner con foto + barra de búsqueda en una sola fila ===== */
+.hero-foto {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap;
+  min-height: 165px; margin: 0 0 var(--e-4); padding: 24px 28px; border-radius: 16px; overflow: hidden; color: #fff;
+  background:
+    linear-gradient(90deg, rgba(15, 41, 66, .78), rgba(15, 41, 66, .15) 70%),
+    var(--hero-foto) center 75% / cover no-repeat,
+    var(--bg-muted);
+}
+.hero-foto h1 { margin: 0; color: #fff; font-size: 1.8rem; line-height: 1.15; text-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.barra-unica { flex-wrap: wrap; }
+.barra-unica input[type=search] { flex: 1 1 240px; min-width: 0; }
+.barra-unica select { flex: 0 1 190px; min-width: 0; }
+.barra-unica .btn { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 720px) {
+  .hero-foto { min-height: 150px; align-items: flex-start; padding: 18px; border-radius: 14px; background-position: center, center 79%, center; }
+  .hero-foto h1 { font-size: 1.5rem; }
+  .barra-unica input[type=search] { flex: 1 1 100%; }
+  .barra-unica select { flex: 1 1 0; }
+  .barra-unica .btn:not(.sec2) { flex: 1 1 100%; justify-content: center; text-align: center; }
+}
+
+/* ===== Enfermedades: la foto de cada ficha es el fondo de toda la tarjeta ===== */
+.enf-card {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 0;
+  min-height: 290px; padding: 0; overflow: hidden; border: 0; color: #fff; isolation: isolate;
+  background: var(--brand-petrol, #0f2942); box-shadow: 0 6px 18px rgba(15, 41, 66, .18);
+  transition: transform var(--dur-2, .2s) ease;
+}
+.enf-card:hover { transform: translateY(-3px); }
+.enf-card .enf-img { position: absolute; inset: 0; z-index: -2; aspect-ratio: auto; border-radius: 0; background: linear-gradient(160deg, #1d4a72, #0f2942); }
+.enf-card .enf-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.enf-card .enf-img-vacia svg { color: rgba(255, 255, 255, .5); }
+.enf-card::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, rgba(10, 25, 40, .05) 0%, rgba(10, 25, 40, .55) 45%, rgba(10, 25, 40, .92) 100%);
+}
+.enf-card .enf-cuerpo { position: relative; padding: 16px 16px 6px; flex: 0 0 auto; }
+.enf-card .enf-cuerpo h2, .enf-card .enf-cuerpo h3 { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); margin: 6px 0 2px; }
+.enf-card .enf-cientifico { color: rgba(255, 255, 255, .8); }
+.enf-card .enf-resumen { color: rgba(255, 255, 255, .92); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.enf-card .etq { background: rgba(255, 255, 255, .92); color: #0f2942; box-shadow: none; }
+.enf-card .etq.rojo { background: #e5484d; color: #fff; }
+.enf-card .ir { position: relative; margin: 0; padding: 8px 16px 14px; color: #9be7b0; }
+@media (max-width: 559px) {
+  .enf-card { display: flex; min-height: 230px; padding: 0; gap: 0; }
+  .enf-card .enf-img { aspect-ratio: auto; }
+  .enf-card::before { background: linear-gradient(180deg, rgba(10, 25, 40, .35) 0%, rgba(10, 25, 40, .8) 55%, rgba(10, 25, 40, .94) 100%); }
+}
+
+/* ===== Ficha de enfermedad: portada con foto, datos rápidos y bloques ordenados ===== */
+.enf-hero {
+  position: relative; display: flex; align-items: flex-end; min-height: 280px; margin: 0 0 var(--e-4);
+  border-radius: 16px; overflow: hidden; color: #fff; isolation: isolate; background: var(--brand-petrol, #0f2942);
+}
+.enf-hero-img { position: absolute; inset: 0; z-index: -2; display: grid; place-items: center; background: linear-gradient(160deg, #1d4a72, #0f2942); }
+.enf-hero-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.enf-hero-img .enf-img-vacia svg { width: 64px; height: 64px; color: rgba(255, 255, 255, .45); }
+.enf-hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, rgba(10, 25, 40, .1) 0%, rgba(10, 25, 40, .6) 50%, rgba(10, 25, 40, .93) 100%);
+}
+.enf-hero-cuerpo { width: 100%; padding: 24px 28px; display: grid; gap: 6px; }
+.enf-hero h1 { margin: 6px 0 0; color: #fff; font-size: 2rem; line-height: 1.15; text-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
+.enf-hero .enf-cientifico { color: rgba(255, 255, 255, .85); font-size: var(--t-sm, .95rem); }
+.enf-hero .botones { margin-top: var(--e-3); }
+.enf-hero .etq { background: rgba(255, 255, 255, .92); color: #0f2942; box-shadow: none; }
+.enf-hero .etq.rojo { background: #e5484d; color: #fff; }
+.enf-hero .btn.sec2 { background: #fff; }
+
+.enf-datos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--e-3); margin: 0 0 var(--e-4); }
+.enf-datos > div { background: var(--superficie, #fff); border: 1px solid var(--border, #e3e8ee); border-radius: var(--r-2, 12px); padding: 12px 14px; min-width: 0; }
+.enf-datos dt { margin: 0 0 4px; font-size: var(--t-xs, .8rem); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--texto-2, #5b6b7b); }
+.enf-datos dd { margin: 0; font-weight: 700; color: var(--brand-petrol, #0f2942); overflow-wrap: anywhere; }
+
+.enf-bloques { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-4); }
+.enf-bloque { padding: var(--e-5, 24px); }
+.enf-bloque h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 var(--e-3); font-size: var(--t-lg, 1.15rem); color: var(--brand-petrol); }
+.enf-bloque-ico { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: #e8f0f8; color: var(--brand-petrol); }
+.enf-bloque-ico svg { width: 20px; height: 20px; }
+.enf-bloque p { max-width: 68ch; line-height: 1.65; }
+.enf-bloque-alerta { border-left: 4px solid var(--accent-coral); }
+.enf-bloque-alerta .enf-bloque-ico { background: var(--accent-coral-soft); color: var(--accent-coral-hover); }
+.enf-bloque-control { border-left: 4px solid var(--status-teal); }
+.enf-bloque-control .enf-bloque-ico { background: var(--status-teal-soft); color: var(--status-teal); }
+@media (min-width: 900px) {
+  .enf-bloques { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .enf-bloque-desc { grid-column: 1 / -1; }
+}
+@media (min-width: 1100px) {
+  .enf-bloques { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+  .enf-bloque-desc { grid-column: auto; }
+}
+.enf-aviso { margin: var(--e-4) 0 0; padding: 12px 16px; border-radius: var(--r-2, 12px); background: #eef5fb; color: var(--brand-petrol); border: 1px solid #d5e3f1; line-height: 1.5; }
+
+@media (max-width: 720px) {
+  .enf-hero { min-height: 240px; border-radius: 14px; }
+  .enf-hero-cuerpo { padding: 18px; }
+  .enf-hero h1 { font-size: 1.55rem; }
+  .enf-hero .btn { flex: 1 1 100%; justify-content: center; }
+  .enf-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .enf-bloque { padding: var(--e-4); }
+}
+
+/* ===== Cabecera con foto en todas las pantallas del productor (igual que Enfermedades) ===== */
+.contenido-sencillo .cab-foto {
+  --hero-foto: url('../img/banners/torre-valle.jpg');
+  display: flex; align-items: flex-end; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap;
+  min-height: 120px; margin: 0 0 var(--e-4); padding: 22px 28px; border-radius: 16px; overflow: hidden; color: #fff;
+  background:
+    linear-gradient(90deg, rgba(15, 41, 66, .78), rgba(15, 41, 66, .15) 70%),
+    var(--hero-foto) center 62% / cover no-repeat,
+    var(--bg-muted);
+}
+.contenido-sencillo .cab-foto h1 { margin: 0; color: #fff; font-size: 1.6rem; line-height: 1.15; text-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.contenido-sencillo .cab-foto h1 small { color: rgba(255, 255, 255, .8); font-weight: 600; }
+.contenido-sencillo .cab-foto .btn { flex: 0 0 auto; }
+.contenido-sencillo .cab-foto .btn.sec2 { background: #fff; }
+.contenido-sencillo .cab-foto .cd-meta { color: rgba(255, 255, 255, .85); }
+.contenido-sencillo .cab-foto .cd-cab-txt { flex: 1 1 260px; }
+@media (max-width: 720px) {
+  .contenido-sencillo .cab-foto { min-height: 100px; padding: 16px 18px; border-radius: 14px; background-position: center, center 79%, center; }
+  .contenido-sencillo .cab-foto h1 { font-size: 1.35rem; }
+}
 /* ------------------------------------------------ Agrónomos */
 .agr-grid {
   list-style: none; margin: 0; padding: 0;

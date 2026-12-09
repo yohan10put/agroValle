@@ -4,6 +4,8 @@
 {% if es_dueno %}<p class="volver"><a href="{% url 'productor:inicio' %}">{% icono "atras" %}Volver</a></p>
 {% else %}<p class="volver"><a href="{% url 'agronomo:productor' ciclo.productor_id %}">{% icono "atras" %}Volver</a></p>{% endif %}
 
+<header class="cab-foto"><h1>{{ ciclo.cultivo|emoji }} {{ ciclo.cultivo }} <small class="sec">{% if ciclo.variedad %}· {{ ciclo.variedad }}{% endif %}</small></h1></header>
+
 {% if ciclo.estado != 'activo' %}
 <div class="aviso exito"><strong>{{ ciclo.get_estado_display }}</strong>
   {% if ciclo.estado == 'cosechado' %} el {{ ciclo.fecha_cosecha|date:"d/m/Y" }}: {{ ciclo.rendimiento_kg|floatformat:0|intcomma }} kg
@@ -24,7 +26,6 @@
 <section class="tarjeta ciclo-maestra" aria-label="Resumen y etapas del cultivo">
   <div class="ciclo-maestra-cab">
     <div>
-      <h1 class="ciclo-maestra-tit">{{ ciclo.cultivo|emoji }} {{ ciclo.cultivo }} {% if ciclo.variedad %}<small class="sec">· {{ ciclo.variedad }}</small>{% endif %}</h1>
       <p class="sec ciclo-maestra-sub">{{ ciclo.parcela.nombre }} · {{ ciclo.superficie_ha }} ha ·
         {% if ciclo.cultivo.tipo_inicio == 'trasplante' %}trasplante{% else %}siembra{% endif %} el {{ ciclo.fecha_inicio|date:"d/m/Y" }}
         {% if ciclo.origen_plantin %}({{ ciclo.get_origen_plantin_display|lower }}){% endif %}

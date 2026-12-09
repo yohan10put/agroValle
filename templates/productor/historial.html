@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load agro humanize %}
 {% block titulo %}Historial{% endblock %}
 {% block contenido %}
-<h1>Mis ciclos</h1>
+<header class="cab-foto"><h1>Mis ciclos</h1></header>
 {% for c in ciclos %}
 <a class="tarjeta" href="{% url 'productor:ciclo' c.pk %}">
   <div class="fila"><strong>{{ c.cultivo|emoji }} {{ c.cultivo }}</strong>
