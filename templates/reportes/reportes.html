@@ -15,7 +15,7 @@
 
 <div class="cifras">
   <div class="cifra"><b>{{ n_productores }}</b><span>productores ({{ n_verificados }} verificados)</span></div>
-  <div class="cifra"><b>{{ n_ciclos }}</b><span>ciclos en curso</span></div>
+  <div class="cifra"><b>{{ n_ciclos }}</b><span>cultivos en curso</span></div>
   <div class="cifra"><b>{{ ha_total|floatformat:1 }}</b><span>hectáreas en curso</span></div>
   <div class="cifra"><b>{{ kg_estimados_total|floatformat:0|intcomma }}</b><span>kg de cosecha estimada</span></div>
 </div>
@@ -40,7 +40,7 @@
     <tr><td><span class="barra-h" style="width:{% widthratio f.total max_sup 60 %}px"></span>{{ f.cultivo }}</td>
       {% for v in f.valores %}<td class="num">{% if v %}{{ v|floatformat:2 }}{% else %}–{% endif %}</td>{% endfor %}
       <td class="num"><strong>{{ f.total|floatformat:2 }}</strong></td></tr>
-  {% empty %}<tr><td colspan="{{ zonas_mostradas|length|add:2 }}" class="sec">Sin ciclos en curso.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="{{ zonas_mostradas|length|add:2 }}" class="sec">Sin cultivos en curso.</td></tr>{% endfor %}
   {% if superficie|length > 1 %}
     <tr class="total"><td>Total</td>{% for t in totales_zona %}<td class="num">{{ t|floatformat:2 }}</td>{% endfor %}<td class="num">{{ ha_total|floatformat:2 }}</td></tr>
   {% endif %}
@@ -49,7 +49,7 @@
 </div>
 
 <h2>Cosechas estimadas por mes y zona</h2>
-<p class="sec">Según la fecha de cosecha del calendario de cada ciclo en curso y el rendimiento de referencia de cada cultivo.
+<p class="sec">Según la fecha de cosecha del calendario de cada cultivo en curso y el rendimiento de referencia de cada cultivo.
   {% if cultivos_sin_ref %}<br>⚠️ Sin rendimiento de referencia (no se estiman kg): {{ cultivos_sin_ref|join:", " }}.{% endif %}</p>
 <div class="tarjeta tabla-scroll">
 <table class="tabla">
@@ -60,7 +60,7 @@
       <td>{{ e.mes }}</td><td>{{ e.zona }}</td><td>{{ e.cultivo }}</td><td class="num">{{ e.ciclos }}</td>
       <td class="num">{{ e.ha|floatformat:2 }}</td>
       <td class="num">{% if e.kg %}{{ e.kg|floatformat:0|intcomma }}{% else %}–{% endif %}{% if e.sin_ref %}*{% endif %}</td></tr>
-  {% empty %}<tr><td colspan="6" class="sec">Sin ciclos en curso.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="6" class="sec">Sin cultivos en curso.</td></tr>{% endfor %}
   </tbody>
 </table>
 </div>

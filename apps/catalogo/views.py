@@ -361,7 +361,7 @@ def revisar(request, pk):
             n = notificar_plan_nuevo(cultivo)
             messages.success(
                 request,
-                f"{cultivo} publicado (versión {cultivo.version}). Se avisó a {n} productor{'es' if n != 1 else ''} con ciclos en curso.",
+                f"{cultivo} publicado (versión {cultivo.version}). Se avisó a {n} productor{'es' if n != 1 else ''} con cultivos en curso.",
             )
         else:
             cultivo.estado = Cultivo.Estado.BORRADOR

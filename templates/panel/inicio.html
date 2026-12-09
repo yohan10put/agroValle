@@ -29,7 +29,7 @@
     </div>
     <dl class="dash-kpi-lista">
       <div><dt>Productores</dt><dd>{{ n_productores }}</dd></div>
-      <div><dt>Ciclos activos</dt><dd>{{ n_ciclos }}</dd></div>
+      <div><dt>Cultivos en curso</dt><dd>{{ n_ciclos }}</dd></div>
       <div><dt>Diagnósticos IA</dt><dd>{{ n_analisis }}</dd></div>
     </dl>
   </div>
@@ -53,7 +53,7 @@
         {% for g in grafico_grupos %}
         <div class="dash-grupo">
           <div class="dash-grupo-bars">
-            <span class="bar s-ciclos" style="height:{{ g.h_ciclos }}%" title="{{ g.nombre }} · {{ g.ciclos }} ciclos activos"></span>
+            <span class="bar s-ciclos" style="height:{{ g.h_ciclos }}%" title="{{ g.nombre }} · {{ g.ciclos }} cultivo{{ g.ciclos|pluralize }} en curso"></span>
             <span class="bar s-sup" style="height:{{ g.h_sup }}%" title="{{ g.nombre }} · {{ g.sup }} ha"></span>
             <span class="bar s-ofertas" style="height:{{ g.h_ofertas }}%" title="{{ g.nombre }} · {{ g.ofertas }} ofertas"></span>
             <span class="bar s-ia" style="height:{{ g.h_analisis }}%" title="{{ g.nombre }} · {{ g.analisis }} escaneos IA"></span>
@@ -77,7 +77,7 @@
         <thead><tr><th>Cultivo</th><th class="num">Ciclos</th><th class="num">Hectáreas</th></tr></thead>
         <tbody>
         {% for f in por_cultivo %}<tr><td>{{ f.cultivo__nombre }}</td><td class="num">{{ f.n }}</td><td class="num">{{ f.sup|floatformat:2 }}</td></tr>
-        {% empty %}<tr><td colspan="3" class="sec">Sin ciclos en curso.</td></tr>{% endfor %}
+        {% empty %}<tr><td colspan="3" class="sec">Sin cultivos en curso.</td></tr>{% endfor %}
         </tbody>
       </table>
     </div>
@@ -90,7 +90,7 @@
         <thead><tr><th>Zona</th><th class="num">Ciclos</th><th class="num">Hectáreas</th></tr></thead>
         <tbody>
         {% for f in por_zona %}<tr><td>{{ f.parcela__comunidad__zona__nombre }}</td><td class="num">{{ f.n }}</td><td class="num">{{ f.sup|floatformat:2 }}</td></tr>
-        {% empty %}<tr><td colspan="3" class="sec">Sin ciclos en curso.</td></tr>{% endfor %}
+        {% empty %}<tr><td colspan="3" class="sec">Sin cultivos en curso.</td></tr>{% endfor %}
         </tbody>
       </table>
     </div>

@@ -1,27 +1,70 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Productores{% endblock %}
+{% block admin_titulo %}Productores{% endblock %}
+{% block admin_subtitulo %}Quién siembra en la zona{% endblock %}
 {% block contenido %}
 <p class="volver"><a href="{% url 'panel:roles' %}">{% icono "atras" %}Volver</a></p>
-<h1>Productores</h1>
-<form method="get" class="filtros">
-  <input type="search" name="q" value="{{ q }}" placeholder="Nombre o celular">
-  <select name="zona"><option value="">Todas las zonas</option>
-    {% for z in zonas %}<option value="{{ z.pk }}" {% if zona == z.pk|stringformat:"s" %}selected{% endif %}>{{ z }}</option>{% endfor %}</select>
-  <select name="filtro">
-    <option value="">Todos</option>
-    <option value="sin_verificar" {% if filtro == 'sin_verificar' %}selected{% endif %}>Por verificar</option>
-    <option value="sin_agronomo" {% if filtro == 'sin_agronomo' %}selected{% endif %}>Sin agrónomo</option>
-  </select>
-  <button class="btn chico" type="submit">Filtrar</button>
-</form>
-{% for p in productores %}
-<a class="tarjeta{% if not p.is_active %} inactivo{% endif %}" href="{% url 'panel:productor' p.pk %}">
-  <div class="fila"><strong>{{ p }}</strong>
-    {% if p.verificado %}<span class="etq">Verificado</span>{% else %}<span class="etq ambar">Por verificar</span>{% endif %}</div>
-  <small class="sec">{{ p.username }} · {{ p.comunidad|default:"sin comunidad" }} · agrónomo: {{ p.agronomo|default:"ninguno" }}</small>
-  <span class="ir">Ver ficha {% icono "flecha" %}</span>
-</a>
-{% empty %}
-<p class="vacio">No se encontraron productores.</p>
-{% endfor %}
+<div class="dash">
+  <header class="dash-cab">
+    <div class="dash-cab-txt">
+      <h1>Productores</h1>
+      <p class="dash-cab-sub">{{ productores|length }} {% if filtro or zona or q %}encontrado{{ productores|length|pluralize }}{% else %}registrado{{ productores|length|pluralize }}{% endif %}. Toque uno para ver su ficha.</p>
+    </div>
+  </header>
+
+  <form method="get" class="dash-tarjeta prod-filtros" data-auto-filtro>
+    <label class="prod-buscar">
+      <span class="visualmente-oculto">Buscar por nombre o celular</span>
+      {% icono "lupa" %}
+      <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre o celular">
+    </label>
+    <div class="prod-filtros-fila">
+      <div class="prod-estados" role="group" aria-label="Estado">
+        <label><input type="radio" name="filtro" value="" {% if not filtro %}checked{% endif %}><span>Todos</span></label>
+        <label><input type="radio" name="filtro" value="sin_verificar" {% if filtro == 'sin_verificar' %}checked{% endif %}><span>Por verificar</span></label>
+        <label><input type="radio" name="filtro" value="sin_agronomo" {% if filtro == 'sin_agronomo' %}checked{% endif %}><span>Sin agrónomo</span></label>
+      </div>
+      <label class="prod-zona">
+        <span class="visualmente-oculto">Zona</span>
+        {% icono "mapa" %}
+        <select name="zona"><option value="">Todas las zonas</option>
+          {% for z in zonas %}<option value="{{ z.pk }}" {% if zona == z.pk|stringformat:"s" %}selected{% endif %}>{{ z }}</option>{% endfor %}</select>
+      </label>
+      <button class="btn petrol chico prod-filtrar" type="submit">Filtrar</button>
+    </div>
+  </form>
+
+  {% if productores %}
+  <ul class="prod-grid">
+    {% for p in productores %}
+    <li>
+      <a class="dash-tarjeta prod-card{% if not p.is_active %} inactivo{% endif %}" href="{% url 'panel:productor' p.pk %}">
+        <span class="admin-top-foto prod-foto">{% if p.foto %}<img src="{{ p.foto.url }}" alt="">{% else %}{{ p.iniciales }}{% endif %}</span>
+        <span class="prod-txt">
+          <strong>{{ p }}</strong>
+          <small>{{ p.comunidad|default:"Sin comunidad" }}</small>
+          <small>Agrónomo: {{ p.agronomo|default:"sin asignar" }}</small>
+          <span class="prod-estado-movil">{% if not p.is_active %}<span class="agr-estado apagado">Inactivo</span>{% elif p.verificado %}<span class="agr-estado">Verificado</span>{% else %}<span class="agr-estado pendiente">Por verificar</span>{% endif %}</span>
+        </span>
+        <span class="prod-der">
+          <span class="prod-estado-ancho">{% if not p.is_active %}<span class="agr-estado apagado">Inactivo</span>
+          {% elif p.verificado %}<span class="agr-estado">Verificado</span>
+          {% else %}<span class="agr-estado pendiente">Por verificar</span>{% endif %}</span>
+          {% icono "flecha" %}
+        </span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="dash-tarjeta agr-vacio"><p>No se encontraron productores con esos filtros.</p>
+    <a class="btn sec2 chico" href="{% url 'panel:productores' %}">Ver todos</a></div>
+  {% endif %}
+</div>
+<script>
+  // Los filtros se aplican solos al elegir; el botón «Filtrar» queda para buscar texto.
+  document.querySelectorAll("[data-auto-filtro] input[type=radio], [data-auto-filtro] select").forEach(function (c) {
+    c.addEventListener("change", function () { c.form.requestSubmit ? c.form.requestSubmit() : c.form.submit(); });
+  });
+</script>
 {% endblock %}
