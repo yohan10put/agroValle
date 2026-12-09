@@ -14,7 +14,7 @@
   <div class="fila"><strong>{{ c|emoji }} {{ c.nombre }}</strong>
     <span class="etq {% if c.estado == 'revision' %}ambar{% elif c.estado == 'borrador' %}gris{% endif %}">{{ c.get_estado_display }}</span></div>
   <small class="sec">{{ c.n_etapas }} etapas · {{ c.n_actividades }} actividades ·
-    {% if c.version %}publicado v{{ c.version }}{% else %}nunca publicado{% endif %} · {{ c.n_ciclos }} ciclos en curso</small><br>
+    {% if c.version %}publicado v{{ c.version }}{% else %}nunca publicado{% endif %} · {{ c.n_ciclos }} cultivos en curso</small><br>
   <span class="ir">Editar contenido {% icono "flecha" %}</span>
 </a>
 {% endfor %}

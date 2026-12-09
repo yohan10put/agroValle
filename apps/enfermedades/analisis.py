@@ -42,10 +42,15 @@ _CLIP_INPUT_NAME = None
 
 
 def _ruta_modelo_clip():
-    en_media = Path(settings.MEDIA_ROOT) / "modelos_ia" / "clip_vision.onnx"
-    if en_media.is_file():
-        return en_media
-    return Path(settings.BASE_DIR) / "media" / "modelos_ia" / "clip_vision.onnx"
+    candidatos = [
+        Path(settings.MEDIA_ROOT) / "modelos_ia" / "clip_vision.onnx",
+        Path(settings.BASE_DIR) / "media" / "modelos_ia" / "clip_vision.onnx",
+        Path(settings.BASE_DIR) / "modelos_ia" / "clip_vision.onnx",
+    ]
+    for ruta in candidatos:
+        if ruta.is_file():
+            return ruta
+    return candidatos[0]
 
 
 def _ruta_cache_disco():

@@ -3402,3 +3402,411 @@ article.roles-fila::before {
   .contenido-sencillo .cab-foto { min-height: 100px; padding: 16px 18px; border-radius: 14px; background-position: center, center 79%, center; }
   .contenido-sencillo .cab-foto h1 { font-size: 1.35rem; }
 }
+/* ------------------------------------------------ Agrónomos */
+.agr-grid {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--e-4);
+}
+.agr-card { padding: var(--e-5) var(--e-5) 0; display: flex; flex-direction: column; gap: var(--e-4); overflow: hidden; }
+.agr-card.inactivo { opacity: .7; }
+.agr-cab { display: flex; align-items: center; gap: var(--e-3); }
+.agr-foto { width: 48px; height: 48px; flex: none; font-size: .85rem; }
+.agr-nombre { flex: 1; min-width: 0; display: grid; }
+.agr-nombre strong { color: var(--brand-petrol); font-size: var(--t-md, 1rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agr-nombre small { font-size: var(--t-xs); color: var(--text-secondary); }
+.agr-estado {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px; border-radius: var(--r-pill);
+  background: var(--status-teal-soft); color: var(--status-teal);
+  font-size: .72rem; font-weight: 700;
+}
+.agr-estado::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.agr-estado.apagado { background: var(--bg-muted); color: var(--text-secondary); }
+.agr-datos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); }
+.agr-datos > div { padding: var(--e-2) var(--e-3); border-radius: var(--r-2); background: var(--bg-canvas); display: grid; gap: 2px; }
+.agr-datos span { font-size: var(--t-xs); color: var(--text-secondary); }
+.agr-datos strong { color: var(--text-primary); font-size: var(--t-md, 1rem); }
+.agr-zonas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--t-xs); }
+.agr-zonas svg { width: 16px; height: 16px; color: var(--brand-petrol); }
+.agr-pie { margin: auto calc(-1 * var(--e-5)) 0; border-top: 1px solid var(--border-subtle); display: flex; }
+.agr-pie > * { flex: 1; margin: 0; }
+.agr-pie > * + * { border-left: 1px solid var(--border-subtle); }
+.agr-pie button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; min-height: 46px; border: 0; background: transparent; cursor: pointer;
+  font: inherit; font-size: var(--t-sm); font-weight: 700; color: var(--brand-petrol);
+  transition: background var(--dur-1);
+}
+.agr-pie button:hover { background: var(--bg-muted); }
+.agr-pie button.peligro { color: var(--accent-coral-hover); }
+.agr-vacio { padding: var(--e-6); text-align: center; display: grid; justify-items: center; gap: var(--e-3); }
+.agr-vacio p { margin: 0; color: var(--text-secondary); }
+.dash-cab .btn svg { width: 18px; height: 18px; }
+.agr-pie button svg { width: 16px; height: 16px; }
+
+/* --------------------------------- Stepper horizontal con línea de avance (ciclo.html) */
+.ciclo-stepper-card {
+  padding: var(--e-4);
+  margin: var(--e-4) 0 var(--e-3);
+  display: grid;
+  gap: var(--e-3);
+}
+.ciclo-stepper-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2);
+}
+.ciclo-stepper-cab h2 { margin: 0; font-size: var(--t-lg); color: var(--brand-petrol); }
+.ciclo-stepper-scroll { overflow-x: auto; padding: 6px 2px 2px; }
+.ciclo-stepper-inner {
+  position: relative;
+  min-width: calc(var(--n-etapas, 4) * 108px);
+}
+.ciclo-track {
+  position: absolute;
+  top: 25px;
+  left: calc(100% / (var(--n-etapas, 4) * 2));
+  right: calc(100% / (var(--n-etapas, 4) * 2));
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: var(--border-subtle);
+  overflow: hidden;
+  pointer-events: none;
+}
+.ciclo-track-fill {
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--status-teal);
+  transition: width var(--dur-3) var(--curva-salida);
+}
+.ciclo-nodos {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--n-etapas, 4), minmax(104px, 1fr));
+  gap: var(--e-1);
+}
+.ciclo-nodo {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: var(--r-2);
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  cursor: pointer;
+  font: inherit;
+  color: var(--texto);
+  transition: background var(--dur-1), border-color var(--dur-1);
+}
+.ciclo-nodo:hover { background: var(--bg-muted); }
+.ciclo-nodo.activa {
+  background: var(--bg-muted);
+  border-color: var(--brand-petrol);
+}
+.ciclo-nodo-circ {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: var(--t-sm);
+  font-weight: 800;
+  background: var(--bg-surface);
+  border: 2px solid var(--border-hover);
+  color: var(--texto-2);
+  transition: transform var(--dur-1);
+}
+.ciclo-nodo.hecha .ciclo-nodo-circ {
+  background: var(--status-teal);
+  border-color: var(--status-teal);
+  color: #FFFFFF;
+}
+.ciclo-nodo.curso .ciclo-nodo-circ {
+  border-color: var(--brand-petrol);
+  color: var(--brand-petrol);
+  box-shadow: 0 0 0 4px rgb(15 41 66 / .12);
+}
+.ciclo-nodo.atrasada .ciclo-nodo-circ {
+  border-color: var(--accent-coral);
+  color: var(--accent-coral-hover);
+  box-shadow: 0 0 0 4px rgb(224 90 71 / .15);
+}
+.ciclo-nodo.activa .ciclo-nodo-circ { transform: scale(1.1); }
+.ciclo-nodo-nom {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--texto);
+}
+.ciclo-nodo.activa .ciclo-nodo-nom { color: var(--brand-petrol); }
+.ciclo-nodo-cnt {
+  font-size: .74rem;
+  font-weight: 600;
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.ciclo-paneles { display: grid; gap: var(--e-3); margin-bottom: var(--e-4); }
+.ciclo-etapa-panel { padding: var(--e-4); }
+.ciclo-panel-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--e-3);
+  padding-bottom: var(--e-3);
+  margin-bottom: var(--e-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.ciclo-panel-cab h3 { margin: 2px 0 4px; font-size: var(--t-xl); color: var(--brand-petrol); }
+.ciclo-panel-cab .etapa-tiempo { margin: 4px 0 0; }
+.ciclo-panel-prog { display: flex; align-items: center; gap: var(--e-2); }
+.ciclo-panel-barra { width: 96px; margin: 0; }
+.ciclo-panel-acts { display: grid; gap: var(--e-2); }
+.ciclo-panel-acts .act { margin-bottom: 0; }
+
+/* Tarjeta maestra unificada (Opción A en ciclo.html) */
+.ciclo-maestra {
+  padding: var(--e-4);
+  margin: var(--e-3) 0;
+  display: grid;
+  gap: var(--e-4);
+}
+.ciclo-maestra-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  padding-bottom: var(--e-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.ciclo-maestra-tit { margin: 0; font-size: var(--t-2xl); }
+.ciclo-maestra-sub { margin: 4px 0 0; font-size: var(--t-sm); }
+.ciclo-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(84px, 1fr));
+  gap: var(--e-2);
+}
+.ciclo-kpi {
+  padding: 8px 12px;
+  border-radius: var(--r-2);
+  background: var(--bg-muted);
+  border: 1px solid var(--border-subtle);
+  text-align: center;
+  display: grid;
+  gap: 1px;
+}
+.ciclo-kpi b { font-size: var(--t-xl); color: var(--brand-petrol); font-variant-numeric: tabular-nums; line-height: 1.15; }
+.ciclo-kpi.rojo b { color: var(--accent-coral-hover); }
+.ciclo-kpi span { font-size: .75rem; color: var(--texto-2); }
+
+.ciclo-stepper-bloque { display: grid; gap: var(--e-2); }
+.ciclo-stepper-etq {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--texto-2);
+}
+
+.ciclo-maestra-pie {
+  padding-top: var(--e-3);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2);
+}
+.ciclo-acc-fila { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.ciclo-acc-fila .btn.chico { min-height: 36px; padding: 6px 12px; font-size: var(--t-xs); }
+.ciclo-consultas-tira { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.ciclo-consulta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--r-1);
+  background: var(--bg-muted);
+  border: 1px solid var(--border-subtle);
+  text-decoration: none;
+  color: var(--texto);
+  font-size: var(--t-xs);
+  font-weight: 600;
+}
+.ciclo-consulta-pill:hover { border-color: var(--brand-petrol); }
+@media (max-width: 600px) {
+  .ciclo-kpis { width: 100%; }
+}
+
+/* ------------------------------------------------ Productores (lista del panel) */
+.prod-filtros { padding: var(--e-4); margin-bottom: 0; display: grid; gap: var(--e-3); }
+.prod-buscar, .prod-zona { position: relative; display: block; margin: 0; }
+.prod-buscar svg, .prod-zona svg {
+  position: absolute; left: 14px; top: 50%; translate: 0 -50%;
+  width: 18px; height: 18px; color: var(--text-secondary); pointer-events: none;
+}
+.prod-filtros input[type="search"], .prod-filtros select {
+  width: 100%; min-height: 46px; margin: 0; padding-left: 42px;
+  border: 1px solid var(--border-subtle); border-radius: var(--r-pill);
+  background: var(--bg-canvas); font: inherit;
+}
+.prod-filtros input[type="search"]:focus, .prod-filtros select:focus { background: var(--bg-surface); border-color: var(--brand-petrol); }
+.prod-filtros-fila { display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: center; }
+.prod-estados { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; }
+.prod-estados label { margin: 0; cursor: pointer; }
+.prod-estados input { position: absolute; opacity: 0; pointer-events: none; }
+.prod-estados span {
+  display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px;
+  border-radius: var(--r-pill); border: 1px solid var(--border-subtle); background: var(--bg-surface);
+  font-size: var(--t-sm); font-weight: 600; color: var(--text-primary);
+  transition: background var(--dur-1), border-color var(--dur-1), color var(--dur-1);
+}
+.prod-estados input:checked + span { background: var(--brand-petrol); border-color: var(--brand-petrol); color: #FFFFFF; }
+.prod-estados input:focus-visible + span { outline: 2px solid var(--brand-petrol); outline-offset: 2px; }
+.prod-zona { flex: 0 1 240px; }
+.prod-filtrar { flex: none; }
+
+.prod-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: var(--e-3); }
+.prod-card {
+  display: flex; align-items: center; gap: var(--e-3);
+  padding: var(--e-4); text-decoration: none; color: inherit;
+  transition: border-color var(--dur-1), box-shadow var(--dur-1);
+}
+.prod-card:hover { border-color: var(--border-hover); box-shadow: 0 6px 18px rgb(15 23 42 / .06); }
+.prod-card.inactivo { opacity: .6; }
+.prod-foto { width: 46px; height: 46px; flex: none; font-size: .85rem; }
+.prod-txt { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.prod-txt strong { color: var(--brand-petrol); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prod-txt small { font-size: var(--t-xs); color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prod-der { display: flex; align-items: center; gap: var(--e-2); flex: none; }
+.prod-der > svg { width: 18px; height: 18px; color: var(--text-secondary); }
+.agr-estado.pendiente { background: #FEF3C7; color: #92400E; }
+
+@media (max-width: 640px) {
+  .prod-filtros { padding: var(--e-3); }
+  .prod-filtros-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .prod-estados { grid-column: 1 / -1; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .prod-estados label { flex: none; }
+  .prod-zona { flex: none; }
+  .prod-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ------------------------------------------------ Ficha del productor: paleta del sistema y orden */
+.pp {
+  --pp-tinta: var(--brand-petrol);
+  --pp-verde: var(--status-teal); --pp-verde-h: #0B6B5C; --pp-verde-suave: var(--status-teal-soft);
+  --pp-borde: var(--border-subtle); --pp-borde-2: var(--border-hover);
+  --pp-r: var(--r-3);
+  max-width: none;
+}
+body:has(.pp) { background: var(--bg-canvas); }
+.pp .volver { margin-bottom: var(--e-4); }
+
+/* Aviso "sin verificar": más bajo y discreto */
+.pp-alerta { padding: var(--e-3) var(--e-4) !important; margin-bottom: var(--e-4) !important; border-radius: var(--r-3) !important; }
+.pp-alerta strong { font-size: var(--t-sm); }
+.pp-alerta p { font-size: var(--t-xs); margin: 2px 0 0; }
+
+/* Cabecera con franja de estado */
+.pp-cab { position: relative; overflow: hidden; padding: var(--e-5) var(--e-5) var(--e-5) calc(var(--e-5) + 5px); }
+.pp-cab::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--status-teal); }
+.pp-cab.pendiente::before { background: #F59E0B; }
+.pp-avatar { overflow: hidden; background: var(--brand-petrol); }
+.pp-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.pp-avatar.chico { width: 42px; height: 42px; font-size: .85rem; }
+.pp-avatar.vacio { background: var(--bg-muted); color: var(--text-secondary); }
+.pp-quien h1 { color: var(--brand-petrol); }
+
+/* Datos en recuadros */
+.pp-datos { border-top: 0; padding-top: 0; gap: var(--e-2); }
+.pp-datos > div { padding: var(--e-3); border-radius: var(--r-2); background: var(--bg-canvas); }
+.pp-datos dt { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: var(--t-xs); color: var(--text-secondary); }
+.pp-datos dd { font-size: var(--t-sm); }
+
+/* Cifras como tarjetas pequeñas */
+.pp-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); }
+.pp-cifras li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: var(--e-3); align-items: center;
+  padding: var(--e-3); border-radius: var(--r-2); border: 1px solid var(--border-subtle); background: var(--bg-surface);
+}
+.pp-cifra-ico {
+  grid-row: 1 / 3; width: 40px; height: 40px; border-radius: var(--r-2);
+  display: grid; place-items: center; background: var(--status-teal-soft); color: var(--status-teal);
+}
+.pp-cifras li:nth-child(2) .pp-cifra-ico { background: var(--adm-petrol-tinte, #E6EEF3); color: var(--brand-petrol); }
+.pp-cifras li:nth-child(3) .pp-cifra-ico { background: var(--accent-coral-soft); color: var(--accent-coral-hover); }
+.pp-cifra-ico svg { width: 20px; height: 20px; color: inherit !important; }
+.pp-cifras b { font-size: 1.35rem; line-height: 1.1; color: var(--brand-petrol); }
+.pp-cifras li > span:last-child { font-size: var(--t-xs); color: var(--text-secondary); line-height: 1.3; }
+
+/* Ciclos: cada uno como fila con fondo al pasar */
+.pp-lista > li + li { border-top: 0; margin-top: var(--e-2); }
+.pp-ciclo, .pp-oferta { padding: var(--e-3); border-radius: var(--r-2); background: var(--bg-canvas); }
+.pp-ciclo { border: 1px solid transparent; transition: border-color var(--dur-1), background var(--dur-1); }
+.pp-ciclo:hover { border-color: var(--border-hover); background: var(--bg-surface); }
+.pp-ico { background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+.pp-barra { height: 8px; background: var(--border-subtle); }
+
+/* Agrónomo asignado */
+.pp-agro-actual {
+  display: flex; align-items: center; gap: var(--e-3);
+  padding: var(--e-3); margin-bottom: var(--e-3); border-radius: var(--r-2); background: var(--bg-canvas);
+}
+.pp-agro-actual > span:last-child { display: grid; min-width: 0; }
+.pp-agro-actual strong { color: var(--brand-petrol); }
+.pp-agro-actual small { font-size: var(--t-xs); color: var(--text-secondary); }
+.pp-agro .pp-btn.ok { background: var(--brand-petrol); border-color: var(--brand-petrol); }
+
+@media (max-width: 640px) {
+  .pp-cab { padding: var(--e-4) var(--e-4) var(--e-4) calc(var(--e-4) + 5px); }
+  .pp-cifras { grid-template-columns: minmax(0, 1fr); }
+  .pp-cifras li { grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: auto; }
+  .pp-cifra-ico { grid-row: auto; width: 34px; height: 34px; }
+  .pp-cifras b { font-size: 1.1rem; }
+}
+.prod-estado-movil { display: none; }
+.prod-estados { scrollbar-width: none; }
+.prod-estados::-webkit-scrollbar { display: none; }
+@media (max-width: 640px) {
+  .prod-estado-ancho { display: none; }
+  .prod-estado-movil { display: block; margin-top: 4px; }
+  .pp-cifras { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pp-cifras li { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; justify-items: start; row-gap: 4px; padding: var(--e-2) var(--e-3); }
+  .pp-cifra-ico { grid-row: auto; width: 30px; height: 30px; }
+  .pp-cifra-ico svg { width: 16px; height: 16px; }
+  .pp-cifras li > span:last-child { font-size: .72rem; }
+}
+.pp-acciones.pp-acciones-1 { grid-template-columns: minmax(0, 1fr) 44px; }
+@media (min-width: 960px) { .pp-acciones.pp-acciones-1 { display: flex; } }
+.pp-agro-dato { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); }
+.pp-cambiar {
+  flex: none; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--brand-petrol);
+  border-radius: var(--r-pill); padding: 2px 10px; min-height: 28px;
+  font: inherit; font-size: .75rem; font-weight: 700; cursor: pointer;
+}
+.pp-cambiar:hover { border-color: var(--border-hover); background: var(--bg-muted); }
+#pp-dlg-agronomo .pp-agro { margin-top: var(--e-3); }
+#pp-dlg-agronomo .pp-agro select { flex: 1 1 200px; }
+
+/* Cultivos en curso (seguimiento del productor): una línea por dato importante */
+.pp-cultivo { align-items: center; }
+.pp-cultivo > svg { color: var(--text-secondary); }
+.pp-cultivo-txt { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.pp-cultivo-l1 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--e-2); }
+.pp-cultivo-l1 strong { font-size: 1rem; color: var(--brand-petrol); }
+.pp-cultivo-parcela { font-size: var(--t-xs); color: var(--text-secondary); }
+.pp-cultivo-l1 .pp-etq { margin-left: auto; }
+.pp-cultivo-prox { font-size: var(--t-xs); color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-cultivo-prox b { color: var(--text-primary); font-weight: 600; }
+.pp-cultivo-avance { display: flex; align-items: center; gap: var(--e-2); }
+.pp-cultivo-avance .pp-barra { flex: 1; margin: 0; }
+.pp-cultivo-avance b { font-size: var(--t-xs); color: var(--brand-petrol); min-width: 34px; text-align: right; }
+.pp-acciones.pp-acciones-1 > form:first-child > .pp-btn { grid-column: auto; }

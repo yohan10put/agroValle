@@ -93,10 +93,46 @@ class AgronomoForm(forms.ModelForm):
         labels = {"username": "Usuario (para iniciar sesión)", "email": "Correo"}
         help_texts = {"username": ""}
 
+    field_order = ["first_name", "last_name", "username", "telefono", "email", "password"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["first_name"].required = True
+
     def save(self, commit=True):
         u = super().save(commit=False)
         u.rol = Usuario.Rol.AGRONOMO
         u.set_password(self.cleaned_data["password"])
+        if commit:
+            u.save()
+        return u
+
+
+class AgronomoEditarForm(forms.ModelForm):
+    """Corregir los datos de un agrónomo. La contraseña solo cambia si se escribe una nueva."""
+
+    password = forms.CharField(
+        label="Nueva contraseña",
+        min_length=6,
+        required=False,
+        widget=forms.PasswordInput,
+        help_text="Déjela vacía para mantener la actual.",
+    )
+
+    class Meta:
+        model = Usuario
+        fields = ["first_name", "last_name", "username", "telefono", "email"]
+        labels = {"username": "Usuario (para iniciar sesión)", "email": "Correo"}
+        help_texts = {"username": ""}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["first_name"].required = True
+
+    def save(self, commit=True):
+        u = super().save(commit=False)
+        if self.cleaned_data.get("password"):
+            u.set_password(self.cleaned_data["password"])
         if commit:
             u.save()
         return u

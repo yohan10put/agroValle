@@ -1,18 +1,99 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Agrónomos{% endblock %}
+{% block admin_titulo %}Agrónomos{% endblock %}
+{% block admin_subtitulo %}Acompañan a los productores en su zona{% endblock %}
 {% block contenido %}
 <p class="volver"><a href="{% url 'panel:roles' %}">{% icono "atras" %}Volver</a></p>
-<div class="fila"><h1>Agrónomos</h1><a class="btn chico" href="{% url 'panel:agronomo_nuevo' %}">+ Nuevo</a></div>
-{% for a in agronomos %}
-<div class="tarjeta{% if not a.is_active %} inactivo{% endif %}">
-  <div class="fila"><strong>{{ a }}</strong>
-    {% if a.is_active %}<span class="etq">Activo</span>{% else %}<span class="etq gris">Inactivo</span>{% endif %}</div>
-  <small class="sec">Usuario: {{ a.username }}{% if a.telefono %} · {{ a.telefono }}{% endif %} ·
-    {{ a.n_productores }} productores · zonas: {% for z in a.zonas.all %}{{ z }}{% if not forloop.last %}, {% endif %}{% empty %}ninguna{% endfor %}</small>
-  <form method="post" action="{% url 'panel:agronomo_estado' a.pk %}" class="mt-2">{% csrf_token %}
-    <button class="btn {% if a.is_active %}peligro{% else %}sec2{% endif %} chico" type="submit">{% if a.is_active %}Desactivar{% else %}Activar{% endif %}</button></form>
+<div class="dash">
+  <header class="dash-cab">
+    <div class="dash-cab-txt">
+      <h1>Agrónomos</h1>
+      <p class="dash-cab-sub">{{ n_activos }} activo{{ n_activos|pluralize }} de {{ agronomos|length }}. Cada uno atiende a los productores de sus zonas.</p>
+    </div>
+    <button type="button" class="btn" data-abrir-dialogo="dlg-agronomo">{% icono "mas" %} Nuevo agrónomo</button>
+  </header>
+
+  {% if agronomos %}
+  <ul class="agr-grid">
+    {% for a in agronomos %}
+    <li class="dash-tarjeta agr-card{% if not a.is_active %} inactivo{% endif %}">
+      <div class="agr-cab">
+        <span class="admin-top-foto agr-foto">{% if a.foto %}<img src="{{ a.foto.url }}" alt="">{% else %}{{ a.iniciales }}{% endif %}</span>
+        <div class="agr-nombre">
+          <strong>{{ a }}</strong>
+          <small>Usuario {{ a.username }}</small>
+        </div>
+        <span class="agr-estado{% if not a.is_active %} apagado{% endif %}">{% if a.is_active %}Activo{% else %}Inactivo{% endif %}</span>
+      </div>
+
+      <div class="agr-datos">
+        <div><span>Productores</span><strong>{{ a.n_productores }}</strong></div>
+        <div><span>Celular</span><strong>{{ a.telefono|default:"—" }}</strong></div>
+      </div>
+
+      <div class="agr-zonas">
+        {% icono "mapa" %}
+        {% for z in a.zonas.all %}<span class="rol-chip">{{ z }}</span>{% empty %}<span class="sec">Sin zona asignada</span>{% endfor %}
+      </div>
+
+      <div class="agr-pie">
+        <button type="button" data-abrir-dialogo="dlg-editar-{{ a.pk }}">{% icono "lista" %}Editar</button>
+        <form method="post" action="{% url 'panel:agronomo_estado' a.pk %}"
+          {% if a.is_active %}data-confirmar="¿Desactivar a {{ a }}? No podrá entrar al sistema hasta que lo active de nuevo." data-confirmar-boton="Desactivar" data-confirmar-peligro{% endif %}>{% csrf_token %}
+          <button type="submit" class="{% if a.is_active %}peligro{% endif %}">{% if a.is_active %}Desactivar{% else %}Activar de nuevo{% endif %}</button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="dash-tarjeta agr-vacio">
+    <p>Todavía no hay agrónomos.</p>
+    <button type="button" class="btn sec2" data-abrir-dialogo="dlg-agronomo">{% icono "mas" %} Agregar el primero</button>
+  </div>
+  {% endif %}
 </div>
-{% empty %}
-<p class="vacio">No hay agrónomos registrados.</p>
+
+{% for a in agronomos %}
+<dialog class="dialogo dialogo-form" id="dlg-editar-{{ a.pk }}" aria-labelledby="t-editar-{{ a.pk }}">
+  <div class="dlg-cab">
+    <div>
+      <h2 id="t-editar-{{ a.pk }}">Editar agrónomo</h2>
+      <p>Corrija los datos de <strong>{{ a }}</strong>.</p>
+    </div>
+    <button type="button" class="dlg-cerrar" data-cerrar-dialogo aria-label="Cerrar">{% icono "cerrar" %}</button>
+  </div>
+  <form method="post" action="{% url 'panel:agronomo_editar' a.pk %}" class="form" novalidate>{% csrf_token %}
+    {% include "includes/campos.html" with form=a.form_editar %}
+    <div class="botones">
+      <button class="btn petrol" type="submit">Guardar cambios</button>
+      <button class="btn sec2" type="button" data-cerrar-dialogo>Cancelar</button>
+    </div>
+  </form>
+</dialog>
 {% endfor %}
+
+<dialog class="dialogo dialogo-form" id="dlg-agronomo" aria-labelledby="t-agronomo">
+  <div class="dlg-cab">
+    <div>
+      <h2 id="t-agronomo">Nuevo agrónomo</h2>
+      <p>Con estos datos entrará al sistema. Las zonas se le asignan desde «Zonas».</p>
+    </div>
+    <button type="button" class="dlg-cerrar" data-cerrar-dialogo aria-label="Cerrar">{% icono "cerrar" %}</button>
+  </div>
+  <form method="post" action="{% url 'panel:agronomo_nuevo' %}" class="form" novalidate>{% csrf_token %}
+    {% include "includes/campos.html" %}
+    <div class="botones">
+      <button class="btn petrol" type="submit">Crear agrónomo</button>
+      <button class="btn sec2" type="button" data-cerrar-dialogo>Cancelar</button>
+    </div>
+  </form>
+</dialog>
+{% if form.errors or abrir_editar %}<script>
+  // Si faltó algún dato, la ventana se vuelve a abrir con los errores marcados.
+  document.addEventListener("DOMContentLoaded", function () {
+    var d = document.getElementById("{% if abrir_editar %}dlg-editar-{{ abrir_editar }}{% else %}dlg-agronomo{% endif %}");
+    if (d && d.showModal) d.showModal();
+  });
+</script>{% endif %}
 {% endblock %}

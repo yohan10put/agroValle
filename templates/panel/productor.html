@@ -1,5 +1,7 @@
 {% extends "base.html" %}{% load agro static %}
 {% block titulo %}{{ p }}{% endblock %}
+{% block admin_titulo %}Ficha del productor{% endblock %}
+{% block admin_subtitulo %}{{ p.comunidad|default:"Productores" }}{% endblock %}
 {% block contenido %}
 {# Ficha del productor (admin). Todo se envía a la misma URL de siempre; productor-ficha.js #}
 {# solo evita recargar la página, pide confirmación y muestra avisos breves.               #}
@@ -17,9 +19,9 @@
 {% endif %}
 
 {# ------------------------------------------------ cabecera: identidad, acciones y datos #}
-<section class="pp-cab pp-tarjeta" aria-labelledby="pp-nombre">
+<section class="pp-cab pp-tarjeta{% if not p.verificado %} pendiente{% endif %}" aria-labelledby="pp-nombre">
   <div class="pp-quien">
-    <span class="pp-avatar" aria-hidden="true">{{ p.first_name|slice:":1"|default:p.username|slice:":1"|upper }}{{ p.last_name|slice:":1"|upper }}</span>
+    <span class="pp-avatar" aria-hidden="true">{% if p.foto %}<img src="{{ p.foto.url }}" alt="">{% else %}{{ p.iniciales }}{% endif %}</span>
     <div class="pp-quien-txt">
       <h1 id="pp-nombre">{{ p }}</h1>
       <div class="pp-etqs">
@@ -30,7 +32,7 @@
     </div>
   </div>
 
-  <div class="pp-acciones">
+  <div class="pp-acciones pp-acciones-1">
     <form method="post" hx-boost="false" data-pp-form id="pp-form-verificar"
           {% if p.verificado %}data-confirmar-titulo="¿Quitar la verificación de {{ p }}?" data-confirmar-detalle="Sus ofertas dejarán de verse en el mercado hasta que lo vuelva a verificar." data-confirmar-boton="Quitar verificación"
           {% else %}data-confirmar-titulo="¿Verificar a {{ p }}?" data-confirmar-detalle="Podrá publicar su cosecha en el mercado y se le enviará un aviso." data-confirmar-boton="Sí, verificar"{% endif %}>
@@ -38,14 +40,12 @@
       {% if p.verificado %}<button class="pp-btn sec" type="submit">Quitar verificación</button>
       {% else %}<button class="pp-btn ok" type="submit">{% icono "check" %}Verificar productor</button>{% endif %}
     </form>
-    <button class="pp-btn sec" type="button" data-pp-abrir="pp-dlg-seguimiento" aria-haspopup="dialog">Ver seguimiento</button>
 
     <details class="pp-menu" data-pp-menu>
       <summary class="pp-btn sec pp-btn-ico" aria-label="Más acciones"><span aria-hidden="true">⋮</span></summary>
       <div class="pp-menu-lista" role="menu">
         <a role="menuitem" href="https://wa.me/591{{ p.username }}" hx-boost="false" target="_blank" rel="noopener">{% icono "whatsapp" %}Escribir por WhatsApp</a>
         <button role="menuitem" type="button" data-pp-copiar="{{ p.username }}">{% icono "lista" %}Copiar celular</button>
-        <a role="menuitem" href="{% url 'agronomo:productor' p.pk %}">{% icono "flecha" %}Abrir seguimiento completo</a>
         <hr>
         <form method="post" hx-boost="false" data-pp-form
               {% if p.is_active %}data-confirmar-titulo="¿Desactivar la cuenta de {{ p }}?" data-confirmar-detalle="No podrá entrar a la app ni recibir avisos hasta que se active de nuevo. Sus datos se conservan." data-confirmar-boton="Desactivar cuenta" data-confirmar-peligro="1"
@@ -66,124 +66,36 @@
         </button></dd></div>
     <div><dt>Comunidad</dt><dd>{{ p.comunidad|default:"—" }}</dd></div>
     <div><dt>Registrado</dt><dd>{{ p.date_joined|date:"d/m/Y" }} · {% if p.registrado_por %}por {{ p.registrado_por }}{% else %}autoregistro{% endif %}</dd></div>
-    <div><dt>Agrónomo</dt><dd data-pp-agronomo>{{ p.agronomo|default:"Sin asignar" }}</dd></div>
+    <div><dt>Agrónomo</dt><dd class="pp-agro-dato"><span data-pp-agronomo>{{ p.agronomo|default:"Sin asignar" }}</span>
+      <button type="button" class="pp-cambiar" data-pp-abrir="pp-dlg-agronomo" aria-haspopup="dialog">{% if p.agronomo %}Cambiar{% else %}Asignar{% endif %}</button></dd></div>
   </dl>
 
   <ul class="pp-cifras" aria-label="Resumen">
-    <li>{% icono "brote" %}<b>{{ resumen.en_curso }}</b> ciclo{{ resumen.en_curso|pluralize }} en curso</li>
-    <li>{% icono "mapa" %}<b>{{ resumen.parcelas }}</b> parcela{{ resumen.parcelas|pluralize }}{% if resumen.parcelas %} · {{ resumen.hectareas|floatformat:"-2" }} ha{% endif %}</li>
-    <li>{% icono "canasta" %}<b>{{ resumen.ofertas }}</b> oferta{{ resumen.ofertas|pluralize }} publicada{{ resumen.ofertas|pluralize }}</li>
+    <li><span class="pp-cifra-ico">{% icono "brote" %}</span><b>{{ resumen.en_curso }}</b><span>cultivo{{ resumen.en_curso|pluralize }} en curso</span></li>
+    <li><span class="pp-cifra-ico">{% icono "mapa" %}</span><b>{{ resumen.parcelas }}</b><span>parcela{{ resumen.parcelas|pluralize }}{% if resumen.parcelas %} · {{ resumen.hectareas|floatformat:"-2" }} ha{% endif %}</span></li>
+    <li><span class="pp-cifra-ico">{% icono "canasta" %}</span><b>{{ resumen.ofertas }}</b><span>oferta{{ resumen.ofertas|pluralize }} publicada{{ resumen.ofertas|pluralize }}</span></li>
   </ul>
 </section>
 
-{# ------------------------------------------------ cuerpo: ciclos | agrónomo y mercado #}
-<div class="pp-rejilla">
-  <section class="pp-tarjeta" aria-labelledby="pp-ciclos-tit">
-    <h2 id="pp-ciclos-tit">Ciclos <span class="pp-cuenta">{{ ciclos|length }}</span></h2>
-    {% if ciclos %}
-    <ul class="pp-lista">
-      {% for c in ciclos %}
-      <li>
-        <button type="button" class="pp-ciclo" data-pp-ciclo aria-haspopup="dialog" aria-label="Ver detalle: {{ c.cultivo }} · {{ c.parcela.nombre }}, {{ c.get_estado_display|lower }}, {{ c.pct }}% de avance"
-                data-cultivo="{{ c.cultivo }}" data-emoji="{{ c.cultivo|emoji }}" data-parcela="{{ c.parcela.nombre }}"
-                data-desde="{{ c.fecha_inicio|date:'d/m/Y' }}" data-estado="{{ c.get_estado_display }}" data-activo="{% if c.estado == 'activo' %}1{% endif %}"
-                data-pct="{{ c.pct }}" data-atrasadas="{{ c.n_atrasadas }}" data-superficie="{{ c.superficie_ha|floatformat:'-2' }}"
-                data-prox="{% if c.prox %}{{ c.prox.nombre }} · {{ c.prox.fecha_programada|date:'d/m/Y' }}{% endif %}"
-                data-url="{% url 'productor:ciclo' c.pk %}">
-          <span class="pp-ico" aria-hidden="true">{{ c.cultivo|emoji }}</span>
-          <span class="pp-ciclo-txt">
-            <strong>{{ c.cultivo }} <span>· {{ c.parcela.nombre }}</span></strong>
-            <small>Desde {{ c.fecha_inicio|date:"d/m/Y" }}{% if c.n_atrasadas %} · <em class="pp-atraso">{{ c.n_atrasadas }} atrasada{{ c.n_atrasadas|pluralize }}</em>{% endif %}</small>
-            <span class="pp-barra" aria-hidden="true"><span style="width: {{ c.pct }}%"></span></span>
-          </span>
-          <span class="pp-ciclo-der">
-            <span class="pp-etq {% if c.estado == 'activo' %}ok{% elif c.estado == 'cosechado' %}azul{% else %}gris{% endif %}">{{ c.get_estado_display }}</span>
-            <b>{{ c.pct }}%</b>
-          </span>
-        </button>
-      </li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <div class="pp-vacio">{% icono "brote" %}<p>Todavía no empezó ningún ciclo.</p></div>
-    {% endif %}
-  </section>
-
-  <div class="pp-col">
-    <section class="pp-tarjeta" aria-labelledby="pp-agro-tit">
-      <h2 id="pp-agro-tit">Agrónomo asignado</h2>
-      <form method="post" class="pp-agro" hx-boost="false" data-pp-form data-pp-agro>
-        {% csrf_token %}
-        {% if form.errors %}<div class="pp-nota ambar" role="alert">{{ form.agronomo.errors.0|default:"Revise el dato marcado." }}</div>{% endif %}
-        <label class="visualmente-oculto" for="{{ form.agronomo.id_for_label }}">Agrónomo asignado</label>
-        {{ form.agronomo }}
-        <button class="pp-btn ok" type="submit" data-pp-guardar>Guardar</button>
-      </form>
-      <p class="pp-ayuda">Recibe sus consultas y ve sus atrasos.</p>
-    </section>
-
-    {# Sin verificar no hay mercado: el aviso de arriba ya lo explica. #}
-    {% if p.verificado %}
-    <section class="pp-tarjeta" aria-labelledby="pp-mercado-tit">
-      <h2 id="pp-mercado-tit">Cosecha en el mercado</h2>
-      {% with ofertas=p.ofertas.all %}
-      {% if ofertas %}
-      <ul class="pp-lista">
-        {% for o in ofertas %}
-        <li class="pp-oferta{% if not o.activa %} inactivo{% endif %}">
-          <span class="pp-ico" aria-hidden="true">{{ o.cultivo|emoji }}</span>
-          <span class="pp-ciclo-txt">
-            <strong>{{ o.cultivo.nombre }} · {{ o.cantidad_texto }}</strong>
-            <small>{{ o.precio_texto }} / {{ o.get_unidad_display }} · {{ o.creada|date:"d/m/Y" }}</small>
-          </span>
-          {% if o.activa %}<span class="pp-etq ok">Publicada</span>{% else %}<span class="pp-etq gris">Retirada</span>{% endif %}
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <div class="pp-vacio ok">{% icono "canasta" %}<p>Listo para vender: cuando publique su cosecha aparecerá aquí.</p></div>
-      {% endif %}
-      {% endwith %}
-    </section>
-    {% endif %}
-  </div>
-</div>
-
 {# ------------------------------------------------ ventanas #}
-<dialog class="dialogo pp-dlg" id="pp-dlg-seguimiento" aria-labelledby="pp-seg-tit">
+<dialog class="dialogo pp-dlg" id="pp-dlg-agronomo" aria-labelledby="pp-agro-tit">
   <button type="button" class="pp-dlg-x" data-pp-cerrar aria-label="Cerrar">✕</button>
-  <h2 id="pp-seg-tit">Seguimiento de {{ p.first_name|default:p }}</h2>
-  <ul class="pp-seg">
-    <li><b>{{ resumen.en_curso }}</b><span>ciclo{{ resumen.en_curso|pluralize }} en curso</span></li>
-    <li class="{% if resumen.atrasadas %}atraso{% endif %}"><b>{{ resumen.atrasadas }}</b><span>actividad{{ resumen.atrasadas|pluralize:"es" }} atrasada{{ resumen.atrasadas|pluralize }}</span></li>
-    <li><b>{{ resumen.parcelas }}</b><span>parcela{{ resumen.parcelas|pluralize }}{% if resumen.parcelas %} · {{ resumen.hectareas|floatformat:"-2" }} ha{% endif %}</span></li>
-  </ul>
-  {% for c in ciclos %}{% if c.prox %}
-  <p class="pp-seg-prox"><span aria-hidden="true">{{ c.cultivo|emoji }}</span> <strong>{{ c.cultivo }}:</strong> próxima, {{ c.prox.nombre }} ({{ c.prox.fecha_programada|date:"d/m/Y" }})</p>
-  {% endif %}{% endfor %}
-  <div class="botones">
-    <button type="button" class="pp-btn sec" data-pp-cerrar>Cerrar</button>
-    <a class="pp-btn ok" href="{% url 'agronomo:productor' p.pk %}">Abrir seguimiento completo</a>
-  </div>
-</dialog>
-
-<dialog class="dialogo pp-dlg" id="pp-dlg-ciclo" aria-labelledby="pp-ciclo-tit">
-  <button type="button" class="pp-dlg-x" data-pp-cerrar aria-label="Cerrar">✕</button>
-  <div class="pp-dlg-cab"><span class="pp-ico grande" data-c="emoji" aria-hidden="true"></span>
-    <div><h2 id="pp-ciclo-tit" data-c="cultivo"></h2><p class="pp-ayuda" data-c="parcela"></p></div></div>
-  <div class="pp-dlg-avance"><span class="pp-barra"><span data-c="barra"></span></span><b data-c="pct"></b></div>
-  <dl class="pp-datos pp-datos-dlg">
-    <div><dt>Estado</dt><dd data-c="estado"></dd></div>
-    <div><dt>Desde</dt><dd data-c="desde"></dd></div>
-    <div><dt>Superficie</dt><dd data-c="superficie"></dd></div>
-    <div><dt>Atrasadas</dt><dd data-c="atrasadas"></dd></div>
-    <div class="ancho" data-c-prox><dt>Próxima actividad</dt><dd data-c="prox"></dd></div>
-  </dl>
-  <div class="botones">
-    <button type="button" class="pp-btn sec" data-pp-cerrar>Cerrar</button>
-    <a class="pp-btn ok" data-c="url" href="#">Ver ciclo completo</a>
-  </div>
+  <h2 id="pp-agro-tit">Agrónomo asignado</h2>
+  <p class="pp-ayuda">Recibe las consultas de {{ p.first_name|default:p }} y ve sus atrasos.</p>
+  <form method="post" class="pp-agro" hx-boost="false" data-pp-form data-pp-agro>
+    {% csrf_token %}
+    {% if form.errors %}<div class="pp-nota ambar" role="alert">{{ form.agronomo.errors.0|default:"Revise el dato marcado." }}</div>{% endif %}
+    <label class="visualmente-oculto" for="{{ form.agronomo.id_for_label }}">Agrónomo asignado</label>
+    {{ form.agronomo }}
+    <button class="pp-btn ok" type="submit" data-pp-guardar>Guardar</button>
+  </form>
 </dialog>
 </div>
 <script src="{% static 'js/productor-ficha.js' %}"></script>
+{% if form.errors %}<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var d = document.getElementById("pp-dlg-agronomo");
+    if (d && d.showModal) d.showModal();
+  });
+</script>{% endif %}
 {% endblock %}
