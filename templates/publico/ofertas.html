@@ -3,8 +3,9 @@
 {% block contenido %}
 {# Mercado público (sin iniciar sesión). Pestañas en la URL: ?tipo=productores / ?tipo=compradores. #}
 {# Textos: config/contenido_sitio.py → SITIO["mercado"].                                          #}
+<p class="volver"><a href="{% url 'publico:inicio' %}">{% icono "atras" %}Volver</a></p>
 <nav class="migas" aria-label="Ruta">
-  <a href="{% url 'publico:inicio' %}">{% icono "atras" %}Volver al inicio</a>
+  <a href="{% url 'publico:inicio' %}">Inicio</a>
   <span aria-hidden="true">/</span>
   <span aria-current="page">{{ sitio.mercado.titulo_pagina }}</span>
 </nav>

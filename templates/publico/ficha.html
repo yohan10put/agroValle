@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}{{ cultivo.nombre }}{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'publico:inicio' %}">{% icono "atras" %}Cultivos</a></p>
+<p class="volver"><a href="{% url 'publico:inicio' %}">{% icono "atras" %}Volver</a></p>
 <div class="tarjeta cultivo-card ficha">
   <div class="foto escenario">{% cultivo_figura cultivo %}</div>
   <div class="txt">

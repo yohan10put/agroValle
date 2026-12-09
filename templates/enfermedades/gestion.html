@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Gestión de enfermedades{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'enfermedades:lista' %}">{% icono "atras" %}Ver guía pública</a></p>
+<p class="volver"><a href="{% url 'enfermedades:lista' %}">{% icono "atras" %}Volver</a></p>
 <div class="fila">
   <h1>Enfermedades por cultivo</h1>
   <a class="btn" href="{% url 'enfermedades:nueva' %}">+ Nueva enfermedad</a>

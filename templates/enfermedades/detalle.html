@@ -1,8 +1,9 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}{{ e.nombre }}{% endblock %}
 {% block contenido %}
+<p class="volver"><a href="{% url 'enfermedades:lista' %}">{% icono "atras" %}Volver</a></p>
 <nav class="migas" aria-label="Ruta">
-  <a href="{% url 'enfermedades:lista' %}">{% icono "atras" %}Enfermedades</a>
+  <a href="{% url 'enfermedades:lista' %}">Enfermedades</a>
   <span aria-hidden="true">/</span>
   <a href="{% url 'enfermedades:lista' %}?cultivo={{ e.cultivo.slug }}">{{ e.cultivo.nombre }}</a>
   <span aria-hidden="true">/</span>

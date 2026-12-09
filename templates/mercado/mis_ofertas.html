@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Mis ofertas{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'productor:inicio' %}">{% icono "atras" %}Inicio</a></p>
+<p class="volver"><a href="{% url 'productor:inicio' %}">{% icono "atras" %}Volver</a></p>
 <div class="fila"><h1>Mis ofertas</h1>
   {% if puede_publicar %}<a class="btn chico" href="{% url 'productor:oferta_nueva' %}">{{ sitio.ofertas.boton_publicar }}</a>{% endif %}</div>
 {% if not puede_publicar %}

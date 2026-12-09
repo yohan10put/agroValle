@@ -8,7 +8,7 @@
   <link rel="manifest" href="{% url 'manifest' %}">
   <link rel="icon" href="{% static 'img/icono.svg' %}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{% static 'img/icono-192.png' %}">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261209i">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261209j">
   <script src="{% static 'js/htmx.min.js' %}" defer></script>
   <script src="{% static 'js/app.js' %}" defer></script>
   {% if rol == "agronomo" or rol == "admin" %}<script src="{% static 'js/registrar-flotante.js' %}" defer></script>{% endif %}
@@ -21,7 +21,7 @@
       <button type="button" class="admin-side-cerrar" id="btn-admin-cerrar" aria-label="Contraer o cerrar menú">{% icono "cerrar" %}</button>
       <div class="admin-perfil">
         <a class="admin-avatar" href="{% url 'cuentas:perfil' %}" title="Cambiar foto de perfil">
-          {% if user.foto %}<img src="{{ user.foto.url }}" alt="Foto de perfil">
+          {% if user.foto %}<img src="{{ user.foto.url }}" alt="Foto de perfil" onerror="var s=document.createElement('span');s.className='admin-avatar-ini';s.textContent='{{ user.iniciales|escapejs }}';this.replaceWith(s)">
           {% else %}<span class="admin-avatar-ini" aria-hidden="true">{{ user.iniciales }}</span>
           {% endif %}
           <span class="admin-avatar-cam" aria-hidden="true">{% icono "camara" %}</span>
@@ -78,7 +78,7 @@
             {% if n_avisos %}<span class="admin-badge rosa">{% if n_avisos > 99 %}99+{% else %}{{ n_avisos }}{% endif %}</span>{% endif %}
           </a>
           <a class="admin-top-usuario" href="{% url 'cuentas:perfil' %}" aria-label="Mi perfil">
-            <span class="admin-top-foto">{% if user.foto %}<img src="{{ user.foto.url }}" alt="">{% else %}{{ user.iniciales }}{% endif %}</span>
+            <span class="admin-top-foto">{% if user.foto %}<img src="{{ user.foto.url }}" alt="" onerror="this.parentNode.textContent='{{ user.iniciales|escapejs }}'">{% else %}{{ user.iniciales }}{% endif %}</span>
             <span class="admin-top-nombre"><strong>{{ user.first_name|default:user.username }}</strong><small>Administrador</small></span>
           </a>
         </div>

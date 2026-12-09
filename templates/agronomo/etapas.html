@@ -3,7 +3,7 @@
 {% block contenido %}
 {# Constructor de etapas: se agregan una por una hasta terminar. Ver catalogo.views.etapas. #}
 <div class="ce">
-<p class="volver"><a href="{% url 'agronomo:cultivo' cultivo.pk %}">{% icono "atras" %}{{ cultivo.nombre }}</a></p>
+<p class="volver"><a href="{% url 'agronomo:cultivo' cultivo.pk %}">{% icono "atras" %}Volver</a></p>
 
 <header class="ce-cab">
   <span class="ce-cab-ico" aria-hidden="true">{{ cultivo|emoji }}</span>

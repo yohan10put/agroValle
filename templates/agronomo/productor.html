@@ -3,7 +3,7 @@
 {% block contenido %}
 {# Seguimiento de un productor (agrónomo; el admin llega desde su ficha). Mismo estilo que panel/productor. #}
 <div class="pp" data-pp>
-<p class="volver"><a href="{% if user.es_admin %}{% url 'panel:productor' p.pk %}{% else %}{% url 'agronomo:inicio' %}{% endif %}">{% icono "atras" %}{% if user.es_admin %}Ficha del productor{% else %}Mis productores{% endif %}</a></p>
+<p class="volver"><a href="{% if user.es_admin %}{% url 'panel:productor' p.pk %}{% else %}{% url 'agronomo:inicio' %}{% endif %}">{% icono "atras" %}Volver</a></p>
 
 {% if not p.verificado %}
 <div class="pp-alerta" role="status">

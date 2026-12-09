@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load agro static %}
 {% block titulo %}Registrar productor{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'agronomo:inicio' %}">{% icono "atras" %}Mis productores</a></p>
+<p class="volver"><a href="{% url 'agronomo:inicio' %}">{% icono "atras" %}Volver</a></p>
 {# Ventana flotante. Sin JS se ve como una tarjeta normal; con JS se abre encima de la página  #}
 {# (y registrar-flotante.js la usa también al pulsar "Registrar" desde cualquier pantalla).    #}
 <dialog class="rp-dlg" id="rp-dialogo" data-rp open aria-labelledby="rp-tit" aria-describedby="rp-sub">

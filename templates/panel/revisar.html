@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Revisar {{ cultivo }}{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'panel:revision' %}">{% icono "atras" %}Revisión</a></p>
+<p class="volver"><a href="{% url 'panel:revision' %}">{% icono "atras" %}Volver</a></p>
 <h1>Revisar: {{ cultivo|emoji }} {{ cultivo.nombre }}</h1>
 <p class="sec">{{ cultivo.get_tipo_inicio_display }}{% if plan.detalle_inicio %} · {{ plan.detalle_inicio }}{% endif %} ·
   {% if cultivo.version %}versión publicada actual: {{ cultivo.version }}{% else %}nunca publicado{% endif %}</p>

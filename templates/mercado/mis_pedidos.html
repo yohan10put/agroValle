@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Mis pedidos{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'publico:ofertas' %}?tipo=compradores">{% icono "atras" %}Mercado</a></p>
+<p class="volver"><a href="{% url 'publico:ofertas' %}?tipo=compradores">{% icono "atras" %}Volver</a></p>
 <div class="fila"><h1>Mis pedidos de compra</h1>
   <a class="btn petrol chico" href="{% url 'mercado:pedido_nuevo' %}">{{ sitio.mercado.boton_pedido }}</a></div>
 {% for p in pedidos %}

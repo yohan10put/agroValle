@@ -3,9 +3,9 @@
 {% block contenido %}
 <div class="form-pagina">
   {% if volver == 'editar' %}
-  <p class="volver"><a href="{% url 'enfermedades:editar' e.pk %}">{% icono "atras" %}Volver a {{ e.nombre }}</a></p>
+  <p class="volver"><a href="{% url 'enfermedades:editar' e.pk %}">{% icono "atras" %}Volver</a></p>
   {% else %}
-  <p class="volver"><a href="{% url 'enfermedades:detalle' e.slug %}">{% icono "atras" %}Volver a {{ e.nombre }}</a></p>
+  <p class="volver"><a href="{% url 'enfermedades:detalle' e.slug %}">{% icono "atras" %}Volver</a></p>
   {% endif %}
 
   <h1>Editar foto de referencia</h1>

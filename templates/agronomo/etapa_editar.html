@@ -3,7 +3,7 @@
 {% block contenido %}
 {# Editar solo una etapa: nombre, información importante e imagen. #}
 <div class="ce">
-<p class="volver"><a href="{% url 'agronomo:etapa_ver' cultivo.pk etapa.pk %}">{% icono "atras" %}{{ etapa.nombre }}</a></p>
+<p class="volver"><a href="{% url 'agronomo:etapa_ver' cultivo.pk etapa.pk %}">{% icono "atras" %}Volver</a></p>
 
 <header class="ce-cab">
   <span class="ce-cab-ico" aria-hidden="true">{{ cultivo|emoji }}</span>

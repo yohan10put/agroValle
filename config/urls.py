@@ -138,3 +138,9 @@ urlpatterns = [
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+# Páginas de error simples ("Error <código>" y el motivo). Ver apps/cuentas/errores.py.
+handler400 = "apps.cuentas.errores.error_400"
+handler403 = "apps.cuentas.errores.error_403"
+handler404 = "apps.cuentas.errores.error_404"
+handler500 = "apps.cuentas.errores.error_500"

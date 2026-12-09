@@ -24,7 +24,37 @@ def _cargar_env(ruta):
         os.environ.setdefault(clave.strip(), valor.strip().strip('"').strip("'"))
 
 
+def _carpeta_principal(base):
+    """Carpeta principal del repositorio cuando el código corre desde un git worktree.
+
+    En un worktree, `.git` es un archivo con "gitdir: <repo>/.git/worktrees/<nombre>".
+    Las fotos subidas y el .env deben vivir en un solo lugar (la carpeta principal),
+    porque la base de datos es compartida: si cada worktree guardara sus propias
+    fotos, al arrancar desde otra carpeta las imágenes se verían rotas.
+    """
+    git = base / ".git"
+    if not git.is_file():
+        return base
+    try:
+        texto = git.read_text(encoding="utf-8").strip()
+    except OSError:
+        return base
+    if not texto.startswith("gitdir:"):
+        return base
+    gitdir = Path(texto.split(":", 1)[1].strip())
+    if not gitdir.is_absolute():
+        gitdir = (base / gitdir).resolve()
+    # <repo>/.git/worktrees/<nombre> → <repo>
+    if gitdir.parent.name == "worktrees" and gitdir.parent.parent.name == ".git":
+        return gitdir.parent.parent.parent
+    return base
+
+
+CARPETA_DATOS = _carpeta_principal(BASE_DIR)
+
 _cargar_env(BASE_DIR / ".env")
+if CARPETA_DATOS != BASE_DIR:
+    _cargar_env(CARPETA_DATOS / ".env")
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 SECRET_KEY = os.environ.get(
@@ -41,6 +71,7 @@ if DEBUG:
     # en ventanas de Chrome distintas, por ejemplo http://admin.localhost:8000 y http://productor.localhost:8000
     ALLOWED_HOSTS.append(".localhost")
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+CSRF_FAILURE_VIEW = "apps.cuentas.errores.fallo_csrf"
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -65,6 +96,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "apps.cuentas.middleware.PaginaErrorSimpleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -136,7 +168,7 @@ STORAGES = {
 }
 
 MEDIA_URL = "media/"
-MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", BASE_DIR / "media"))
+MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", CARPETA_DATOS / "media"))
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 

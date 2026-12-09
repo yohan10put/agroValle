@@ -7,7 +7,7 @@
   {# ------------------------------------------------------------------ encabezado #}
   <header class="cd-cab">
     <div class="cd-cab-txt">
-      <p class="volver"><a href="{% url 'consultas:lista' %}">{% icono "atras" %}Volver a Consultas</a></p>
+      <p class="volver"><a href="{% url 'consultas:lista' %}">{% icono "atras" %}Volver</a></p>
       <div class="cd-titulo">
         <h1>{{ c.asunto }}</h1>
         <span class="cd-estado {{ c.estado }}">{% if c.estado == 'abierta' %}Pendiente{% else %}{{ c.get_estado_display }}{% endif %}</span>

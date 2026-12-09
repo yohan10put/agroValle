@@ -4,7 +4,7 @@
 {# Ficha del productor (admin). Todo se envía a la misma URL de siempre; productor-ficha.js #}
 {# solo evita recargar la página, pide confirmación y muestra avisos breves.               #}
 <div class="pp" data-pp>
-<p class="volver"><a href="{% url 'panel:productores' %}">{% icono "atras" %}Productores</a></p>
+<p class="volver"><a href="{% url 'panel:productores' %}">{% icono "atras" %}Volver</a></p>
 
 {% if not p.verificado %}
 <div class="pp-alerta" role="status">

@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Zona {{ zona.nombre }}{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'panel:zonas' %}">{% icono "atras" %}Zonas</a></p>
+<p class="volver"><a href="{% url 'panel:zonas' %}">{% icono "atras" %}Volver</a></p>
 <div class="fila"><h1>Zona {{ zona.nombre }}</h1>
   {% if zona.activa %}<span class="etq">Activa</span>{% else %}<span class="etq gris">Inactiva</span>{% endif %}</div>
 
