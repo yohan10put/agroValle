@@ -2,13 +2,6 @@
 {% block titulo %}Resultado del análisis{% endblock %}
 {% block contenido %}
 <p class="volver"><a href="{% url 'enfermedades:lista' %}">{% icono "atras" %}Volver</a></p>
-<nav class="migas" aria-label="Ruta">
-  <a href="{% url 'enfermedades:lista' %}">Enfermedades</a>
-  <span aria-hidden="true">/</span>
-  <a href="{% url 'enfermedades:diagnosticar' %}">Analizar foto</a>
-  <span aria-hidden="true">/</span>
-  <span aria-current="page">Resultado #{{ a.pk }}</span>
-</nav>
 
 <section class="tarjeta diag-res-cab" aria-labelledby="t-diag">
   <div class="diag-comparar-par">

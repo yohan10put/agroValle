@@ -3,18 +3,22 @@
 {% block admin_titulo %}Rol: {{ el_rol }}{% endblock %}
 {% block admin_subtitulo %}{{ el_rol.get_tipo_display }}{% endblock %}
 {% block contenido %}
-<nav class="migas" aria-label="Ruta">
-  <a href="{% url 'panel:roles' %}">{% icono "personas" %}Roles</a>
-  <span class="migas-sep" aria-hidden="true">›</span><span aria-current="page">{{ el_rol }}</span>
-</nav>
+<p class="volver"><a href="{% url 'panel:roles' %}">{% icono "atras" %}Volver</a></p>
 <div class="dash">
-  <header class="dash-cab">
-    <div class="dash-cab-txt">
+  <header class="dash-tarjeta rol-hero tipo-{{ el_rol.tipo }}">
+    {% include "panel/_rol_ico.html" with tipo=el_rol.tipo %}
+    <div class="rol-hero-txt">
       <h1>{{ el_rol }}</h1>
-      <p class="dash-cab-sub">{{ el_rol.descripcion|default:el_rol.get_tipo_display }}</p>
+      <p>{{ el_rol.descripcion|default:el_rol.get_tipo_display }}</p>
+      <ul class="rol-hero-datos">
+        <li>{% icono "personas" %}<strong>{{ personas|length }}</strong> {% if personas|length == 1 %}persona{% else %}personas{% endif %}</li>
+        <li>{% icono "escudo" %}{% if el_rol.tipo == "admin" %}{% if el_rol.es_admin_total %}Todos los permisos{% else %}{{ el_rol.permisos_efectivos|length }} permisos{% endif %}{% else %}Pantallas de {{ el_rol.get_tipo_display|lower }}{% endif %}</li>
+        {% if not el_rol.sistema %}<li><span class="rol-chip">Personalizado</span></li>{% endif %}
+      </ul>
     </div>
-    <div class="rol-acciones">
-      <a class="btn sec2 chico" href="{% url 'panel:rol_editar' el_rol.pk %}">{% if el_rol.sistema %}Ver permisos{% else %}Editar rol y permisos{% endif %}</a>
+    <div class="rol-hero-acciones">
+      <a class="btn sec2 chico" href="{% url 'panel:rol_editar' el_rol.pk %}">{% if el_rol.sistema %}Ver permisos{% else %}Editar rol{% endif %}</a>
+      {% if form %}<button type="button" class="btn petrol chico" data-abrir-dialogo="dlg-cuenta">{% icono "mas" %} Crear cuenta</button>{% endif %}
       {% if not el_rol.sistema and not personas %}
       <form method="post" action="{% url 'panel:rol_eliminar' el_rol.pk %}" data-confirmar="¿Borrar el rol «{{ el_rol }}»?" data-confirmar-boton="Borrar rol" data-confirmar-peligro>{% csrf_token %}
         <button class="btn peligro chico" type="submit">Borrar rol</button>
@@ -22,37 +26,33 @@
     </div>
   </header>
 
-  <div class="rol-cuerpo solo">
-    <section class="dash-tarjeta dash-bloque" aria-labelledby="t-personas">
-      <div class="dash-bloque-cab">
-        <h2 id="t-personas">Personas con este rol ({{ personas|length }})</h2>
-        {% if form %}<button type="button" class="btn petrol chico" data-abrir-dialogo="dlg-cuenta">{% icono "mas" %} Crear cuenta</button>{% endif %}
-      </div>
-      {% if personas %}
-      <ul class="rol-personas">
-        {% for u in personas %}
-        <li class="{% if not u.is_active %}inactivo{% endif %}">
+  <section aria-labelledby="t-personas">
+    <h2 class="rol-sec-tit" id="t-personas">Personas con este rol</h2>
+    <ul class="rol-gente-grid">
+      {% for u in personas %}
+      <li class="dash-tarjeta rol-persona{% if not u.is_active %} inactivo{% endif %}">
+        <div class="rol-persona-cab">
           <span class="admin-top-foto rol-foto">{% if u.foto %}<img src="{{ u.foto.url }}" alt="">{% else %}{{ u.iniciales }}{% endif %}</span>
-          <span class="rol-persona-dat"><strong>{{ u }}</strong><small>Usuario {{ u.username }}{% if not u.is_active %} · inactivo{% endif %}{% if u.pk == user.pk %} · usted{% endif %}</small></span>
-          {% if otros_roles and u.pk != user.pk %}
-          <form method="post" action="{% url 'panel:persona_rol' u.pk %}" class="rol-mover">{% csrf_token %}
-            <label class="visualmente-oculto" for="rol-{{ u.pk }}">Cambiar rol de {{ u }}</label>
-            <select name="rol" id="rol-{{ u.pk }}">
-              <option value="{{ el_rol.pk }}" selected>{{ el_rol }}</option>
-              {% for o in otros_roles %}<option value="{{ o.pk }}">{{ o }}</option>{% endfor %}
-            </select>
-            <button class="btn sec2 chico" type="submit">Cambiar</button>
-          </form>
-          {% endif %}
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="sec">Todavía nadie tiene este rol.{% if form %} Use «Crear cuenta» para agregar a alguien.{% endif %}</p>
+          <span class="rol-persona-dat"><strong>{{ u }}</strong><small>Usuario {{ u.username }}{% if not u.is_active %} · inactivo{% endif %}</small></span>
+          {% if u.pk == user.pk %}<span class="rol-chip">Usted</span>{% endif %}
+        </div>
+        {% if otros_roles and u.pk != user.pk %}
+        <form method="post" action="{% url 'panel:persona_rol' u.pk %}" class="rol-mover">{% csrf_token %}
+          <label class="visualmente-oculto" for="rol-{{ u.pk }}">Cambiar rol de {{ u }}</label>
+          <select name="rol" id="rol-{{ u.pk }}">
+            <option value="{{ el_rol.pk }}" selected>{{ el_rol }}</option>
+            {% for o in otros_roles %}<option value="{{ o.pk }}">{{ o }}</option>{% endfor %}
+          </select>
+          <button class="btn sec2 chico" type="submit">Cambiar</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+      {% if not personas %}
+      <li class="rol-vacio">Todavía nadie tiene este rol.</li>
       {% endif %}
-    </section>
-
-  </div>
+    </ul>
+  </section>
 </div>
 
 {% if form %}

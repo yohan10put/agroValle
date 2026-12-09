@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from .forms import CuentaConRolForm, RolForm
@@ -39,15 +40,27 @@ def roles(request):
         raise PermissionDenied
     orden = {t: i for i, (t, _) in enumerate(RolUsuario.TIPOS)}
     lista = sorted(RolUsuario.objects.all(), key=lambda r: (not r.sistema, orden[r.tipo], r.nombre.lower()))
+    productores = Usuario.objects.filter(rol=Usuario.Rol.PRODUCTOR, is_active=True)
+    n_sin_verificar = productores.filter(verificado=False).count()
+    u = request.user
+    pendientes_tipo = {"productor": [], "agronomo": []}
+    if u.tiene_permiso("productores"):
+        pendientes_tipo["productor"] = [
+            (n_sin_verificar, "por verificar", reverse("panel:productores") + "?filtro=sin_verificar"),
+            (productores.filter(agronomo__isnull=True).count(), "sin agrónomo", reverse("panel:productores") + "?filtro=sin_agronomo"),
+        ]
+    if u.tiene_permiso("revision"):
+        from apps.catalogo.models import Cultivo
+
+        pendientes_tipo["agronomo"] = [
+            (Cultivo.objects.filter(estado=Cultivo.Estado.REVISION).count(), "cultivos en revisión", reverse("panel:revision")),
+        ]
     for r in lista:
-        activas = personas_del_rol(r).filter(is_active=True)
-        r.n_personas = activas.count()
-        r.muestra = list(activas.order_by("-last_login", "-date_joined")[:4])
-        r.n_mas = max(r.n_personas - len(r.muestra), 0)
+        r.n_personas = personas_del_rol(r).filter(is_active=True).count()
         r.n_permisos = len(r.permisos_efectivos)
         r.pct_permisos = round(100 * r.n_permisos / len(PERMISOS))
         r.lista_url = LISTA_DE_SISTEMA.get(r.tipo, (None,))[0] if r.sistema else None
-    n_sin_verificar = Usuario.objects.filter(rol=Usuario.Rol.PRODUCTOR, verificado=False, is_active=True).count()
+        r.pendientes = [p for p in pendientes_tipo.get(r.tipo, []) if p[0]] if r.sistema else []
     return render(
         request,
         "panel/roles.html",

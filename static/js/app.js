@@ -848,3 +848,57 @@
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function () {});
   window.addEventListener("load", sincronizar);
 })();
+
+// ---------------------------------------------------------- botón "Volver"
+// Recuerda las pantallas por las que pasó la persona (en esta pestaña) para que
+// "Volver" regrese a la anterior, sin importar desde dónde entró. Si llegó
+// directo (enlace guardado, pestaña nueva), usa el destino fijo del enlace.
+// Al guardar un formulario no se vuelve al formulario, sino a la pantalla de antes.
+(function () {
+  "use strict";
+  var CLAVE = "agro-ruta", CLAVE_POST = "agro-post", MAX = 30;
+  function leer() { try { return JSON.parse(sessionStorage.getItem(CLAVE)) || []; } catch (e) { return []; } }
+  function guardar(r) { try { sessionStorage.setItem(CLAVE, JSON.stringify(r.slice(-MAX))); } catch (e) {} }
+  function aqui() { return location.pathname + location.search; }
+
+  function registrar() {
+    var r = leer(), url = aqui(), envio = null;
+    try { envio = sessionStorage.getItem(CLAVE_POST); sessionStorage.removeItem(CLAVE_POST); } catch (e) {}
+    // Después de enviar un formulario: si la página cambió, se olvida el formulario.
+    if (envio && r.length && r[r.length - 1] === envio && envio !== url) r.pop();
+    if (r[r.length - 1] === url) { guardar(r); return; }          // recargó la misma página
+    if (r[r.length - 2] === url) { r.pop(); guardar(r); return; } // fue hacia atrás
+    r.push(url); guardar(r);
+  }
+
+  document.addEventListener("submit", function (e) {
+    var f = e.target;
+    if (f && (f.method || "").toLowerCase() === "post") {
+      try { sessionStorage.setItem(CLAVE_POST, aqui()); } catch (err) {}
+    }
+  }, true);
+
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest(".volver a");
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    var r = leer(), url = aqui();
+    if (r[r.length - 1] !== url) return; // sin historial confiable: usa el enlace
+    var destino = r[r.length - 2];
+    if (!destino) return;
+    e.preventDefault();
+    r.pop(); guardar(r);
+    location.href = destino;
+  });
+
+  var ultima = null;
+  function alCambiar() {
+    if (aqui() !== ultima) { ultima = aqui(); registrar(); return; }
+    // Formulario enviado sin cambiar de página (htmx mostró errores): nada que olvidar.
+    try { sessionStorage.removeItem(CLAVE_POST); } catch (e) {}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", alCambiar);
+  else alCambiar();
+  document.addEventListener("htmx:afterSettle", alCambiar);
+  document.addEventListener("htmx:historyRestore", alCambiar);
+  window.addEventListener("pageshow", function (e) { if (e.persisted) { ultima = null; alCambiar(); } });
+})();

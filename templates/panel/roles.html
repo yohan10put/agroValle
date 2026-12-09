@@ -14,7 +14,7 @@
 
   <section class="dash-tarjeta roles-lista" aria-label="Lista de roles">
     <div class="roles-fila roles-encabezado" aria-hidden="true">
-      <span>Rol</span><span>Personas</span><span>Acceso</span><span></span>
+      <span>Rol</span><span>Pendientes</span><span>Acceso</span><span></span>
     </div>
     {% for r in roles %}{% if puede_roles or r.tipo == "productor" and r.sistema %}
     <article class="roles-fila tipo-{{ r.tipo }}">
@@ -23,23 +23,18 @@
         <div class="roles-nombre">
           <h2>
             <a href="{% if r.lista_url %}{% url r.lista_url %}{% else %}{% url 'panel:rol' r.pk %}{% endif %}">{{ r.nombre }}</a>
-            <span class="rol-chip{% if r.sistema %} petrol{% endif %}">{% if r.sistema %}Del sistema{% else %}Personalizado{% endif %}</span>
+            {% if not r.sistema %}<span class="rol-chip">Personalizado</span>{% endif %}
           </h2>
           <p>{{ r.descripcion|default:r.get_tipo_display }}</p>
         </div>
       </div>
 
       <div class="roles-celda-gente">
-        <div class="rol-avatares" aria-hidden="true">
-          {% for u in r.muestra %}<span class="rol-av">{% if u.foto %}<img src="{{ u.foto.url }}" alt="">{% else %}{{ u.iniciales }}{% endif %}</span>{% endfor %}
-          {% if r.n_mas %}<span class="rol-av mas">+{{ r.n_mas }}</span>{% endif %}
-        </div>
-        <div class="roles-gente-txt">
-          <span><strong>{{ r.n_personas }}</strong> {% if r.n_personas == 1 %}persona{% else %}personas{% endif %}</span>
-          {% if r.tipo == "productor" and r.sistema and n_sin_verificar %}
-          <a class="rol-pendiente" href="{% url 'panel:productores' %}?filtro=sin_verificar"><span>{{ n_sin_verificar }}</span> por verificar</a>
-          {% endif %}
-        </div>
+        {% for n, texto, url in r.pendientes %}
+        <a class="rol-pendiente" href="{{ url }}"><span>{{ n }}</span> {{ texto }}</a>
+        {% empty %}
+        <span class="roles-al-dia">Sin pendientes</span>
+        {% endfor %}
       </div>
 
       <div class="roles-celda-acceso">

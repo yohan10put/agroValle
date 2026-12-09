@@ -3027,29 +3027,6 @@ form.form.rol-form { display: grid; gap: var(--e-5); max-width: 980px; }
 .dash-bloque-cab .btn svg { width: 16px; height: 16px; }
 .rol-cuerpo.solo { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
 
-/* ------------------------------------------------ Ruta (migas) y volver en el panel */
-.migas {
-  display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--e-1);
-  margin: 0 0 var(--e-5);
-  padding: var(--e-1);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--r-pill);
-  box-shadow: var(--sombra);
-  font-size: var(--t-sm);
-}
-.migas a, .migas [aria-current] {
-  display: inline-flex; align-items: center; gap: 6px;
-  min-height: 34px; padding: 0 var(--e-3);
-  border-radius: var(--r-pill);
-  text-decoration: none; font-weight: 600;
-}
-.migas a { color: var(--text-secondary); transition: background var(--dur-1), color var(--dur-1); }
-.migas a:hover { background: var(--bg-muted); color: var(--brand-petrol); }
-.migas a svg { width: 16px; height: 16px; }
-.migas [aria-current] { background: var(--brand-petrol); color: #FFFFFF; }
-.migas-sep { color: var(--border-hover); font-weight: 700; }
-
 /* ------------------------------------------------ Editar rol: ficha | permisos */
 form.form.rol-editar {
   max-width: none;
@@ -3190,4 +3167,78 @@ article.roles-fila::before {
   .roles-celda-acceso { grid-column: 1 / -1; grid-row: 2; }
   .roles-celda-gente { grid-row: 3; }
   .roles-celda-acciones { grid-row: 3; }
+}
+.roles-al-dia { font-size: var(--t-xs); color: var(--text-secondary); }
+
+/* ------------------------------------------------ Ficha del rol */
+.rol-hero {
+  --tinte: var(--brand-petrol);
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; gap: var(--e-4);
+  padding: var(--e-5);
+  margin-bottom: var(--e-5);
+}
+.rol-hero.tipo-agronomo { --tinte: var(--status-teal); }
+.rol-hero.tipo-productor { --tinte: var(--accent-coral); }
+.rol-hero.tipo-comprador { --tinte: #64748B; }
+.rol-hero::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--tinte); }
+.rol-hero .rol-ico { width: 64px; height: 64px; border-radius: var(--r-3); }
+.rol-hero .rol-ico svg { width: 28px; height: 28px; }
+.rol-hero-txt { flex: 1; min-width: 0; }
+.rol-hero-txt h1 { margin: 0; font-size: var(--t-2xl, 1.6rem); color: var(--brand-petrol); line-height: 1.15; }
+.rol-hero-txt p { margin: 4px 0 0; color: var(--text-secondary); font-size: var(--t-sm); }
+.rol-hero-datos { list-style: none; margin: var(--e-3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.rol-hero-datos li {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 12px; border-radius: var(--r-pill); background: var(--bg-muted);
+  font-size: var(--t-xs); color: var(--text-secondary);
+}
+.rol-hero-datos li:has(.rol-chip) { padding: 0; background: none; }
+.rol-hero-datos strong { color: var(--text-primary); }
+.rol-hero-datos svg { width: 14px; height: 14px; color: var(--brand-petrol); }
+.rol-hero-acciones { display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: center; justify-content: flex-end; }
+.rol-hero-acciones form { margin: 0; }
+.rol-hero-acciones .btn svg { width: 16px; height: 16px; }
+
+.rol-sec-tit { margin: 0 0 var(--e-3); font-size: var(--t-md, 1rem); color: var(--brand-petrol); }
+.rol-gente-grid {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--e-4);
+}
+.rol-persona { padding: var(--e-4); display: grid; gap: var(--e-3); align-content: start; }
+.rol-persona.inactivo { opacity: .6; }
+.rol-persona-cab { display: flex; align-items: center; gap: var(--e-3); }
+.rol-persona-cab .rol-foto { width: 44px; height: 44px; flex: none; }
+.rol-persona-dat { flex: 1; min-width: 0; display: grid; }
+.rol-persona-dat strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rol-persona-dat small { font-size: var(--t-xs); color: var(--text-secondary); }
+.rol-persona .rol-mover { display: flex; gap: var(--e-2); margin: 0; padding-top: var(--e-3); border-top: 1px solid var(--border-subtle); }
+.rol-persona .rol-mover select { flex: 1; min-width: 0; min-height: 38px; }
+.rol-persona-nueva button {
+  width: 100%; height: 100%; min-height: 92px;
+  display: grid; justify-items: center; align-content: center; gap: 2px;
+  border: 2px dashed var(--border-hover); border-radius: var(--r-3);
+  background: transparent; color: var(--text-secondary); cursor: pointer; font: inherit;
+  transition: border-color var(--dur-1), background var(--dur-1);
+}
+.rol-persona-nueva button:hover { border-color: var(--accent-coral); background: var(--bg-surface); }
+.rol-persona-nueva span { color: var(--accent-coral-hover); }
+.rol-persona-nueva svg { width: 22px; height: 22px; }
+.rol-persona-nueva strong { color: var(--brand-petrol); }
+.rol-persona-nueva small { font-size: var(--t-xs); }
+.rol-vacio { color: var(--text-secondary); font-size: var(--t-sm); }
+
+@media (max-width: 760px) {
+  .rol-hero { flex-wrap: wrap; }
+  .rol-hero-acciones { width: 100%; justify-content: flex-start; }
+}
+@media (max-width: 560px) {
+  .rol-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--e-3); padding: var(--e-4); }
+  .rol-hero .rol-ico { width: 44px; height: 44px; border-radius: var(--r-2); }
+  .rol-hero .rol-ico svg { width: 20px; height: 20px; }
+  .rol-hero-txt h1 { font-size: 1.25rem; overflow-wrap: anywhere; }
+  .rol-hero-datos { margin-top: var(--e-2); gap: 6px; }
+  .rol-hero-acciones { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); }
+  .rol-hero-acciones .btn { width: 100%; justify-content: center; padding-left: var(--e-2); padding-right: var(--e-2); white-space: nowrap; }
+  .rol-hero-acciones form { grid-column: 1 / -1; }
 }

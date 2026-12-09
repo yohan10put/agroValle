@@ -3,11 +3,7 @@
 {% block admin_titulo %}{% if el_rol %}Editar rol{% else %}Nuevo rol{% endif %}{% endblock %}
 {% block admin_subtitulo %}Roles y permisos{% endblock %}
 {% block contenido %}
-<nav class="migas" aria-label="Ruta">
-  <a href="{% url 'panel:roles' %}">{% icono "personas" %}Roles</a>
-  {% if el_rol %}<span class="migas-sep" aria-hidden="true">›</span><a href="{% url 'panel:rol' el_rol.pk %}">{{ el_rol }}</a>{% endif %}
-  <span class="migas-sep" aria-hidden="true">›</span><span aria-current="page">{% if el_rol %}{% if el_rol.sistema %}Permisos{% else %}Editar{% endif %}{% else %}Nuevo rol{% endif %}</span>
-</nav>
+<p class="volver"><a href="{% if el_rol %}{% url 'panel:rol' el_rol.pk %}{% else %}{% url 'panel:roles' %}{% endif %}">{% icono "atras" %}Volver</a></p>
 
 <form method="post" class="form rol-editar" novalidate>
   {% csrf_token %}
@@ -21,7 +17,6 @@
         <h2 id="t-datos-rol">{% if el_rol %}{{ el_rol }}{% else %}Nuevo rol{% endif %}</h2>
         {% if el_rol %}<div class="rol-chips">
           <span class="rol-chip">{{ el_rol.get_tipo_display }}</span>
-          {% if el_rol.sistema %}<span class="rol-chip petrol">Del sistema</span>{% endif %}
         </div>{% else %}<p class="sec">Póngale un nombre y elija qué puede hacer.</p>{% endif %}
       </div>
     </div>
