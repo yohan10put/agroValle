@@ -4,11 +4,6 @@
 {% if es_dueno %}<p class="volver"><a href="{% url 'productor:inicio' %}">{% icono "atras" %}Volver</a></p>
 {% else %}<p class="volver"><a href="{% url 'agronomo:productor' ciclo.productor_id %}">{% icono "atras" %}Volver</a></p>{% endif %}
 
-<h1>{{ ciclo.cultivo|emoji }} {{ ciclo.cultivo }} <small class="sec">{% if ciclo.variedad %}· {{ ciclo.variedad }}{% endif %}</small></h1>
-<p class="sec">{{ ciclo.parcela.nombre }} · {{ ciclo.superficie_ha }} ha ·
-  {% if ciclo.cultivo.tipo_inicio == 'trasplante' %}trasplante{% else %}siembra{% endif %} el {{ ciclo.fecha_inicio|date:"d/m/Y" }}
-  {% if ciclo.origen_plantin %}({{ ciclo.get_origen_plantin_display|lower }}){% endif %}</p>
-
 {% if ciclo.estado != 'activo' %}
 <div class="aviso exito"><strong>{{ ciclo.get_estado_display }}</strong>
   {% if ciclo.estado == 'cosechado' %} el {{ ciclo.fecha_cosecha|date:"d/m/Y" }}: {{ ciclo.rendimiento_kg|floatformat:0|intcomma }} kg
@@ -26,49 +21,161 @@
 <div class="aviso alerta">El productor sigue la versión {{ ciclo.version_plan }} del plan; hay una versión {{ ciclo.cultivo.version }} publicada.</div>
 {% endif %}
 
-<div class="cifras">
-  <div class="cifra"><b>{{ pct }}%</b><span>avance</span></div>
-  <div class="cifra {% if n_atrasadas %}rojo{% endif %}"><b>{{ n_atrasadas }}</b><span>atrasadas</span></div>
-  <div class="cifra"><b>{{ gasto|floatformat:0|intcomma }}</b><span>Bs gastados</span></div>
-</div>
-<div class="barra"><i style="width:{{ pct }}%"></i></div>
-{% if cosecha_estimada %}<p class="sec">🧺 Cosecha estimada: {{ cosecha_estimada|date:"F \d\e Y" }}{% if ciclo.kg_estimados %} · unos {{ ciclo.kg_estimados|floatformat:0|intcomma }} kg{% endif %}</p>{% endif %}
+<section class="tarjeta ciclo-maestra" aria-label="Resumen y etapas del cultivo">
+  <div class="ciclo-maestra-cab">
+    <div>
+      <h1 class="ciclo-maestra-tit">{{ ciclo.cultivo|emoji }} {{ ciclo.cultivo }} {% if ciclo.variedad %}<small class="sec">· {{ ciclo.variedad }}</small>{% endif %}</h1>
+      <p class="sec ciclo-maestra-sub">{{ ciclo.parcela.nombre }} · {{ ciclo.superficie_ha }} ha ·
+        {% if ciclo.cultivo.tipo_inicio == 'trasplante' %}trasplante{% else %}siembra{% endif %} el {{ ciclo.fecha_inicio|date:"d/m/Y" }}
+        {% if ciclo.origen_plantin %}({{ ciclo.get_origen_plantin_display|lower }}){% endif %}
+        {% if cosecha_estimada %} · 🧺 Cosecha est.: {{ cosecha_estimada|date:"F \d\e Y" }}{% if ciclo.kg_estimados %} (~{{ ciclo.kg_estimados|floatformat:0|intcomma }} kg){% endif %}{% endif %}</p>
+    </div>
+    <div class="ciclo-kpis">
+      <div class="ciclo-kpi"><b>{{ pct }}%</b><span>{{ pasos_hechos }}/{{ pasos_total }} pasos</span></div>
+      <div class="ciclo-kpi{% if n_atrasadas %} rojo{% endif %}"><b>{{ n_atrasadas }}</b><span>atrasadas</span></div>
+      <div class="ciclo-kpi"><b>{{ gasto|floatformat:0|intcomma }}</b><span>Bs gastados</span></div>
+    </div>
+  </div>
 
-{% if es_dueno and ciclo.estado == 'activo' %}
-<div class="botones">
-  <a class="btn sec2" href="{% url 'consultas:nueva' %}?ciclo={{ ciclo.pk }}">{% icono "chat" %} Consultar al agrónomo sobre este cultivo</a>
-  <a class="btn sec2" href="{% url 'enfermedades:diagnosticar' %}?cultivo={{ ciclo.cultivo.slug }}">{% icono "lupa" %} Analizar foto de {{ ciclo.cultivo|lower }}</a>
-  <a class="btn sec2" href="{% url 'enfermedades:lista' %}?cultivo={{ ciclo.cultivo.slug }}">{% icono "escudo" %} Ver enfermedades de {{ ciclo.cultivo|lower }}</a>
-</div>
-{% endif %}
-{% if consultas %}
-<h2>Consultas</h2>
-<ul class="lista tarjeta">
-{% for q in consultas %}<li><a href="{% url 'consultas:detalle' q.pk %}">{{ q.asunto }}</a><span class="etq {% if q.estado == 'abierta' %}ambar{% elif q.estado == 'cerrada' %}gris{% endif %}">{{ q.get_estado_display }}</span></li>{% endfor %}
-</ul>
-{% endif %}
+  {% if etapas %}
+  <div class="ciclo-stepper-bloque">
+    <div class="ciclo-stepper-cab">
+      <span class="ciclo-stepper-etq">Ruta del cultivo · toca una etapa para ver sus pasos</span>
+      <button type="button" class="btn sec2 chico" id="btn-ver-todas-etapas">Ver todas</button>
+    </div>
+    <div class="ciclo-stepper-scroll">
+      <div class="ciclo-stepper-inner" style="--n-etapas: {{ etapas|length }}">
+        <div class="ciclo-track" aria-hidden="true">
+          <div class="ciclo-track-fill" style="width: {{ linea_avance_pct }}%"></div>
+        </div>
+        <div class="ciclo-nodos" id="ciclo-nodos">
+          {% for e in etapas %}
+          <button
+            type="button"
+            class="ciclo-nodo {{ e.estado_nodo }}{% if e.orden == etapa_activa_orden %} activa{% endif %}"
+            data-etapa="{{ e.orden }}"
+            aria-pressed="{% if e.orden == etapa_activa_orden %}true{% else %}false{% endif %}"
+          >
+            <span class="ciclo-nodo-circ">
+              {% if e.completada %}✓{% elif e.atrasadas %}!{% else %}{{ forloop.counter }}{% endif %}
+            </span>
+            <span class="ciclo-nodo-nom">{{ e.nombre }}</span>
+            <span class="ciclo-nodo-cnt">{{ e.hechas }}/{{ e.total }}</span>
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
 
-{% for e in etapas %}
-<section class="etapa">
-  <div class="etapa-tit"><span class="num">{{ e.orden }}</span><h3>{{ e.nombre }}</h3>
-    <small class="sec">{{ e.hechas }}/{{ e.registros|length }}</small></div>
-  {% with t=e.tiempo %}{% if t %}
-  <p class="etapa-tiempo">
-    <span>Dura {{ t.duracion }} día{{ t.duracion|pluralize }}: {{ t.inicio|date:"d/m" }} al {{ t.fin|date:"d/m/Y" }}{% if t.margen %} · hasta {{ t.margen }} día{{ t.margen|pluralize }} más si se atrasa ({{ t.limite|date:"d/m" }}){% endif %}</span>
-    {% if ciclo.estado == 'activo' %}<span class="etq {% if t.estado.clave == 'fuera_margen' %}rojo{% elif t.estado.clave == 'tiempo_extra' %}ambar{% elif t.estado.clave == 'en_curso' %}azul{% else %}gris{% endif %}">{{ t.estado.texto }}</span>{% endif %}
-  </p>
-  {% endif %}{% endwith %}
-  {% for r in e.registros %}
-  <a class="act {{ r.estado_hoy }}" href="{% url 'productor:actividad' ciclo.pk r.pk %}">
-    <span class="ico">{% if r.estado_hoy == 'hecha' %}✓{% elif r.estado_hoy == 'atrasada' %}!{% else %}{{ forloop.counter }}{% endif %}</span>
-    <span class="cuerpo"><strong>{{ r.nombre }}</strong>
-      {% if r.confirmada %}<small class="sec">Hecha el {{ r.fecha_real|date:"d/m/Y" }}{% if r.gasto_bs %} · {{ r.gasto_bs|floatformat:0 }} Bs{% endif %}</small>
-      {% elif r.estado_hoy == 'atrasada' %}<small class="texto-peligro">Atrasada {{ r.dias_atraso }} días</small>{% endif %}</span>
-    <span class="fecha">{% if not r.confirmada %}{{ r.fecha_programada|date:"D d/m" }}{% endif %}</span>
-  </a>
-  {% endfor %}
+  {% if es_dueno and ciclo.estado == 'activo' or consultas %}
+  <div class="ciclo-maestra-pie">
+    {% if es_dueno and ciclo.estado == 'activo' %}
+    <div class="ciclo-acc-fila">
+      <a class="btn sec2 chico" href="{% url 'consultas:nueva' %}?ciclo={{ ciclo.pk }}">{% icono "chat" %} Consultar al agrónomo</a>
+      <a class="btn sec2 chico" href="{% url 'enfermedades:diagnosticar' %}?cultivo={{ ciclo.cultivo.slug }}">{% icono "lupa" %} Analizar foto de {{ ciclo.cultivo|lower }}</a>
+      <a class="btn sec2 chico" href="{% url 'enfermedades:lista' %}?cultivo={{ ciclo.cultivo.slug }}">{% icono "escudo" %} Ver enfermedades de {{ ciclo.cultivo|lower }}</a>
+    </div>
+    {% endif %}
+    {% if consultas %}
+    <div class="ciclo-consultas-tira">
+      {% for q in consultas|slice:":2" %}
+      <a class="ciclo-consulta-pill" href="{% url 'consultas:detalle' q.pk %}">
+        <span class="ciclo-consulta-asunto">{{ q.asunto|truncatechars:38 }}</span>
+        <span class="etq {% if q.estado == 'abierta' %}ambar{% elif q.estado == 'cerrada' %}gris{% endif %}">{{ q.get_estado_display }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
 </section>
-{% endfor %}
+
+{% if etapas %}
+
+<div class="ciclo-paneles" id="ciclo-paneles">
+  {% for e in etapas %}
+  <section class="tarjeta ciclo-etapa-panel" data-panel-etapa="{{ e.orden }}"{% if e.orden != etapa_activa_orden %} hidden{% endif %}>
+    <div class="ciclo-panel-cab">
+      <div>
+        <small class="sec">Etapa {{ forloop.counter }} de {{ etapas|length }}{% with t=e.tiempo %}{% if t %} · {{ t.inicio|date:"d/m" }} al {{ t.fin|date:"d/m/Y" }}{% endif %}{% endwith %}</small>
+        <h3>{{ e.nombre }}</h3>
+        {% with t=e.tiempo %}{% if t %}
+        <p class="etapa-tiempo">
+          <span>Dura {{ t.duracion }} día{{ t.duracion|pluralize }}{% if t.margen %} · margen {{ t.margen }} día{{ t.margen|pluralize }} ({{ t.limite|date:"d/m" }}){% endif %}</span>
+          {% if ciclo.estado == 'activo' %}<span class="etq {% if t.estado.clave == 'fuera_margen' %}rojo{% elif t.estado.clave == 'tiempo_extra' %}ambar{% elif t.estado.clave == 'en_curso' %}azul{% else %}gris{% endif %}">{{ t.estado.texto }}</span>{% endif %}
+        </p>
+        {% endif %}{% endwith %}
+      </div>
+      <div class="ciclo-panel-prog">
+        <div class="barra ciclo-panel-barra"><i style="width:{{ e.pct }}%"></i></div>
+        <strong>{{ e.hechas }}/{{ e.total }}</strong>
+      </div>
+    </div>
+
+    <div class="ciclo-panel-acts">
+      {% for r in e.registros %}
+      <a class="act {{ r.estado_hoy }}" href="{% url 'productor:actividad' ciclo.pk r.pk %}">
+        <span class="ico">{% if r.estado_hoy == 'hecha' %}✓{% elif r.estado_hoy == 'atrasada' %}!{% else %}{{ forloop.counter }}{% endif %}</span>
+        <span class="cuerpo"><strong>{{ r.nombre }}</strong>
+          {% if r.confirmada %}<small class="sec">Hecha el {{ r.fecha_real|date:"d/m/Y" }}{% if r.gasto_bs %} · {{ r.gasto_bs|floatformat:0 }} Bs{% endif %}</small>
+          {% elif r.estado_hoy == 'atrasada' %}<small class="texto-peligro">Atrasada {{ r.dias_atraso }} días</small>
+          {% else %}<small class="sec">Programada: {{ r.fecha_programada|date:"D d/m" }}</small>{% endif %}</span>
+        <span class="fecha">
+          {% if r.confirmada %}<span class="etq">Hecha</span>
+          {% elif es_dueno and ciclo.estado == 'activo' %}<span class="etq {% if r.estado_hoy == 'atrasada' %}rojo{% else %}azul{% endif %}">Confirmar</span>
+          {% else %}{{ r.fecha_programada|date:"D d/m" }}{% endif %}
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+
+<script>
+(function () {
+  var nodos = document.querySelectorAll("#ciclo-nodos .ciclo-nodo");
+  var paneles = document.querySelectorAll("#ciclo-paneles .ciclo-etapa-panel");
+  var btnTodas = document.getElementById("btn-ver-todas-etapas");
+  if (!nodos.length || !paneles.length) return;
+  var mostrandoTodas = false;
+
+  function seleccionar(orden) {
+    mostrandoTodas = false;
+    if (btnTodas) btnTodas.textContent = "Ver todas";
+    nodos.forEach(function (n) {
+      var on = n.getAttribute("data-etapa") === String(orden);
+      n.classList.toggle("activa", on);
+      n.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    paneles.forEach(function (p) {
+      p.hidden = p.getAttribute("data-panel-etapa") !== String(orden);
+    });
+  }
+
+  nodos.forEach(function (n) {
+    n.addEventListener("click", function () {
+      seleccionar(n.getAttribute("data-etapa"));
+    });
+  });
+
+  if (btnTodas) {
+    btnTodas.addEventListener("click", function () {
+      mostrandoTodas = !mostrandoTodas;
+      if (mostrandoTodas) {
+        btnTodas.textContent = "Ver solo actual";
+        paneles.forEach(function (p) { p.hidden = false; });
+        nodos.forEach(function (n) { n.classList.remove("activa"); n.setAttribute("aria-pressed", "false"); });
+      } else {
+        seleccionar("{{ etapa_activa_orden }}");
+      }
+    });
+  }
+})();
+</script>
+{% endif %}
 
 {% if es_dueno and ciclo.estado == 'activo' %}
 <div class="botones">

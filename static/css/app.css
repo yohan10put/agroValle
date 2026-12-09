@@ -3242,3 +3242,205 @@ article.roles-fila::before {
   .rol-hero-acciones .btn { width: 100%; justify-content: center; padding-left: var(--e-2); padding-right: var(--e-2); white-space: nowrap; }
   .rol-hero-acciones form { grid-column: 1 / -1; }
 }
+
+/* --------------------------------- Stepper horizontal con línea de avance (ciclo.html) */
+.ciclo-stepper-card {
+  padding: var(--e-4);
+  margin: var(--e-4) 0 var(--e-3);
+  display: grid;
+  gap: var(--e-3);
+}
+.ciclo-stepper-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2);
+}
+.ciclo-stepper-cab h2 { margin: 0; font-size: var(--t-lg); color: var(--brand-petrol); }
+.ciclo-stepper-scroll { overflow-x: auto; padding: 6px 2px 2px; }
+.ciclo-stepper-inner {
+  position: relative;
+  min-width: calc(var(--n-etapas, 4) * 108px);
+}
+.ciclo-track {
+  position: absolute;
+  top: 25px;
+  left: calc(100% / (var(--n-etapas, 4) * 2));
+  right: calc(100% / (var(--n-etapas, 4) * 2));
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: var(--border-subtle);
+  overflow: hidden;
+  pointer-events: none;
+}
+.ciclo-track-fill {
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--status-teal);
+  transition: width var(--dur-3) var(--curva-salida);
+}
+.ciclo-nodos {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--n-etapas, 4), minmax(104px, 1fr));
+  gap: var(--e-1);
+}
+.ciclo-nodo {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: var(--r-2);
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  cursor: pointer;
+  font: inherit;
+  color: var(--texto);
+  transition: background var(--dur-1), border-color var(--dur-1);
+}
+.ciclo-nodo:hover { background: var(--bg-muted); }
+.ciclo-nodo.activa {
+  background: var(--bg-muted);
+  border-color: var(--brand-petrol);
+}
+.ciclo-nodo-circ {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: var(--t-sm);
+  font-weight: 800;
+  background: var(--bg-surface);
+  border: 2px solid var(--border-hover);
+  color: var(--texto-2);
+  transition: transform var(--dur-1);
+}
+.ciclo-nodo.hecha .ciclo-nodo-circ {
+  background: var(--status-teal);
+  border-color: var(--status-teal);
+  color: #FFFFFF;
+}
+.ciclo-nodo.curso .ciclo-nodo-circ {
+  border-color: var(--brand-petrol);
+  color: var(--brand-petrol);
+  box-shadow: 0 0 0 4px rgb(15 41 66 / .12);
+}
+.ciclo-nodo.atrasada .ciclo-nodo-circ {
+  border-color: var(--accent-coral);
+  color: var(--accent-coral-hover);
+  box-shadow: 0 0 0 4px rgb(224 90 71 / .15);
+}
+.ciclo-nodo.activa .ciclo-nodo-circ { transform: scale(1.1); }
+.ciclo-nodo-nom {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--texto);
+}
+.ciclo-nodo.activa .ciclo-nodo-nom { color: var(--brand-petrol); }
+.ciclo-nodo-cnt {
+  font-size: .74rem;
+  font-weight: 600;
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.ciclo-paneles { display: grid; gap: var(--e-3); margin-bottom: var(--e-4); }
+.ciclo-etapa-panel { padding: var(--e-4); }
+.ciclo-panel-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--e-3);
+  padding-bottom: var(--e-3);
+  margin-bottom: var(--e-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.ciclo-panel-cab h3 { margin: 2px 0 4px; font-size: var(--t-xl); color: var(--brand-petrol); }
+.ciclo-panel-cab .etapa-tiempo { margin: 4px 0 0; }
+.ciclo-panel-prog { display: flex; align-items: center; gap: var(--e-2); }
+.ciclo-panel-barra { width: 96px; margin: 0; }
+.ciclo-panel-acts { display: grid; gap: var(--e-2); }
+.ciclo-panel-acts .act { margin-bottom: 0; }
+
+/* Tarjeta maestra unificada (Opción A en ciclo.html) */
+.ciclo-maestra {
+  padding: var(--e-4);
+  margin: var(--e-3) 0;
+  display: grid;
+  gap: var(--e-4);
+}
+.ciclo-maestra-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  padding-bottom: var(--e-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.ciclo-maestra-tit { margin: 0; font-size: var(--t-2xl); }
+.ciclo-maestra-sub { margin: 4px 0 0; font-size: var(--t-sm); }
+.ciclo-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(84px, 1fr));
+  gap: var(--e-2);
+}
+.ciclo-kpi {
+  padding: 8px 12px;
+  border-radius: var(--r-2);
+  background: var(--bg-muted);
+  border: 1px solid var(--border-subtle);
+  text-align: center;
+  display: grid;
+  gap: 1px;
+}
+.ciclo-kpi b { font-size: var(--t-xl); color: var(--brand-petrol); font-variant-numeric: tabular-nums; line-height: 1.15; }
+.ciclo-kpi.rojo b { color: var(--accent-coral-hover); }
+.ciclo-kpi span { font-size: .75rem; color: var(--texto-2); }
+
+.ciclo-stepper-bloque { display: grid; gap: var(--e-2); }
+.ciclo-stepper-etq {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--texto-2);
+}
+
+.ciclo-maestra-pie {
+  padding-top: var(--e-3);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2);
+}
+.ciclo-acc-fila { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.ciclo-acc-fila .btn.chico { min-height: 36px; padding: 6px 12px; font-size: var(--t-xs); }
+.ciclo-consultas-tira { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.ciclo-consulta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--r-1);
+  background: var(--bg-muted);
+  border: 1px solid var(--border-subtle);
+  text-decoration: none;
+  color: var(--texto);
+  font-size: var(--t-xs);
+  font-weight: 600;
+}
+.ciclo-consulta-pill:hover { border-color: var(--brand-petrol); }
+@media (max-width: 600px) {
+  .ciclo-kpis { width: 100%; }
+}

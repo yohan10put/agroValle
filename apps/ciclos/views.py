@@ -137,14 +137,51 @@ def ciclo(request, pk):
     c = _ciclo_visible(request, pk)
     fecha = hoy()
     etapas = _agrupar_por_etapa(c.registros.all(), fecha, ciclo=c)
+    etapa_activa_orden = None
+    pasos_hechos = 0
+    pasos_total = 0
+    suma_fracciones = 0.0
+    for e in etapas:
+        tot = len(e["registros"])
+        hechas = e["hechas"]
+        pasos_hechos += hechas
+        pasos_total += tot
+        e["total"] = tot
+        e["pct"] = round((hechas / tot) * 100) if tot else 0
+        e["atrasadas"] = sum(1 for r in e["registros"] if r.estado_hoy == "atrasada")
+        e["completada"] = tot > 0 and hechas == tot
+        if e["completada"]:
+            e["estado_nodo"] = "hecha"
+        elif e["atrasadas"]:
+            e["estado_nodo"] = "atrasada"
+        elif hechas > 0:
+            e["estado_nodo"] = "curso"
+        else:
+            e["estado_nodo"] = "pendiente"
+        suma_fracciones += (hechas / tot) if tot else 0.0
+        if etapa_activa_orden is None and not e["completada"]:
+            etapa_activa_orden = e["orden"]
+    if etapa_activa_orden is None and etapas:
+        etapa_activa_orden = etapas[-1]["orden"]
+
+    pct = c.avance()
+    if len(etapas) <= 1:
+        linea_avance_pct = pct
+    else:
+        linea_avance_pct = round(max(0.0, min(100.0, ((suma_fracciones - 0.5) / (len(etapas) - 1)) * 100.0)))
+
     return render(
         request,
         "productor/ciclo.html",
         {
             "ciclo": c,
             "etapas": etapas,
+            "etapa_activa_orden": etapa_activa_orden,
+            "linea_avance_pct": linea_avance_pct,
+            "pasos_hechos": pasos_hechos,
+            "pasos_total": pasos_total,
             "es_dueno": c.productor_id == request.user.pk,
-            "pct": c.avance(),
+            "pct": pct,
             "n_atrasadas": len(c.atrasadas(fecha)),
             "gasto": c.gasto_total(),
             "cosecha_estimada": c.fecha_cosecha_estimada() if c.estado == CicloCultivo.Estado.ACTIVO else None,
