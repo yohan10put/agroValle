@@ -7,17 +7,12 @@
 
   <div class="detector-cols">
     <div class="detector-principal">
-      <p class="sec detector-intro">Sube o toma una foto clara de la hoja, tallo, fruto o raíz afectada. El sistema analiza los colores, manchas y textura para compararlos con las enfermedades registradas.</p>
-
-      <form method="post" enctype="multipart/form-data" class="form tarjeta detector-form" id="form-diagnostico">
-        {% csrf_token %}
-        {% include "includes/campos.html" %}
-        <div id="diag-preview-wrap" class="diag-preview" hidden>
-          <small class="sec">Vista previa de la foto seleccionada</small>
-          <img id="diag-preview-img" src="" alt="Vista previa" class="foto-reg mt-2">
-        </div>
-        <button class="btn bloque grande" type="submit">{% icono "lupa" %} Analizar imagen</button>
-      </form>
+      <section class="tarjeta detector-cta">
+        <span class="cta-ico" aria-hidden="true">{% icono "camara" %}</span>
+        <h2>¿Notas manchas, hojas dañadas o plagas?</h2>
+        <p>Sube o toma una foto clara de la hoja, tallo, fruto o raíz afectada. El sistema analiza los colores, manchas y textura para compararlos con las enfermedades registradas.</p>
+        <button type="button" class="btn grande" data-abrir-dialogo="dlg-detector">{% icono "lupa" %} Analiza tu foto</button>
+      </section>
     </div>
 
     <aside class="detector-lateral" aria-label="Ayuda para el análisis">
@@ -47,35 +42,67 @@
   <h2 class="detector-hist-tit">Tus análisis recientes</h2>
   <div class="diag-hist diag-hist-fotos">
     {% for h in historial %}
-    <a class="diag-tile" href="{% url 'enfermedades:resultado' h.pk %}">
-      <img src="{{ h.foto.url }}" alt="Foto analizada" loading="lazy">
-      {% if h.estado_salud == 'no_planta' %}
-        <span class="etq gris diag-tile-pct">No planta</span>
-      {% else %}
-        <span class="etq {% if h.estado_salud == 'sana' %}azul{% elif h.confianza_pct >= 65 %}rojo{% else %}ambar{% endif %} diag-tile-pct">{{ h.confianza_pct }} %</span>
-      {% endif %}
-      <span class="diag-tile-txt">
-        <strong>{% if h.enfermedad_principal %}{{ h.enfermedad_principal.nombre }}{% elif h.estado_salud == 'no_planta' %}Imagen sin planta{% else %}Análisis #{{ h.pk }}{% endif %}</strong>
-        <small>{{ h.cultivo|default:"Sin cultivo indicado" }} · {{ h.creado|date:"d/m/Y" }}</small>
-      </span>
-    </a>
+    <div class="diag-tile-wrap">
+      <a class="diag-tile" href="{% url 'enfermedades:resultado' h.pk %}">
+        <img src="{{ h.foto.url }}" alt="Foto analizada" loading="lazy">
+        {% if h.estado_salud == 'no_planta' %}
+          <span class="etq gris diag-tile-pct">No planta</span>
+        {% elif h.estado_salud == 'sana' and not h.enfermedad_principal %}
+          <span class="etq azul diag-tile-pct">Sana</span>
+        {% else %}
+          <span class="etq {% if h.estado_salud == 'sana' %}azul{% elif h.confianza_pct >= 65 %}rojo{% else %}ambar{% endif %} diag-tile-pct">{{ h.confianza_pct }} %</span>
+        {% endif %}
+        <span class="diag-tile-txt">
+          <strong>{% if h.enfermedad_principal %}{{ h.enfermedad_principal.nombre }}{% elif h.estado_salud == 'no_planta' %}Imagen sin planta{% elif h.estado_salud == 'sana' %}Planta sana{% else %}Análisis #{{ h.pk }}{% endif %}</strong>
+          <small>{{ h.cultivo|default:"Sin cultivo indicado" }} · {{ h.creado|date:"d/m/Y" }}</small>
+        </span>
+      </a>
+      <form method="post" action="{% url 'enfermedades:eliminar_analisis' h.pk %}" class="diag-borrar" data-confirmar="¿Borrar este análisis?" data-confirmar-detalle="Se borrará la foto y su resultado." data-confirmar-boton="Sí, borrar" data-confirmar-peligro>
+        {% csrf_token %}
+        <button type="submit" class="diag-borrar-btn" title="Borrar análisis" aria-label="Borrar análisis">{% icono "papelera" %}</button>
+      </form>
+    </div>
     {% endfor %}
   </div>
   {% endif %}
 </div>
+<dialog class="dialogo dialogo-form dialogo-detector" id="dlg-detector" aria-labelledby="t-detector">
+  <div class="dlg-cab">
+    <div>
+      <h2 id="t-detector">Analiza tu foto</h2>
+      <p>Sube una foto clara de la parte afectada.</p>
+    </div>
+    <button type="button" class="dlg-cerrar" data-cerrar-dialogo aria-label="Cerrar">{% icono "cerrar" %}</button>
+  </div>
+  <form method="post" enctype="multipart/form-data" class="form detector-form" id="form-diagnostico">
+    {% csrf_token %}
+    {% include "includes/campos.html" %}
+    <img id="diag-preview-img" class="foto-mini" src="" alt="Vista previa de la foto seleccionada" hidden>
+    <div class="botones">
+      <button class="btn" type="submit">{% icono "lupa" %} Analizar imagen</button>
+      <button class="btn sec2" type="button" data-cerrar-dialogo>Cancelar</button>
+    </div>
+  </form>
+</dialog>
 <script>
   (function () {
     var input = document.getElementById("id_foto");
-    var wrap = document.getElementById("diag-preview-wrap");
     var img = document.getElementById("diag-preview-img");
-    if (!input || !wrap || !img) return;
-    input.addEventListener("change", function () {
-      var file = input.files && input.files[0];
-      if (!file) { wrap.hidden = true; return; }
-      var url = URL.createObjectURL(file);
-      img.src = url;
-      wrap.hidden = false;
-    });
+    if (input && img) {
+      // La miniatura queda a la derecha del botón "Seleccionar archivo".
+      var campo = input.closest(".campo");
+      if (campo) { campo.classList.add("foto-con-vista"); campo.appendChild(img); }
+      input.addEventListener("change", function () {
+        var file = input.files && input.files[0];
+        if (!file) { img.hidden = true; return; }
+        img.src = URL.createObjectURL(file);
+        img.hidden = false;
+      });
+    }
+    {% if form.errors or request.GET.cultivo %}
+    var d = document.getElementById("dlg-detector");
+    if (d && d.showModal) d.showModal();
+    {% endif %}
   })();
 </script>
 {% endblock %}

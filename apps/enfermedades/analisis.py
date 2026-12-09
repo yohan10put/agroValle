@@ -496,8 +496,14 @@ def _analizar_con_gemini(foto, enfermedades, candidatos_locales=(), cultivo=None
         }
     if not candidatos:
         if resumen_ia:
+            if any(w in resumen_ia.lower() for w in ("no es una planta", "no parece ser una planta", "no corresponde a una planta", "persona", "rostro")):
+                estado_sin_candidatos = "no_planta"
+            elif estado_ia == "sana":
+                estado_sin_candidatos = "sana"
+            else:
+                estado_sin_candidatos = "alerta"
             return {
-                "estado_salud": "no_planta" if any(w in resumen_ia.lower() for w in ("no es una planta", "no parece ser una planta", "no corresponde a una planta", "persona", "rostro")) else "alerta",
+                "estado_salud": estado_sin_candidatos,
                 "resumen": resumen_ia,
                 "candidatos": [],
             }
