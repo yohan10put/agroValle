@@ -1,8 +1,11 @@
+import os
+
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
 from django.views.generic import TemplateView
+from django.views.static import serve
 
 from apps.alertas import views as alertas
 from apps.catalogo import views as catalogo
@@ -139,6 +142,8 @@ urlpatterns = [
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+elif os.environ.get("DJANGO_SERVIR_MEDIA") == "1":
+    urlpatterns += [re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT})]
 
 # Páginas de error simples ("Error <código>" y el motivo). Ver apps/cuentas/errores.py.
 handler400 = "apps.cuentas.errores.error_400"
