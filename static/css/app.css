@@ -4552,3 +4552,5 @@ form.form.detector-form { max-width: none; display: grid; grid-template-columns:
   .gal-portada { font-size: 0; gap: 0; padding: 6px; }
   .gal-portada svg { width: 12px; height: 12px; }
 }
+.eg-card[hidden] { display: none; }
+.eg-sin[hidden] { display: none; }

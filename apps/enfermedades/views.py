@@ -130,8 +130,7 @@ def gestion(request):
         qs = qs.filter(gravedad=gravedad)
     else:
         gravedad = ""
-    if texto:
-        qs = qs.filter(Q(nombre__icontains=texto) | Q(nombre_cientifico__icontains=texto))
+    # La búsqueda por texto se hace en el navegador, en tiempo real (gestion.html).
     lista_enf = list(qs)
     for item in lista_enf:
         item.n_fotos = len(item.referencias_visuales())

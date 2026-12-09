@@ -50,18 +50,18 @@
   </label>
   <label class="eg-buscar">
     {% icono "lupa" %}
-    <input type="search" name="q" value="{{ texto }}" placeholder="Buscar por nombre o nombre científico" aria-label="Buscar enfermedad">
+    <input type="search" name="q" value="{{ texto }}" placeholder="Buscar por nombre, nombre científico o tipo" aria-label="Buscar enfermedad" autocomplete="off" data-eg-buscar>
   </label>
   <button class="btn sec2 chico eg-aplicar" type="submit">Filtrar</button>
   {% if cultivo_elegido or gravedad_elegida or texto %}<a class="eg-limpiar" href="{% url 'enfermedades:gestion' %}">{% icono "cerrar" %}Quitar filtros</a>{% endif %}
 </form>
 
-<p class="eg-cuenta">{{ enfermedades|length }} enfermedad{{ enfermedades|length|pluralize:"es" }}<span class="eg-leyendas"> · <span class="eg-leyenda">{% icono "lapiz" %}editar</span> <span class="eg-leyenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.2A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-2.6 3.2M6.5 7.6C4.4 9.1 3 12 3 12s4 6 9 6a8.6 8.6 0 0 0 4-.9"/><path d="M9.9 10a3 3 0 0 0 4.1 4.1"/></svg>ocultar a los productores</span> <span class="eg-leyenda">{% icono "papelera" %}eliminar</span></span></p>
+<p class="eg-cuenta" aria-live="polite"><span data-eg-cuenta>{{ enfermedades|length }} enfermedad{{ enfermedades|length|pluralize:"es" }}</span><span class="eg-leyendas"> · <span class="eg-leyenda">{% icono "lapiz" %}editar</span> <span class="eg-leyenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.2A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-2.6 3.2M6.5 7.6C4.4 9.1 3 12 3 12s4 6 9 6a8.6 8.6 0 0 0 4-.9"/><path d="M9.9 10a3 3 0 0 0 4.1 4.1"/></svg>ocultar a los productores</span> <span class="eg-leyenda">{% icono "papelera" %}eliminar</span></span></p>
 
 {% if enfermedades %}
 <div class="enf-grid eg-grid">
   {% for e in enfermedades %}
-  <article id="enf-{{ e.pk }}" class="tarjeta enf-card eg-card{% if not e.activa %} eg-oculta{% endif %}">
+  <article id="enf-{{ e.pk }}" data-eg-texto="{{ e.nombre }} {{ e.nombre_cientifico }} {{ e.cultivo.nombre }} {{ e.get_tipo_display }}" class="tarjeta enf-card eg-card{% if not e.activa %} eg-oculta{% endif %}">
     <div class="enf-img">
       {% if e.imagen_url %}<img src="{{ e.imagen_url }}" alt="" loading="lazy">
       {% else %}<span class="enf-img-vacia" aria-hidden="true">{% icono "escudo" %}</span>{% endif %}
@@ -90,6 +90,7 @@
   </article>
   {% endfor %}
 </div>
+<div class="vacio eg-sin" data-eg-sin hidden><div class="grande">🔍</div><p>Ninguna enfermedad coincide con «<strong data-eg-sin-txt></strong>».</p></div>
 {% else %}
 <div class="vacio"><div class="grande">🛡️</div><p>No hay enfermedades{% if cultivo_elegido or gravedad_elegida or texto %} con esos filtros{% else %} registradas{% endif %}.</p></div>
 {% endif %}
@@ -97,6 +98,41 @@
 <script>
 /* Al elegir cultivo o gravedad, se filtra sin tocar el botón (la búsqueda va con Enter). */
 document.querySelectorAll(".eg-aplicar").forEach(function (b) { b.hidden = true; });
+
+/* Búsqueda en tiempo real: filtra las tarjetas mientras se escribe, sin recargar.
+   No distingue mayúsculas ni tildes; se puede buscar por varias palabras. */
+(function () {
+  var input = document.querySelector("[data-eg-buscar]");
+  if (!input) return;
+  var tarjetas = Array.prototype.slice.call(document.querySelectorAll("[data-eg-texto]"));
+  var cuenta = document.querySelector("[data-eg-cuenta]");
+  var sin = document.querySelector("[data-eg-sin]");
+  var sinTxt = document.querySelector("[data-eg-sin-txt]");
+  function normal(t) { return (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  tarjetas.forEach(function (c) { c._texto = normal(c.getAttribute("data-eg-texto")); });
+
+  function filtrar() {
+    var q = input.value.trim();
+    var palabras = normal(q).split(/\s+/).filter(Boolean);
+    var n = 0;
+    tarjetas.forEach(function (c) {
+      var ok = palabras.every(function (p) { return c._texto.indexOf(p) !== -1; });
+      c.hidden = !ok;
+      if (ok) n++;
+    });
+    if (cuenta) cuenta.textContent = n + (n === 1 ? " enfermedad" : " enfermedades");
+    if (sin) { sin.hidden = n > 0 || !tarjetas.length; if (sinTxt) sinTxt.textContent = q; }
+    // Ocultar o eliminar una tarjeta vuelve con la misma búsqueda
+    document.querySelectorAll('.eg-card input[type=hidden][name=q]').forEach(function (h) { h.value = q; });
+    var url = new URL(location.href);
+    if (q) url.searchParams.set("q", q); else url.searchParams.delete("q");
+    history.replaceState(null, "", url.pathname + url.search);
+  }
+  input.addEventListener("input", filtrar);
+  // Enter no recarga: la lista ya está filtrada
+  input.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
+  if (input.value) filtrar();
+})();
 document.querySelectorAll("[data-eg-filtros] select").forEach(function (s) {
   s.addEventListener("change", function () { s.form.requestSubmit ? s.form.requestSubmit() : s.form.submit(); });
 });
