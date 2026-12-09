@@ -454,6 +454,22 @@ def diagnosticar(request):
     )
 
 
+@require_POST
+def eliminar_analisis(request, pk):
+    """Borra un análisis (y su foto). Solo su dueño o el personal técnico."""
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path())
+    analisis = get_object_or_404(AnalisisImagen, pk=pk)
+    if not (_es_tecnico(request.user) or analisis.usuario_id == request.user.pk):
+        raise PermissionDenied
+    ruta_foto = analisis.foto.name
+    analisis.delete()
+    if ruta_foto:
+        analisis.foto.storage.delete(ruta_foto)
+    messages.success(request, "Análisis borrado.")
+    return redirect("enfermedades:diagnosticar")
+
+
 def resultado_analisis(request, pk):
     """Muestra el resultado porcentual, rasgos detectados y cómo combatir la enfermedad."""
     if not request.user.is_authenticated:

@@ -173,6 +173,31 @@ class AnalisisImagenTests(TestCase):
         self.pepino = Cultivo.objects.get(nombre="Pepino")
         self.papa = Cultivo.objects.get(nombre="Papa")
 
+    def test_borrar_analisis_solo_su_dueno(self):
+        with override_settings(MEDIA_ROOT=self.media_tmp):
+            self.client.force_login(self.prod)
+            self.client.post(
+                reverse("enfermedades:diagnosticar"),
+                {"cultivo": self.pepino.pk, "foto": _imagen_prueba(fondo=(70, 140, 60), mancha=(248, 248, 248))},
+            )
+            a = AnalisisImagen.objects.get()
+            url = reverse("enfermedades:eliminar_analisis", args=[a.pk])
+
+            # Otro productor no puede borrarlo
+            self.client.force_login(self.otro)
+            self.assertEqual(self.client.post(url).status_code, 403)
+            self.assertTrue(AnalisisImagen.objects.filter(pk=a.pk).exists())
+
+            # Con GET no se borra nada
+            self.client.force_login(self.prod)
+            self.assertEqual(self.client.get(url).status_code, 405)
+            self.assertTrue(AnalisisImagen.objects.filter(pk=a.pk).exists())
+
+            # Su dueño sí
+            r = self.client.post(url)
+            self.assertRedirects(r, reverse("enfermedades:diagnosticar"))
+            self.assertFalse(AnalisisImagen.objects.filter(pk=a.pk).exists())
+
     def test_diagnostico_detecta_oidio_blanco_en_pepino(self):
         with override_settings(MEDIA_ROOT=self.media_tmp):
             self.client.force_login(self.prod)

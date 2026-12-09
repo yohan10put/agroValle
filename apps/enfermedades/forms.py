@@ -58,34 +58,33 @@ class EnfermedadForm(forms.ModelForm):
 
 class DiagnosticoForm(forms.ModelForm):
     cultivo = forms.ModelChoiceField(
-        label="¿Qué cultivo es? (opcional)",
+        label="Cultivo",
         queryset=Cultivo.objects.none(),
         required=False,
-        empty_label="Todos los cultivos / No estoy seguro",
+        empty_label="",
     )
     parte_afectada = forms.ChoiceField(
-        label="¿Qué parte muestra la foto?",
-        choices=[("", "Cualquier parte de la planta")] + list(Enfermedad.Parte.choices),
+        label="Parte de la planta",
+        choices=[("", "Cualquier parte")] + list(Enfermedad.Parte.choices),
         required=False,
     )
     usar_ia_internet = forms.BooleanField(
-        label="Usar análisis avanzado con internet (Gemini IA)",
+        label="Usar IA con internet (Gemini)",
         required=False,
         initial=False,
-        help_text="Si hay internet y clave Gemini configurada, compara tu foto con ayuda de IA generativa. Si no, usa la red neuronal local (0 tokens).",
     )
 
     class Meta:
         model = AnalisisImagen
         fields = ["cultivo", "parte_afectada", "foto", "nota"]
         labels = {
-            "foto": "Foto de la planta (hoja, tallo, fruto o raíz)",
-            "nota": "¿Qué notas en la planta? (opcional)",
+            "foto": "Foto de la planta",
+            "nota": "Notas",
         }
         widgets = {
             "foto": forms.ClearableFileInput(attrs={"accept": "image/*", "capture": "environment"}),
             "nota": forms.TextInput(
-                attrs={"placeholder": "Ej.: manchas café en los bordes después de la lluvia"}
+                attrs={"placeholder": "Ej.: manchas café en las hojas"}
             ),
         }
 
