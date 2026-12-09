@@ -12,32 +12,52 @@
     {% if puede_roles %}<a class="btn" href="{% url 'panel:rol_nuevo' %}">{% icono "mas" %} Nuevo rol</a>{% endif %}
   </header>
 
-  <div class="roles-grid">
+  <section class="dash-tarjeta roles-lista" aria-label="Lista de roles">
+    <div class="roles-fila roles-encabezado" aria-hidden="true">
+      <span>Rol</span><span>Personas</span><span>Acceso</span><span></span>
+    </div>
     {% for r in roles %}{% if puede_roles or r.tipo == "productor" and r.sistema %}
-    <article class="dash-tarjeta rol-card">
-      <div class="rol-card-cab">
-        <span class="rol-ico tipo-{{ r.tipo }}">{% if r.tipo == "admin" %}{% icono "escudo" %}{% elif r.tipo == "agronomo" %}{% icono "hoja" %}{% elif r.tipo == "productor" %}{% icono "brote" %}{% else %}{% icono "canasta" %}{% endif %}</span>
-        <div class="rol-card-tit">
-          <h2>{{ r.nombre }}</h2>
-          <span class="rol-tipo">{{ r.get_tipo_display }}{% if r.sistema %} · del sistema{% endif %}</span>
+    <article class="roles-fila tipo-{{ r.tipo }}">
+      <div class="roles-celda-rol">
+        {% include "panel/_rol_ico.html" with tipo=r.tipo %}
+        <div class="roles-nombre">
+          <h2>
+            <a href="{% if r.lista_url %}{% url r.lista_url %}{% else %}{% url 'panel:rol' r.pk %}{% endif %}">{{ r.nombre }}</a>
+            <span class="rol-chip{% if r.sistema %} petrol{% endif %}">{% if r.sistema %}Del sistema{% else %}Personalizado{% endif %}</span>
+          </h2>
+          <p>{{ r.descripcion|default:r.get_tipo_display }}</p>
         </div>
-        {% if r.tipo == "productor" and r.sistema and n_sin_verificar %}<span class="admin-badge ambar" title="Productores por verificar">{{ n_sin_verificar }}</span>{% endif %}
       </div>
-      {% if r.descripcion %}<p class="rol-desc">{{ r.descripcion }}</p>{% endif %}
-      <dl class="rol-datos">
-        <div><dt>Personas</dt><dd>{{ r.n_personas }}</dd></div>
-        <div><dt>Permisos del panel</dt><dd>
-          {% if r.tipo != "admin" %}<span class="sec">No usa el panel</span>
-          {% elif r.es_admin_total %}Todos
-          {% else %}{{ r.permisos_efectivos|length }} de {{ n_permisos }}{% endif %}
-        </dd></div>
-      </dl>
-      <div class="rol-acciones">
-        <a class="btn sec2 chico" href="{% if r.lista_url %}{% url r.lista_url %}{% else %}{% url 'panel:rol' r.pk %}{% endif %}">{% icono "personas" %} Ver personas</a>
-        {% if puede_roles %}<a class="btn sec2 chico" href="{% url 'panel:rol_editar' r.pk %}">{% if not r.sistema %}Editar permisos{% elif r.tipo == "admin" %}Ver permisos{% else %}Editar descripción{% endif %}</a>{% endif %}
+
+      <div class="roles-celda-gente">
+        <div class="rol-avatares" aria-hidden="true">
+          {% for u in r.muestra %}<span class="rol-av">{% if u.foto %}<img src="{{ u.foto.url }}" alt="">{% else %}{{ u.iniciales }}{% endif %}</span>{% endfor %}
+          {% if r.n_mas %}<span class="rol-av mas">+{{ r.n_mas }}</span>{% endif %}
+        </div>
+        <div class="roles-gente-txt">
+          <span><strong>{{ r.n_personas }}</strong> {% if r.n_personas == 1 %}persona{% else %}personas{% endif %}</span>
+          {% if r.tipo == "productor" and r.sistema and n_sin_verificar %}
+          <a class="rol-pendiente" href="{% url 'panel:productores' %}?filtro=sin_verificar"><span>{{ n_sin_verificar }}</span> por verificar</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="roles-celda-acceso">
+        {% if r.tipo == "admin" %}
+        <span class="roles-acceso-tit">Panel · {% if r.es_admin_total %}todos los permisos{% else %}{{ r.n_permisos }} de {{ n_permisos }} permisos{% endif %}</span>
+        <div class="rol-barra" role="img" aria-label="{{ r.n_permisos }} de {{ n_permisos }} permisos"><span style="width: {{ r.pct_permisos }}%"></span></div>
+        {% else %}
+        <span class="roles-acceso-tit">Pantallas de {{ r.get_tipo_display|lower }}</span>
+        <span class="roles-acceso-sub">No entra al panel</span>
+        {% endif %}
+      </div>
+
+      <div class="roles-celda-acciones">
+        <a class="btn sec2 chico" href="{% if r.lista_url %}{% url r.lista_url %}{% else %}{% url 'panel:rol' r.pk %}{% endif %}">{% icono "personas" %} Personas</a>
+        {% if puede_roles %}<a class="roles-icono-btn" href="{% url 'panel:rol_editar' r.pk %}" title="{% if r.tipo == 'admin' %}Permisos{% else %}Editar{% endif %}" aria-label="{% if r.tipo == 'admin' %}Permisos{% else %}Editar{% endif %} de {{ r.nombre }}">{% if r.tipo == "admin" %}{% icono "escudo" %}{% else %}{% icono "lista" %}{% endif %}</a>{% endif %}
       </div>
     </article>
     {% endif %}{% endfor %}
-  </div>
+  </section>
 </div>
 {% endblock %}

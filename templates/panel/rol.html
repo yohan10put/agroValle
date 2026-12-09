@@ -3,7 +3,10 @@
 {% block admin_titulo %}Rol: {{ el_rol }}{% endblock %}
 {% block admin_subtitulo %}{{ el_rol.get_tipo_display }}{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'panel:roles' %}">{% icono "atras" %}Roles</a></p>
+<nav class="migas" aria-label="Ruta">
+  <a href="{% url 'panel:roles' %}">{% icono "personas" %}Roles</a>
+  <span class="migas-sep" aria-hidden="true">›</span><span aria-current="page">{{ el_rol }}</span>
+</nav>
 <div class="dash">
   <header class="dash-cab">
     <div class="dash-cab-txt">
@@ -19,9 +22,12 @@
     </div>
   </header>
 
-  <div class="rol-cuerpo">
+  <div class="rol-cuerpo solo">
     <section class="dash-tarjeta dash-bloque" aria-labelledby="t-personas">
-      <div class="dash-bloque-cab"><h2 id="t-personas">Personas con este rol ({{ personas|length }})</h2></div>
+      <div class="dash-bloque-cab">
+        <h2 id="t-personas">Personas con este rol ({{ personas|length }})</h2>
+        {% if form %}<button type="button" class="btn petrol chico" data-abrir-dialogo="dlg-cuenta">{% icono "mas" %} Crear cuenta</button>{% endif %}
+      </div>
       {% if personas %}
       <ul class="rol-personas">
         {% for u in personas %}
@@ -42,34 +48,36 @@
         {% endfor %}
       </ul>
       {% else %}
-      <p class="sec">Todavía nadie tiene este rol.{% if form %} Cree una cuenta abajo.{% endif %}</p>
+      <p class="sec">Todavía nadie tiene este rol.{% if form %} Use «Crear cuenta» para agregar a alguien.{% endif %}</p>
       {% endif %}
     </section>
 
-    <aside class="rol-lado">
-      <section class="dash-tarjeta dash-bloque" aria-labelledby="t-permisos">
-        <div class="dash-bloque-cab"><h2 id="t-permisos">Permisos</h2></div>
-        {% if el_rol.tipo != "admin" %}
-        <p class="sec">Este rol no usa el panel de administración: entra a las pantallas de {{ el_rol.get_tipo_display|lower }}.</p>
-        {% else %}
-        <ul class="rol-permisos">
-          {% for c, nombre, desc, tiene in permisos %}
-          <li class="{% if tiene %}si{% else %}no{% endif %}"><span aria-hidden="true">{% if tiene %}✓{% else %}–{% endif %}</span><span><strong>{{ nombre }}</strong><small>{{ desc }}</small></span><span class="visualmente-oculto">{% if tiene %}permitido{% else %}no permitido{% endif %}</span></li>
-          {% endfor %}
-        </ul>
-        {% endif %}
-      </section>
-
-      {% if form %}
-      <section class="dash-tarjeta dash-bloque" aria-labelledby="t-cuenta">
-        <div class="dash-bloque-cab"><h2 id="t-cuenta">Crear cuenta con este rol</h2></div>
-        <form method="post" class="form" novalidate>{% csrf_token %}
-          {% include "includes/campos.html" %}
-          <div class="botones"><button class="btn petrol" type="submit">Crear cuenta</button></div>
-        </form>
-      </section>
-      {% endif %}
-    </aside>
   </div>
 </div>
+
+{% if form %}
+<dialog class="dialogo dialogo-form" id="dlg-cuenta" aria-labelledby="t-cuenta">
+  <div class="dlg-cab">
+    <div>
+      <h2 id="t-cuenta">Crear cuenta</h2>
+      <p>La persona entrará con el rol <strong>{{ el_rol }}</strong>.</p>
+    </div>
+    <button type="button" class="dlg-cerrar" data-cerrar-dialogo aria-label="Cerrar">{% icono "cerrar" %}</button>
+  </div>
+  <form method="post" class="form" novalidate>{% csrf_token %}
+    {% include "includes/campos.html" %}
+    <div class="botones">
+      <button class="btn petrol" type="submit">Crear cuenta</button>
+      <button class="btn sec2" type="button" data-cerrar-dialogo>Cancelar</button>
+    </div>
+  </form>
+</dialog>
+{% if form.errors %}<script>
+  // Si faltó algún dato, la ventana se vuelve a abrir con los errores marcados.
+  document.addEventListener("DOMContentLoaded", function () {
+    var d = document.getElementById("dlg-cuenta");
+    if (d && d.showModal) d.showModal();
+  });
+</script>{% endif %}
+{% endif %}
 {% endblock %}

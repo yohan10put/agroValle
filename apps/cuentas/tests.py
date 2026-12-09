@@ -450,3 +450,23 @@ class RolesYPermisosTests(TestCase):
         self.client.force_login(self.agro)
         self.assertEqual(self.client.get(reverse("panel:roles")).status_code, 403)
         self.assertEqual(self.client.get(reverse("panel:rol_nuevo")).status_code, 403)
+
+    def test_crear_cuenta_va_en_ventana_y_se_reabre_si_hay_errores(self):
+        rol = self._crear_rol()
+        r = self.client.get(reverse("panel:rol", args=[rol.pk]))
+        self.assertContains(r, 'data-abrir-dialogo="dlg-cuenta"')
+        self.assertContains(r, '<dialog class="dialogo dialogo-form" id="dlg-cuenta"')
+        self.assertNotContains(r, "showModal")
+        r = self.client.post(reverse("panel:rol", args=[rol.pk]), {"first_name": "", "username": "", "password": ""})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "showModal")
+
+    def test_rol_de_sistema_muestra_permisos_sin_casillas(self):
+        adm = self.RolUsuario.de_sistema("admin")
+        r = self.client.get(reverse("panel:rol_editar", args=[adm.pk]))
+        self.assertNotContains(r, 'type="checkbox"')
+        self.assertNotContains(r, "Permisos en el panel")
+        self.assertContains(r, 'class="rol-permisos"')
+        self.assertContains(r, ">Guardar</button>")
+        r = self.client.get(reverse("panel:rol_editar", args=[self._crear_rol().pk]))
+        self.assertContains(r, 'type="checkbox"')

@@ -252,6 +252,7 @@ class RolForm(forms.ModelForm):
         model = RolUsuario
         fields = ["nombre", "descripcion", "tipo", "permisos"]
         help_texts = {"tipo": "Decide qué pantallas usa la persona. Los permisos solo se aplican al panel."}
+        widgets = {"descripcion": forms.Textarea(attrs={"rows": 3, "maxlength": 200})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -1,0 +1,9 @@
+{% if el_rol.tipo != "admin" %}
+<p class="sec">Este rol no usa el panel de administración: entra a las pantallas de {{ el_rol.get_tipo_display|lower }}.</p>
+{% else %}
+<ul class="rol-permisos">
+  {% for c, nombre, desc, tiene in permisos %}
+  <li class="{% if tiene %}si{% else %}no{% endif %}"><span aria-hidden="true">{% if tiene %}✓{% else %}–{% endif %}</span><span><strong>{{ nombre }}</strong><small>{{ desc }}</small></span><span class="visualmente-oculto">{% if tiene %}permitido{% else %}no permitido{% endif %}</span></li>
+  {% endfor %}
+</ul>
+{% endif %}

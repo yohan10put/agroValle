@@ -26,6 +26,12 @@ def personas_del_rol(rol):
     return Usuario.objects.filter(filtro)
 
 
+def lista_permisos(rol):
+    """(código, nombre, descripción, lo tiene) para mostrar los permisos de un rol."""
+    tiene = rol.permisos_efectivos
+    return [(c, n, d, c in tiene) for c, n, d in PERMISOS]
+
+
 @rol_requerido(permiso=None)
 def roles(request):
     # Se entra con "roles" (todo) o solo con "productores" (ve su acceso a la lista).
@@ -34,7 +40,12 @@ def roles(request):
     orden = {t: i for i, (t, _) in enumerate(RolUsuario.TIPOS)}
     lista = sorted(RolUsuario.objects.all(), key=lambda r: (not r.sistema, orden[r.tipo], r.nombre.lower()))
     for r in lista:
-        r.n_personas = personas_del_rol(r).filter(is_active=True).count()
+        activas = personas_del_rol(r).filter(is_active=True)
+        r.n_personas = activas.count()
+        r.muestra = list(activas.order_by("-last_login", "-date_joined")[:4])
+        r.n_mas = max(r.n_personas - len(r.muestra), 0)
+        r.n_permisos = len(r.permisos_efectivos)
+        r.pct_permisos = round(100 * r.n_permisos / len(PERMISOS))
         r.lista_url = LISTA_DE_SISTEMA.get(r.tipo, (None,))[0] if r.sistema else None
     n_sin_verificar = Usuario.objects.filter(rol=Usuario.Rol.PRODUCTOR, verificado=False, is_active=True).count()
     return render(
@@ -68,7 +79,11 @@ def rol_editar(request, pk):
         form.save()
         messages.success(request, f"Rol «{r}» guardado.")
         return redirect("panel:rol", pk=r.pk)
-    return render(request, "panel/rol_form.html", {"form": form, "el_rol": r, "titulo": f"Editar rol: {r}"})
+    return render(
+        request,
+        "panel/rol_form.html",
+        {"form": form, "el_rol": r, "titulo": f"Editar rol: {r}", "permisos": lista_permisos(r)},
+    )
 
 
 @requiere_permiso("roles")
@@ -94,7 +109,6 @@ def rol_detalle(request, pk):
             "personas": personas,
             "form": form,
             "otros_roles": otros,
-            "permisos": [(c, n, d, c in r.permisos_efectivos) for c, n, d in PERMISOS],
         },
     )
 
