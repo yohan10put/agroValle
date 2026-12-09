@@ -2,7 +2,7 @@
 {% block titulo %}Empezar {{ cultivo }}{% endblock %}
 {% block contenido %}
 <p class="volver"><a href="{% url 'productor:cultivos' %}">{% icono "atras" %}Volver</a></p>
-<h1>{{ cultivo|emoji }} {{ cultivo.nombre }}</h1>
+<header class="cab-foto"><h1>{{ cultivo|emoji }} {{ cultivo.nombre }}</h1></header>
 <p><span class="etq">{{ cultivo.get_tipo_inicio_display }}</span>
   <small class="sec">· unos {{ cultivo.duracion_dias }} días · {{ plan.etapas|length }} etapas</small></p>
 

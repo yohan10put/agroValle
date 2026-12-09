@@ -2,7 +2,7 @@
 {% block titulo %}Nueva consulta{% endblock %}
 {% block contenido %}
 <p class="volver"><a href="{% url 'consultas:lista' %}">{% icono "atras" %}Volver</a></p>
-<h1>Consultar al agrónomo</h1>
+<header class="cab-foto"><h1>Consultar al agrónomo</h1></header>
 {% if registro %}<p class="sec">Sobre la actividad «{{ registro.nombre }}».</p>{% endif %}
 {% if not user.agronomo %}<div class="aviso">Aún no tiene un agrónomo asignado; su consulta la verá cualquier agrónomo de la universidad.</div>{% endif %}
 <form method="post" enctype="multipart/form-data" class="form tarjeta" data-sin-conexion="consulta">

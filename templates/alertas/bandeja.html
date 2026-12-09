@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Avisos{% endblock %}
 {% block contenido %}
-<div class="fila"><h1>Avisos</h1>
+<div class="fila cab-foto"><h1>Avisos</h1>
   {% if notificaciones %}<form method="post" action="{% url 'alertas:leer_todas' %}">{% csrf_token %}
     <button class="btn sec2 chico" type="submit">Marcar todo como leído</button></form>{% endif %}</div>
 

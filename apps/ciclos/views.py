@@ -75,6 +75,7 @@ def inicio(request):
             "por_hacer": por_hacer,
             "sin_parcelas": sin_parcelas,
             "hoy": fecha,
+            "n_atrasadas": sum(c.n_atrasadas for c in ciclos),
             "alertas": alertas_visibles(request.user)[:3],
             "consultas_respondidas": request.user.consultas.filter(estado="respondida").count(),
         },

@@ -3,8 +3,7 @@
 {% block contenido %}
 <div class="form-pagina">
   <p class="volver"><a href="{% url 'enfermedades:lista' %}">{% icono "atras" %}Volver</a></p>
-  <span class="eyebrow">Diagnóstico visual</span>
-  <h1>Analizar foto de tu planta</h1>
+  <header class="cab-foto"><h1>Analizar foto de tu planta</h1></header>
   <p class="sec">Sube o toma una foto clara de la hoja, tallo, fruto o raíz afectada. El sistema analiza los colores, manchas y textura para compararlos con las enfermedades registradas.</p>
 
   <form method="post" enctype="multipart/form-data" class="form tarjeta" id="form-diagnostico">

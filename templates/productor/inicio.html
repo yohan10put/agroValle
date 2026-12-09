@@ -1,7 +1,14 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Mi inicio{% endblock %}
 {% block contenido %}
-<h1>Hola, {{ user.first_name|default:user.username }} 👋</h1>
+<header class="cab-foto"><h1>Hola, {{ user.first_name|default:user.username }} 👋</h1></header>
+
+<div class="cifras">
+  <div class="cifra"><b>{{ ciclos|length }}</b><span>cultivos en curso</span></div>
+  <div class="cifra"><b>{{ por_hacer|length }}</b><span>actividades esta semana</span></div>
+  <div class="cifra {% if n_atrasadas %}rojo{% endif %}"><b>{{ n_atrasadas }}</b><span>atrasadas</span></div>
+  <a class="cifra" href="{% url 'consultas:lista' %}"><b>{{ consultas_respondidas }}</b><span>consultas respondidas</span></a>
+</div>
 <div class="botones mt-2 mb-3">
   <a class="btn chico" href="{% url 'enfermedades:diagnosticar' %}">{% icono "lupa" %} Detector de enfermedades (foto)</a>
   <a class="btn petrol chico" href="{% url 'enfermedades:lista' %}">{% icono "escudo" %} Ver enfermedades y plagas</a>
@@ -50,44 +57,4 @@
 {% empty %}
 <div class="vacio"><div class="grande">🌱</div><p>Todavía no tiene cultivos en curso.</p></div>
 {% endfor %}
-<h2>Accesos rápidos</h2>
-<div class="modulos">
-  <a class="modulo destacado" href="{% url 'productor:cultivos' %}">
-    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "brote" %}</span>
-      <span><strong>Empezar un cultivo</strong><small>Elija qué sembrar y reciba su calendario.</small></span></span>
-    <span class="ir">Empezar {% icono "flecha" %}</span>
-  </a>
-  <a class="modulo" href="{% url 'consultas:nueva' %}">
-    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "chat" %}</span>
-      <span><strong>Consultar al agrónomo</strong><small>Pregunte y envíe fotos de su cultivo.</small></span></span>
-    <span class="ir">Preguntar {% icono "flecha" %}</span>
-  </a>
-  <a class="modulo" href="{% url 'productor:parcelas' %}">
-    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "mapa" %}</span>
-      <span><strong>Mis parcelas</strong><small>Los terrenos donde siembra.</small></span></span>
-    <span class="ir">Ver parcelas {% icono "flecha" %}</span>
-  </a>
-  <a class="modulo" href="{% url 'productor:ofertas' %}">
-    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "canasta" %}</span>
-      <span><strong>Mis ofertas</strong><small>Publique su cosecha para los compradores.</small></span></span>
-    <span class="ir">Ver ofertas {% icono "flecha" %}</span>
-  </a>
-  <a class="modulo" href="{% url 'enfermedades:diagnosticar' %}">
-    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "lupa" %}</span>
-      <span><strong>Analizar foto de planta</strong><small>Suba una foto y detecte qué enfermedad tiene.</small></span></span>
-    <span class="ir">Analizar foto {% icono "flecha" %}</span>
-  </a>
-  <a class="modulo" href="{% url 'enfermedades:lista' %}">
-    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "escudo" %}</span>
-      <span><strong>Enfermedades y plagas</strong><small>Identifique síntomas y cómo combatirlas.</small></span></span>
-    <span class="ir">Ver guía {% icono "flecha" %}</span>
-  </a>
-  <a class="modulo" href="{% url 'productor:historial' %}">
-    <span class="modulo-cab"><span class="modulo-ico" aria-hidden="true">{% icono "lista" %}</span>
-      <span><strong>Mi historial</strong><small>Ciclos anteriores y cosechas registradas.</small></span></span>
-    <span class="ir">Ver historial {% icono "flecha" %}</span>
-  </a>
-</div>
-
-{% include "includes/identidad.html" %}
 {% endblock %}

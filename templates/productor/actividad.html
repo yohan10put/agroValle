@@ -2,7 +2,7 @@
 {% block titulo %}{{ reg.nombre }}{% endblock %}
 {% block contenido %}
 <p class="volver"><a href="{% url 'productor:ciclo' ciclo.pk %}">{% icono "atras" %}Volver</a></p>
-<h1>{{ reg.nombre }}</h1>
+<header class="cab-foto"><h1>{{ reg.nombre }}</h1></header>
 <p>{{ reg.estado_hoy|estado_etq }} <small class="sec">Etapa {{ reg.etapa_orden }}: {{ reg.etapa_nombre }}</small></p>
 
 <div class="tarjeta">

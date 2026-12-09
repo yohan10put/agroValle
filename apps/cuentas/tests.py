@@ -255,6 +255,20 @@ class AccesoRapidoTests(TestCase):
         self.assertContains(r_mi, "Detector de enfermedades (foto)")
         self.assertContains(r_mi, "Ver enfermedades y plagas")
 
+    def test_inicio_productor_usa_barra_lateral_sin_accesos_ni_identidad(self):
+        self.client.force_login(self.prod)
+        r = self.client.get(reverse("productor:inicio"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "admin-sidebar")
+        self.assertNotContains(r, "Accesos rápidos")
+        self.assertNotContains(r, "Nuestra identidad")
+        textos = [i["texto"] for i in r.context["menu_items"]]
+        for esperado in ("Sembrar", "Consultas", "Parcelas", "Ofertas", "Detector", "Enfermedades", "Mi historial"):
+            self.assertIn(esperado, textos)
+        # El agrónomo conserva su cabecera de siempre (sin barra lateral).
+        self.client.force_login(self.agro)
+        self.assertNotContains(self.client.get(reverse("agronomo:inicio")), "admin-sidebar")
+
 
 class FotoPerfilTests(TestCase):
     """Cambiar y quitar la foto de perfil."""
