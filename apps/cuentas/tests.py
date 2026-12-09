@@ -1,7 +1,7 @@
 from django.test import TestCase
 from django.urls import reverse
 
-from apps.catalogo.models import Actividad, Comunidad, Cultivo, Etapa, Zona
+from apps.catalogo.models import Actividad, Comunidad, Cultivo, Departamento, Etapa, Provincia, Zona
 
 from .models import Usuario
 
@@ -518,3 +518,69 @@ class RolesYPermisosTests(TestCase):
         self.assertEqual(a.first_name, "Ana María")
         self.assertEqual(a.telefono, "71111111")
         self.assertTrue(a.check_password("vieja123"))
+
+
+class TerritorioTests(ZonasComunidadesTests):
+    """Departamento → provincias → municipios (zonas) → comunidades."""
+
+    def test_crear_departamento_provincia_y_municipio(self):
+        r = self.client.post(reverse("panel:zonas"), {"accion": "departamento", "dep-nombre": "Chuquisaca"})
+        dep = Departamento.objects.get(nombre="Chuquisaca")
+        self.assertRedirects(r, reverse("panel:zonas") + f"#dep-{dep.pk}", fetch_redirect_response=False)
+        self.client.post(reverse("panel:zonas"), {"accion": "provincia", "prov-departamento": dep.pk, "prov-nombre": "Oropeza"})
+        prov = Provincia.objects.get(nombre="Oropeza", departamento=dep)
+        r = self.client.post(
+            reverse("panel:zonas"),
+            {"accion": "municipio", "nueva-provincia": prov.pk, "nueva-nombre": "Sucre", "nueva-agronomo": self.agro.pk},
+        )
+        sucre = Zona.objects.get(nombre="Sucre")
+        self.assertRedirects(r, reverse("panel:zona", args=[sucre.pk]))
+        self.assertEqual((sucre.provincia, sucre.agronomo), (prov, self.agro))
+        r = self.client.get(reverse("panel:zonas"))
+        self.assertContains(r, "Chuquisaca")
+        self.assertContains(r, "Oropeza")
+        self.assertContains(self.client.get(reverse("panel:provincia", args=[prov.pk])), "Sucre")
+
+    def test_municipio_sin_provincia_aparece_para_ubicar(self):
+        r = self.client.get(reverse("panel:zonas"))
+        self.assertContains(r, "Municipios sin provincia")
+
+    def test_provincia_repetida_en_el_mismo_departamento(self):
+        dep, _ = Departamento.objects.get_or_create(nombre="Santa Cruz")
+        Provincia.objects.get_or_create(departamento=dep, nombre="Vallegrande")
+        r = self.client.post(reverse("panel:zonas"), {"accion": "provincia", "prov-departamento": dep.pk, "prov-nombre": "Vallegrande"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(Provincia.objects.filter(nombre="Vallegrande").count(), 1)
+
+    def test_solo_se_elimina_vacia(self):
+        dep = Departamento.objects.create(nombre="Tarija")
+        prov = Provincia.objects.create(departamento=dep, nombre="Cercado")
+        self.zona.provincia = prov
+        self.zona.save()
+        self.client.post(reverse("panel:provincia", args=[prov.pk]), {"accion": "eliminar"})
+        self.assertTrue(Provincia.objects.filter(pk=prov.pk).exists())
+        self.client.post(reverse("panel:departamento", args=[dep.pk]), {"accion": "eliminar"})
+        self.assertTrue(Departamento.objects.filter(pk=dep.pk).exists())
+        self.zona.provincia = None
+        self.zona.save()
+        self.client.post(reverse("panel:provincia", args=[prov.pk]), {"accion": "eliminar"})
+        self.assertFalse(Provincia.objects.filter(pk=prov.pk).exists())
+
+    def test_renombrar_provincia(self):
+        dep, _ = Departamento.objects.get_or_create(nombre="Santa Cruz")
+        prov = Provincia.objects.create(departamento=dep, nombre="Valle")
+        self.client.post(reverse("panel:provincia", args=[prov.pk]), {"accion": "editar", "prov-nombre": "Valle Alto", "prov-departamento": dep.pk})
+        prov.refresh_from_db()
+        self.assertEqual(prov.nombre, "Valle Alto")
+
+    def test_santa_cruz_tiene_sus_15_provincias(self):
+        dep = Departamento.objects.get(nombre="Santa Cruz")
+        self.assertEqual(dep.provincias.count(), 15)
+        self.assertTrue(dep.provincias.filter(nombre="Vallegrande").exists())
+
+    def test_crear_municipio_desde_la_provincia(self):
+        prov = Provincia.objects.get(nombre="Vallegrande")
+        r = self.client.post(reverse("panel:provincia", args=[prov.pk]), {"accion": "municipio", "nueva-nombre": "Nuevo", "nueva-agronomo": ""})
+        z = Zona.objects.get(nombre="Nuevo")
+        self.assertRedirects(r, reverse("panel:zona", args=[z.pk]))
+        self.assertEqual(z.provincia, prov)

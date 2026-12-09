@@ -884,6 +884,8 @@
 
   document.addEventListener("click", function (e) {
     var a = e.target.closest(".volver a");
+    // data-volver-fijo: va siempre a su enlace (p. ej. páginas del menú), no a la página anterior
+    if (a && a.hasAttribute("data-volver-fijo")) return;
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
     var r = leer(), url = aqui();
     if (r[r.length - 1] !== url) return; // sin historial confiable: usa el enlace

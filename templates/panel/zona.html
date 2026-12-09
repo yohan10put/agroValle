@@ -1,11 +1,12 @@
 {% extends "base.html" %}{% load agro %}
-{% block titulo %}Zona {{ zona.nombre }}{% endblock %}
+{% block titulo %}Municipio {{ zona.nombre }}{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'panel:zonas' %}">{% icono "atras" %}Volver</a></p>
-<div class="fila"><h1>Zona {{ zona.nombre }}</h1>
-  {% if zona.activa %}<span class="etq">Activa</span>{% else %}<span class="etq gris">Inactiva</span>{% endif %}</div>
+<p class="volver"><a href="{% if zona.provincia %}{% url 'panel:provincia' zona.provincia_id %}{% else %}{% url 'panel:zonas' %}{% endif %}" data-volver-fijo>{% icono "atras" %}Volver</a></p>
+{% if zona.provincia %}<p class="ter-ruta">{% icono "mapa" %}<a href="{% url 'panel:zonas' %}#dep-{{ zona.provincia.departamento_id }}">{{ zona.provincia.departamento }}</a> › <a href="{% url 'panel:provincia' zona.provincia_id %}">{{ zona.provincia }}</a> › <strong>{{ zona.nombre }}</strong></p>{% endif %}
+<div class="fila"><h1>Municipio {{ zona.nombre }}</h1>
+  {% if zona.activa %}<span class="etq">Activo</span>{% else %}<span class="etq gris">Inactivo</span>{% endif %}</div>
 
-<h2>Datos de la zona</h2>
+<h2>Datos del municipio</h2>
 <form method="post" class="form tarjeta">
   {% csrf_token %}
   {% include "includes/campos.html" %}
@@ -25,7 +26,7 @@
           <button class="btn {% if c.activa %}peligro{% else %}sec2{% endif %} chico" type="submit">{% if c.activa %}Desactivar{% else %}Activar{% endif %}</button></form>
       </span>
     </li>
-    {% empty %}<li class="sec">Esta zona aún no tiene comunidades.</li>{% endfor %}
+    {% empty %}<li class="sec">Este municipio aún no tiene comunidades.</li>{% endfor %}
   </ul>
   <form method="post" class="filtros mt-3">
     {% csrf_token %}
@@ -41,13 +42,13 @@
 <h2>Estado</h2>
 <div class="tarjeta">
   {% if zona.activa %}
-  <p class="sec">Si desactiva la zona, ella y sus comunidades dejan de ofrecerse en registros, parcelas y avisos. No se borra nada y puede volver a activarla.</p>
-  <form method="post" action="{% url 'panel:zona_estado' zona.pk %}" data-confirmar="¿Desactivar la zona {{ zona.nombre }}?" data-confirmar-detalle="Sus comunidades dejarán de ofrecerse en registros y parcelas. Los productores y ciclos actuales no cambian." data-confirmar-boton="Sí, desactivar" data-confirmar-peligro>{% csrf_token %}
-    <button class="btn peligro chico" type="submit">Desactivar zona</button></form>
+  <p class="sec">Si desactiva el municipio, él y sus comunidades dejan de ofrecerse en registros, parcelas y avisos. No se borra nada y puede volver a activarla.</p>
+  <form method="post" action="{% url 'panel:zona_estado' zona.pk %}" data-confirmar="¿Desactivar el municipio {{ zona.nombre }}?" data-confirmar-detalle="Sus comunidades dejarán de ofrecerse en registros y parcelas. Los productores y ciclos actuales no cambian." data-confirmar-boton="Sí, desactivar" data-confirmar-peligro>{% csrf_token %}
+    <button class="btn peligro chico" type="submit">Desactivar municipio</button></form>
   {% else %}
-  <p class="sec">La zona está inactiva: sus comunidades no se ofrecen en registros ni parcelas.</p>
+  <p class="sec">El municipio está inactivo: sus comunidades no se ofrecen en registros ni parcelas.</p>
   <form method="post" action="{% url 'panel:zona_estado' zona.pk %}">{% csrf_token %}
-    <button class="btn chico" type="submit">Activar zona</button></form>
+    <button class="btn chico" type="submit">Activar municipio</button></form>
   {% endif %}
 </div>
 {% endblock %}

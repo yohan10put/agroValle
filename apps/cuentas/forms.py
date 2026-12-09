@@ -3,7 +3,7 @@ import re
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm
 
-from apps.catalogo.models import Comunidad, Zona
+from apps.catalogo.models import Comunidad, Departamento, Provincia, Zona
 
 from .models import PERMISOS, RolUsuario, Usuario
 
@@ -150,18 +150,42 @@ class AsignarAgronomoForm(forms.ModelForm):
 
 
 class ZonaAgronomoForm(forms.ModelForm):
+    """Municipio (en el código, «zona»): nombre, provincia y agrónomo responsable."""
+
     aplicar_existentes = forms.BooleanField(
-        label="Asignar también a los productores de la zona que ya están registrados", required=False
+        label="Asignar también a los productores del municipio que ya están registrados", required=False
     )
 
     class Meta:
         model = Zona
-        fields = ["nombre", "agronomo"]
-        labels = {"nombre": "Nombre de la zona"}
+        fields = ["nombre", "provincia", "agronomo"]
+        labels = {"nombre": "Nombre del municipio"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["agronomo"].queryset = Usuario.objects.filter(rol=Usuario.Rol.AGRONOMO, is_active=True)
+        self.fields["provincia"].queryset = Provincia.objects.select_related("departamento")
+        self.fields["provincia"].label_from_instance = lambda p: f"{p.nombre} ({p.departamento})"
+        self.fields["provincia"].empty_label = "Sin provincia"
+        self.fields["agronomo"].help_text = "Los productores nuevos de este municipio se asignan a este agrónomo."
+
+
+class DepartamentoForm(forms.ModelForm):
+    class Meta:
+        model = Departamento
+        fields = ["nombre"]
+        labels = {"nombre": "Nombre del departamento"}
+
+
+class ProvinciaForm(forms.ModelForm):
+    class Meta:
+        model = Provincia
+        fields = ["nombre", "departamento"]
+        labels = {"nombre": "Nombre de la provincia"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["departamento"].empty_label = None
 
 
 class RegistroCompradorForm(forms.Form):
@@ -195,12 +219,12 @@ class RegistroCompradorForm(forms.Form):
 
 
 class ComunidadForm(forms.ModelForm):
-    """Crear o renombrar una comunidad; también permite pasarla a otra zona."""
+    """Crear o renombrar una comunidad; también permite pasarla a otro municipio."""
 
     class Meta:
         model = Comunidad
         fields = ["nombre", "zona"]
-        labels = {"nombre": "Nombre de la comunidad"}
+        labels = {"nombre": "Nombre de la comunidad", "zona": "Municipio"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

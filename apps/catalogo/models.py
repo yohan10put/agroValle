@@ -4,8 +4,42 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 
-class Zona(models.Model):
+class Departamento(models.Model):
+    """Primer nivel del territorio (p. ej. Santa Cruz)."""
+
     nombre = models.CharField(max_length=80, unique=True)
+
+    class Meta:
+        ordering = ["nombre"]
+
+    def __str__(self):
+        return self.nombre
+
+
+class Provincia(models.Model):
+    """Provincia de un departamento (p. ej. Vallegrande). Agrupa municipios."""
+
+    nombre = models.CharField(max_length=80)
+    departamento = models.ForeignKey(Departamento, on_delete=models.PROTECT, related_name="provincias")
+
+    class Meta:
+        ordering = ["departamento__nombre", "nombre"]
+        constraints = [models.UniqueConstraint(fields=["departamento", "nombre"], name="provincia_unica_por_departamento")]
+
+    def __str__(self):
+        return self.nombre
+
+
+class Zona(models.Model):
+    """Municipio: agrupa comunidades y tiene un agrónomo responsable.
+
+    En el código se sigue llamando «zona»; en pantalla se muestra como municipio.
+    """
+
+    nombre = models.CharField(max_length=80, unique=True)
+    provincia = models.ForeignKey(
+        Provincia, on_delete=models.PROTECT, null=True, blank=True, related_name="municipios", verbose_name="provincia"
+    )
     agronomo = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -22,6 +56,7 @@ class Zona(models.Model):
 
     class Meta:
         ordering = ["nombre"]
+        verbose_name = "municipio"
 
     def __str__(self):
         return self.nombre

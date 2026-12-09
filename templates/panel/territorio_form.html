@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}{{ tipo|capfirst }} {{ obj.nombre }}{% endblock %}
+{% block contenido %}
+<div class="form-pagina">
+  <p class="volver"><a href="{% url 'panel:zonas' %}" data-volver-fijo>{% icono "atras" %}Volver</a></p>
+  <h1>{{ tipo|capfirst }} {{ obj.nombre }}</h1>
+  {% if tipo == "provincia" %}<p class="sec">Departamento de {{ obj.departamento }}. Puede renombrarla o pasarla a otro departamento.</p>{% endif %}
+  <form method="post" class="form tarjeta" hx-boost="false">
+    {% csrf_token %}
+    {% include "includes/campos.html" %}
+    <div class="botones"><button class="btn" type="submit">Guardar</button></div>
+  </form>
+  {% if vacio %}
+  <form method="post" class="mt-4" hx-boost="false" data-confirmar="¿Eliminar {{ tipo }} «{{ obj.nombre }}»?" data-confirmar-detalle="No tiene {% if tipo == 'provincia' %}municipios{% else %}provincias{% endif %}, así que no se pierde nada más." data-confirmar-boton="Sí, eliminar" data-confirmar-peligro>
+    {% csrf_token %}<input type="hidden" name="accion" value="eliminar">
+    <button class="btn peligro chico" type="submit">Eliminar {{ tipo }}</button>
+  </form>
+  {% else %}
+  <p class="sec mt-4">Para eliminarlo primero debe quedar vacío (sin {% if tipo == 'provincia' %}municipios{% else %}provincias{% endif %}).</p>
+  {% endif %}
+</div>
+{% endblock %}

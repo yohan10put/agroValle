@@ -1,0 +1,79 @@
+{% extends "base.html" %}{% load agro %}
+{% block titulo %}Provincia {{ prov.nombre }}{% endblock %}
+{% block contenido %}
+<div class="ter">
+<p class="volver"><a href="{% url 'panel:zonas' %}#dep-{{ prov.departamento_id }}" data-volver-fijo>{% icono "atras" %}Volver</a></p>
+<p class="ter-ruta">{% icono "mapa" %}<a href="{% url 'panel:zonas' %}#dep-{{ prov.departamento_id }}">{{ prov.departamento }}</a> › <strong>{{ prov.nombre }}</strong></p>
+
+<section class="ter-dep" aria-labelledby="dep-tit">
+  <div class="ter-dep-cab">
+    <span class="ter-ico" aria-hidden="true">{% icono "mapa" %}</span>
+    <div class="ter-dep-txt">
+      <small>Departamento</small>
+      <h2 id="dep-tit">{{ prov.departamento }}</h2>
+    </div>
+  </div>
+
+  <div class="ter-provs">
+    <div class="ter-prov">
+      <div class="ter-prov-cab">
+        <h1 class="ter-prov-h"><small>Provincia</small>{{ prov.nombre }}</h1>
+        {% with n=prov.lista_municipios|length %}<span class="ter-cuenta suave">{{ n }} municipio{{ n|pluralize }}</span>{% endwith %}
+        <a class="ter-editar" href="#dlg-prov" data-abrir-dialogo="dlg-prov" title="Renombrar o mover provincia" aria-label="Editar provincia {{ prov.nombre }}">{% icono "lapiz" %}</a>
+      </div>
+      <ul class="ter-muns">
+        {% for z in prov.lista_municipios %}
+        <li>
+          <a class="ter-mun{% if not z.activa %} inactivo{% endif %}" href="{% url 'panel:zona' z.pk %}">
+            <span class="ter-mun-tit"><strong>{{ z.nombre }}</strong>{% if not z.activa %}<span class="etq gris">Inactivo</span>{% endif %}</span>
+            <span class="ter-mun-agro{% if not z.agronomo %} falta{% endif %}">{% icono "persona" %}{{ z.agronomo|default:"Sin agrónomo" }}</span>
+            {% with cs=z.comunidades.all %}
+            <span class="ter-mun-datos">{{ cs|length }} comunidad{{ cs|length|pluralize:"es" }} · {{ z.n_productores }} productor{{ z.n_productores|pluralize:"es" }}</span>
+            {% if cs %}<span class="ter-mun-coms">{% for c in cs|slice:":4" %}<span{% if not c.activa %} class="tachada"{% endif %}>{{ c.nombre }}</span>{% endfor %}{% if cs|length > 4 %}<span>+{{ cs|length|add:"-4" }}</span>{% endif %}</span>{% endif %}
+            {% endwith %}
+          </a>
+        </li>
+        {% endfor %}
+        <li>
+          <details class="ter-nuevo ter-nuevo-mun"{% if abierto == "mun" %} open{% endif %}>
+            <summary>{% icono "mas" %}Agregar municipio</summary>
+            <form method="post" class="ter-form" hx-boost="false">{% csrf_token %}
+              <input type="hidden" name="accion" value="municipio">
+              <input type="text" name="nueva-nombre" placeholder="Nombre del municipio" maxlength="80" required aria-label="Nombre del municipio" value="{{ form_mun.nombre.value|default:'' }}">
+              <select name="nueva-agronomo" aria-label="Agrónomo responsable">
+                <option value="">Sin agrónomo</option>
+                {% for a in agronomos %}<option value="{{ a.pk }}">{{ a }}</option>{% endfor %}
+              </select>
+              <button class="btn chico" type="submit">Crear</button>
+              {% for e in form_mun.nombre.errors %}<p class="err">{{ e }}</p>{% endfor %}
+            </form>
+          </details>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+</div>
+
+<dialog class="dialogo dialogo-form" id="dlg-prov" aria-labelledby="dlg-prov-tit"{% if abierto == "editar" %} data-abrir-al-cargar{% endif %}>
+  <h2 id="dlg-prov-tit">Provincia {{ prov.nombre }}</h2>
+  <p>Puede renombrarla o pasarla a otro departamento.</p>
+  <form method="post" class="form" hx-boost="false">{% csrf_token %}
+    <input type="hidden" name="accion" value="editar">
+    {% include "includes/campos.html" %}
+    <div class="botones">
+      <button class="btn sec2" type="button" data-cerrar-dialogo>Cancelar</button>
+      <button class="btn" type="submit">Guardar</button>
+    </div>
+  </form>
+  {% if not prov.lista_municipios %}
+  <form method="post" class="ter-borrar" hx-boost="false" data-confirmar="¿Eliminar la provincia «{{ prov.nombre }}»?" data-confirmar-detalle="No tiene municipios, así que no se pierde nada más." data-confirmar-boton="Sí, eliminar" data-confirmar-peligro>
+    {% csrf_token %}<input type="hidden" name="accion" value="eliminar">
+    <button class="btn peligro chico" type="submit">Eliminar provincia</button>
+  </form>
+  {% else %}
+  <p class="sec ter-borrar">Para eliminarla primero debe quedar sin municipios.</p>
+  {% endif %}
+</dialog>
+{% if abierto == "editar" %}<script>document.getElementById("dlg-prov").showModal();</script>{% endif %}
+{% endblock %}

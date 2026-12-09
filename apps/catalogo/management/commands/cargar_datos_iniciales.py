@@ -11,7 +11,8 @@ No se cargan dosis específicas a propósito.
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from apps.catalogo.models import Actividad, Comunidad, Cultivo, Etapa, Variedad, Zona
+from apps.catalogo.models import Actividad, Comunidad, Cultivo, Departamento, Etapa, Provincia, Variedad, Zona
+from apps.catalogo.territorio import PROVINCIAS_SANTA_CRUZ
 from apps.cuentas.models import Usuario
 
 ZONAS = {
@@ -186,8 +187,15 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **opts):
+        dep, _ = Departamento.objects.get_or_create(nombre="Santa Cruz")
+        for nombre_prov in PROVINCIAS_SANTA_CRUZ:
+            Provincia.objects.get_or_create(departamento=dep, nombre=nombre_prov)
+        prov = Provincia.objects.get(departamento=dep, nombre="Vallegrande")
         for nombre_zona, comunidades in ZONAS.items():
-            zona, _ = Zona.objects.get_or_create(nombre=nombre_zona)
+            zona, _ = Zona.objects.get_or_create(nombre=nombre_zona, defaults={"provincia": prov})
+            if zona.provincia_id is None:
+                zona.provincia = prov
+                zona.save(update_fields=["provincia"])
             for c in comunidades:
                 Comunidad.objects.get_or_create(zona=zona, nombre=c)
         self.stdout.write(f"Zonas: {Zona.objects.count()}, comunidades: {Comunidad.objects.count()}")

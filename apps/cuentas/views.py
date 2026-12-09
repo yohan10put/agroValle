@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from apps.catalogo.models import Comunidad, Cultivo, Zona
+from apps.catalogo.models import Comunidad, Cultivo, Departamento, Provincia, Zona
 from apps.ciclos.models import CicloCultivo
 
 from .context_processors import ROLES_RAPIDOS
@@ -21,9 +21,11 @@ from .forms import (
     AgronomoForm,
     AsignarAgronomoForm,
     ComunidadForm,
+    DepartamentoForm,
     EntrarForm,
     PerfilDatosForm,
     PerfilFotoForm,
+    ProvinciaForm,
     RegistroCompradorForm,
     RegistroProductorForm,
     ZonaAgronomoForm,
@@ -367,27 +369,134 @@ PRODUCTORES = Q(usuarios__rol="productor")
 
 @requiere_permiso("zonas")
 def zonas(request):
-    """Zonas y comunidades: crear, renombrar, desactivar y asignar agrónomo."""
-    comunidades = Comunidad.objects.order_by("-activa", "nombre")
-    lista = (
+    """Territorio: departamentos → provincias → municipios (zonas) → comunidades."""
+    municipios = _municipios_con_datos()
+    provincias = Provincia.objects.annotate(
+        n_municipios=Count("municipios", distinct=True),
+        n_comunidades=Count("municipios__comunidades", distinct=True),
+        n_productores=Count(
+            "municipios__comunidades__usuarios", filter=Q(municipios__comunidades__usuarios__rol="productor"), distinct=True
+        ),
+    ).order_by("-n_municipios", "nombre")
+    departamentos = Departamento.objects.prefetch_related(Prefetch("provincias", queryset=provincias))
+    form = ZonaAgronomoForm(prefix="nueva")
+    form_dep = DepartamentoForm(prefix="dep")
+    form_prov = ProvinciaForm(prefix="prov")
+    abierto, abierto_id = "", ""
+    if request.method == "POST":
+        accion = request.POST.get("accion", "municipio")
+        if accion == "departamento":
+            form_dep = DepartamentoForm(request.POST, prefix="dep")
+            if form_dep.is_valid():
+                d = form_dep.save()
+                messages.success(request, f"Departamento «{d}» creado. Ahora agregue sus provincias.")
+                return redirect(f"{reverse('panel:zonas')}#dep-{d.pk}")
+            abierto = "dep"
+        elif accion == "provincia":
+            form_prov = ProvinciaForm(request.POST, prefix="prov")
+            if form_prov.is_valid():
+                p = form_prov.save()
+                messages.success(request, f"Provincia «{p}» agregada a {p.departamento}. Ahora agregue sus municipios.")
+                return redirect("panel:provincia", pk=p.pk)
+            abierto, abierto_id = "prov", request.POST.get("prov-departamento", "")
+        else:
+            form = ZonaAgronomoForm(request.POST, prefix="nueva")
+            if form.is_valid():
+                zona = form.save()
+                messages.success(request, f"Municipio «{zona}» creado. Ahora agregue sus comunidades.")
+                return redirect("panel:zona", pk=zona.pk)
+            abierto, abierto_id = "mun", request.POST.get("nueva-provincia", "")
+    contexto = {
+        "departamentos": departamentos,
+        "sin_ubicar": [z for z in municipios if z.provincia_id is None],
+        "agronomos": form.fields["agronomo"].queryset,
+        "form": form,
+        "form_dep": form_dep,
+        "form_prov": form_prov,
+        "abierto": abierto,
+        "abierto_id": int(abierto_id) if str(abierto_id).isdigit() else None,
+    }
+    return render(request, "panel/zonas.html", contexto)
+
+
+@requiere_permiso("zonas")
+def departamento_editar(request, pk):
+    d = get_object_or_404(Departamento, pk=pk)
+    if request.method == "POST" and request.POST.get("accion") == "eliminar":
+        if d.provincias.exists():
+            messages.error(request, f"«{d}» tiene provincias: muévalas o elimínelas primero.")
+            return redirect("panel:departamento", pk=pk)
+        d.delete()
+        messages.success(request, f"Departamento «{d.nombre}» eliminado.")
+        return redirect("panel:zonas")
+    form = DepartamentoForm(request.POST or None, instance=d)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, f"Departamento «{d}» guardado.")
+        return redirect(f"{reverse('panel:zonas')}#dep-{d.pk}")
+    return render(
+        request,
+        "panel/territorio_form.html",
+        {"form": form, "obj": d, "tipo": "departamento", "vacio": not d.provincias.exists()},
+    )
+
+
+def _municipios_con_datos():
+    """Municipios con sus comunidades y el número de productores, para las tarjetas."""
+    return (
         Zona.objects.select_related("agronomo")
         .annotate(n_productores=Count("comunidades__usuarios", filter=Q(comunidades__usuarios__rol="productor")))
-        .prefetch_related(Prefetch("comunidades", queryset=comunidades))
+        .prefetch_related(Prefetch("comunidades", queryset=Comunidad.objects.order_by("-activa", "nombre")))
         .order_by("-activa", "nombre")
     )
-    form = ZonaAgronomoForm(prefix="nueva")
+
+
+@requiere_permiso("zonas")
+def provincia_editar(request, pk):
+    """Página de una provincia: sus municipios en tarjetas, agregar municipio, renombrar o eliminar."""
+    p = get_object_or_404(Provincia.objects.select_related("departamento"), pk=pk)
+    form = ProvinciaForm(instance=p, prefix="prov")
+    form_mun = ZonaAgronomoForm(prefix="nueva")
+    abierto = ""
     if request.method == "POST":
-        form = ZonaAgronomoForm(request.POST, prefix="nueva")
-        if form.is_valid():
-            zona = form.save()
-            messages.success(request, f"Zona «{zona}» creada. Ahora agregue sus comunidades.")
-            return redirect("panel:zona", pk=zona.pk)
-    return render(request, "panel/zonas.html", {"zonas": lista, "form": form})
+        accion = request.POST.get("accion")
+        if accion == "eliminar":
+            if p.municipios.exists():
+                messages.error(request, f"«{p}» tiene municipios: muévalos o elimínelos primero.")
+                return redirect("panel:provincia", pk=pk)
+            p.delete()
+            messages.success(request, f"Provincia «{p.nombre}» eliminada.")
+            return redirect(f"{reverse('panel:zonas')}#dep-{p.departamento_id}")
+        if accion == "municipio":
+            datos = request.POST.copy()
+            datos["nueva-provincia"] = p.pk
+            form_mun = ZonaAgronomoForm(datos, prefix="nueva")
+            if form_mun.is_valid():
+                zona = form_mun.save()
+                messages.success(request, f"Municipio «{zona}» creado en {p}. Ahora agregue sus comunidades.")
+                return redirect("panel:zona", pk=zona.pk)
+            abierto = "mun"
+        else:
+            form = ProvinciaForm(request.POST, instance=p, prefix="prov")
+            if form.is_valid():
+                form.save()
+                messages.success(request, f"Provincia «{p}» guardada.")
+                return redirect("panel:provincia", pk=p.pk)
+            abierto = "editar"
+    p.lista_municipios = list(_municipios_con_datos().filter(provincia=p))
+    contexto = {
+        "prov": p,
+        "form": form,
+        "form_mun": form_mun,
+        "agronomos": form_mun.fields["agronomo"].queryset,
+        "abierto": abierto,
+    }
+    return render(request, "panel/provincia.html", contexto)
 
 
 @requiere_permiso("zonas")
 def zona_editar(request, pk):
-    zona = get_object_or_404(Zona.objects.select_related("agronomo"), pk=pk)
+    zona = get_object_or_404(Zona.objects.select_related("agronomo", "provincia__departamento"), pk=pk)
     form = ZonaAgronomoForm(instance=zona)
     form_comunidad = ComunidadForm(initial={"zona": zona}, prefix="com")
     if request.method == "POST" and "com-nombre" in request.POST:
@@ -402,9 +511,9 @@ def zona_editar(request, pk):
             zona = form.save()
             if form.cleaned_data["aplicar_existentes"]:
                 n = Usuario.objects.filter(rol=Usuario.Rol.PRODUCTOR, comunidad__zona=zona).update(agronomo=zona.agronomo)
-                messages.success(request, f"Zona actualizada y {n} productores asignados a {zona.agronomo or 'nadie'}.")
+                messages.success(request, f"Municipio actualizado y {n} productores asignados a {zona.agronomo or 'nadie'}.")
             else:
-                messages.success(request, "Zona actualizada. Los productores nuevos se asignarán automáticamente.")
+                messages.success(request, "Municipio actualizado. Los productores nuevos se asignarán automáticamente.")
             return redirect("panel:zona", pk=zona.pk)
     comunidades = zona.comunidades.annotate(
         n_productores=Count("usuarios", filter=PRODUCTORES, distinct=True), n_parcelas=Count("parcelas", distinct=True)
@@ -420,9 +529,9 @@ def zona_estado(request, pk):
     zona.activa = not zona.activa
     zona.save(update_fields=["activa"])
     if zona.activa:
-        messages.success(request, f"Zona «{zona}» activada.")
+        messages.success(request, f"Municipio «{zona}» activado.")
     else:
-        messages.success(request, f"Zona «{zona}» desactivada. Sus productores y parcelas siguen igual.")
+        messages.success(request, f"Municipio «{zona}» desactivado. Sus productores y parcelas siguen igual.")
     return redirect("panel:zona", pk=zona.pk)
 
 

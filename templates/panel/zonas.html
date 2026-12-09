@@ -1,32 +1,86 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Zonas y comunidades{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'panel:inicio' %}">{% icono "atras" %}Volver</a></p>
-<h1>Zonas y comunidades</h1>
-<p class="sec">Cada zona agrupa comunidades y puede tener un agrónomo responsable: los productores que se registren en ella se le asignan solos.
-  Una zona o comunidad desactivada deja de ofrecerse al registrarse o crear parcelas, pero no se borra nada.</p>
+{# Territorio: departamento → provincias → municipios (zonas) → comunidades. #}
+<div class="ter">
+<p class="volver"><a href="{% url 'panel:inicio' %}" data-volver-fijo>{% icono "atras" %}Volver</a></p>
 
-<form method="post" class="tarjeta filtros mt-3">
-  {% csrf_token %}
-  <input type="text" name="nueva-nombre" placeholder="Nueva zona" maxlength="80" required aria-label="Nombre de la nueva zona" value="{{ form.nombre.value|default:'' }}">
-  <select name="nueva-agronomo" aria-label="Agrónomo responsable">
-    <option value="">Sin agrónomo</option>
-    {% for a in form.fields.agronomo.queryset %}<option value="{{ a.pk }}">{{ a }}</option>{% endfor %}
-  </select>
-  <button class="btn chico" type="submit">Crear zona</button>
-</form>
-{% if form.errors %}{% for e in form.nombre.errors %}<div class="aviso error" role="alert">{{ e }}</div>{% endfor %}{% endif %}
+<header class="ter-cab">
+  <div>
+    <h1>Zonas y comunidades</h1>
+    <p>Elija una provincia para ver y administrar sus municipios. Cada municipio agrupa comunidades y puede tener un agrónomo responsable: los productores que se registren ahí se le asignan solos.</p>
+  </div>
+  <details class="ter-nuevo ter-nuevo-dep"{% if abierto == "dep" %} open{% endif %}>
+    <summary class="btn chico">{% icono "mas" %}Nuevo departamento</summary>
+    <form method="post" class="ter-form">{% csrf_token %}
+      <input type="hidden" name="accion" value="departamento">
+      <input type="text" name="dep-nombre" placeholder="Ej.: Chuquisaca" maxlength="80" required aria-label="Nombre del departamento" value="{{ form_dep.nombre.value|default:'' }}">
+      <button class="btn chico" type="submit">Crear</button>
+      {% for e in form_dep.nombre.errors %}<p class="err">{{ e }}</p>{% endfor %}
+    </form>
+  </details>
+</header>
 
-{% for z in zonas %}
-<a class="tarjeta{% if not z.activa %} inactivo{% endif %}" href="{% url 'panel:zona' z.pk %}">
-  <div class="fila"><strong>{{ z.nombre }}</strong>
-    <span>{% if not z.activa %}<span class="etq gris">Inactiva</span> {% endif %}<span class="etq {% if not z.agronomo %}ambar{% endif %}">{{ z.agronomo|default:"Sin agrónomo" }}</span></span></div>
-  <small class="sec">{{ z.n_productores }} productor{{ z.n_productores|pluralize:"es" }} ·
-    {% with cs=z.comunidades.all %}{{ cs|length }} comunidad{{ cs|length|pluralize:"es" }}{% if cs %}:
-    {% for c in cs %}{% if c.activa %}{{ c.nombre }}{% else %}<s>{{ c.nombre }}</s>{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% endwith %}</small>
-  <span class="ir">Administrar {% icono "flecha" %}</span>
-</a>
+{% for d in departamentos %}
+<section class="ter-dep" id="dep-{{ d.pk }}" aria-labelledby="dep-tit-{{ d.pk }}">
+  <div class="ter-dep-cab">
+    <span class="ter-ico" aria-hidden="true">{% icono "mapa" %}</span>
+    <div class="ter-dep-txt">
+      <small>Departamento</small>
+      <h2 id="dep-tit-{{ d.pk }}">{{ d.nombre }}</h2>
+    </div>
+    <span class="ter-cuenta">{% with n=d.provincias.all|length %}{{ n }} provincia{{ n|pluralize }}{% endwith %}</span>
+    <a class="ter-editar" href="{% url 'panel:departamento' d.pk %}" title="Renombrar departamento" aria-label="Renombrar {{ d.nombre }}">{% icono "lapiz" %}</a>
+  </div>
+
+  <ul class="ter-provs ter-provs-lista">
+    {% for p in d.provincias.all %}
+    <li id="prov-{{ p.pk }}">
+      <a class="ter-prov-card{% if not p.n_municipios %} vacia{% endif %}" href="{% url 'panel:provincia' p.pk %}">
+        <span class="ter-prov-card-tit"><small>Provincia</small><strong>{{ p.nombre }}</strong></span>
+        {% if p.n_municipios %}
+        <span class="ter-prov-card-datos">{{ p.n_municipios }} municipio{{ p.n_municipios|pluralize }} · {{ p.n_comunidades }} comunidad{{ p.n_comunidades|pluralize:"es" }} · {{ p.n_productores }} productor{{ p.n_productores|pluralize:"es" }}</span>
+        {% else %}<span class="ter-prov-card-datos">Sin municipios todavía</span>{% endif %}
+        <span class="ter-prov-card-ir" aria-hidden="true">{% icono "flecha" %}</span>
+      </a>
+    </li>
+    {% empty %}
+    <li class="ter-vacio">Este departamento todavía no tiene provincias.</li>
+    {% endfor %}
+    <li class="ter-provs-nueva">
+      <details class="ter-nuevo ter-nuevo-prov"{% if abierto == "prov" and abierto_id == d.pk %} open{% endif %}>
+        <summary>{% icono "mas" %}Agregar provincia</summary>
+        <form method="post" class="ter-form">{% csrf_token %}
+          <input type="hidden" name="accion" value="provincia">
+          <input type="hidden" name="prov-departamento" value="{{ d.pk }}">
+          <input type="text" name="prov-nombre" placeholder="Nombre de la provincia" maxlength="80" required aria-label="Nombre de la provincia en {{ d.nombre }}">
+          <button class="btn chico" type="submit">Crear</button>
+        </form>
+      </details>
+    </li>
+  </ul>
+</section>
 {% empty %}
-<p class="vacio">Todavía no hay zonas. Cree la primera arriba.</p>
+<div class="vacio"><div class="grande">🗺️</div><p>Todavía no hay departamentos. Cree el primero con «Nuevo departamento».</p></div>
 {% endfor %}
+
+{% for e in form_prov.non_field_errors %}<div class="aviso error" role="alert">{{ e }}</div>{% endfor %}
+{% for e in form_prov.nombre.errors %}<div class="aviso error" role="alert">Provincia: {{ e }}</div>{% endfor %}
+{% for e in form.nombre.errors %}<div class="aviso error" role="alert">Municipio: {{ e }}</div>{% endfor %}
+
+{% if sin_ubicar %}
+<section class="ter-dep ter-sin" aria-labelledby="sin-tit">
+  <div class="ter-dep-cab">
+    <span class="ter-ico ambar" aria-hidden="true">{% icono "mapa" %}</span>
+    <div class="ter-dep-txt"><small>Falta ubicar</small><h2 id="sin-tit">Municipios sin provincia</h2></div>
+  </div>
+  <p class="ter-vacio">Entre a cada uno y elija su provincia.</p>
+  <ul class="ter-muns">
+    {% for z in sin_ubicar %}
+    <li><a class="ter-mun" href="{% url 'panel:zona' z.pk %}"><span class="ter-mun-tit"><strong>{{ z.nombre }}</strong></span><span class="ter-mun-agro{% if not z.agronomo %} falta{% endif %}">{% icono "persona" %}{{ z.agronomo|default:"Sin agrónomo" }}</span></a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+</div>
 {% endblock %}
