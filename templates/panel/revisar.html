@@ -17,7 +17,7 @@
     </div>
     {% if cultivo.enviado_por and en_revision %}<p class="rev-enviado">Enviado por <b>{{ cultivo.enviado_por }}</b>{% if cultivo.enviado_en %} el {{ cultivo.enviado_en|date:"d/m/Y" }}{% endif %}</p>{% endif %}
   </div>
-  <a class="rev-editar" href="{% url 'agronomo:cultivo' cultivo.pk %}">{% icono "lapiz" %}<span>Editar contenido</span></a>
+  <a class="rev-editar" href="{% url 'agronomo:cultivo' cultivo.pk %}">{% icono "lupa" %}<span>Ver contenido</span></a>
 </section>
 
 <ul class="rev-cifras rev-aparece" aria-label="Resumen del plan" style="--d:1">

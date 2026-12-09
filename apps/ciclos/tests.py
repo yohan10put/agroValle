@@ -442,3 +442,51 @@ class RecorridoPantallasTests(TestCase):
                     f"/panel/reportes/?zona={zona.pk}", "/panel/reportes/ciclos.csv", "/alertas/nueva/",
                     "/consultas/", f"/consultas/{consulta.pk}/"]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
+
+
+class AdminSoloObservaTests(Base):
+    """El administrador revisa y envía observaciones; no cambia el contenido."""
+
+    def setUp(self):
+        super().setUp()
+        self.admin = Usuario.objects.create_superuser("jefe", password="x123456")
+        self.etapa = self.cultivo.etapas.first()
+        self.client.force_login(self.admin)
+
+    def test_no_puede_editar_ni_agregar(self):
+        pk = self.cultivo.pk
+        urls = [
+            reverse("agronomo:cultivo_editar", args=[pk]),
+            reverse("agronomo:etapa_editar", args=[pk, self.etapa.pk]),
+            reverse("agronomo:actividad_nueva", args=[pk]),
+        ]
+        for url in urls:
+            r = self.client.post(url, {"nombre": "Cambiado"})
+            self.assertRedirects(r, reverse("agronomo:cultivo", args=[pk]), msg_prefix=url)
+        self.cultivo.refresh_from_db()
+        self.etapa.refresh_from_db()
+        self.assertNotEqual(self.cultivo.nombre, "Cambiado")
+        self.assertNotEqual(self.etapa.nombre, "Cambiado")
+
+    def test_ve_la_etapa_sin_botones_de_edicion(self):
+        r = self.client.get(reverse("agronomo:etapa_ver", args=[self.cultivo.pk, self.etapa.pk]))
+        self.assertNotContains(r, reverse("agronomo:etapa_editar", args=[self.cultivo.pk, self.etapa.pk]))
+        self.assertContains(r, reverse("panel:observar", args=[self.cultivo.pk]))
+
+    def test_observacion_de_etapa_llega_al_agronomo(self):
+        self.cultivo.estado = Cultivo.Estado.REVISION
+        self.cultivo.save()
+        r = self.client.post(
+            reverse("panel:observar", args=[self.cultivo.pk]),
+            {"etapa": self.etapa.pk, "comentario": "Falta la imagen"},
+        )
+        self.assertRedirects(r, reverse("agronomo:cultivo", args=[self.cultivo.pk]))
+        self.cultivo.refresh_from_db()
+        self.assertEqual(self.cultivo.estado, "borrador")
+        self.assertIn(f"Etapa «{self.etapa.nombre}»: Falta la imagen", self.cultivo.comentario_revision)
+        self.assertTrue(self.agro.notificaciones.filter(titulo__contains="Observación").exists())
+
+    def test_agronomo_no_puede_observar(self):
+        self.client.force_login(self.agro)
+        r = self.client.post(reverse("panel:observar", args=[self.cultivo.pk]), {"comentario": "x"})
+        self.assertEqual(r.status_code, 403)

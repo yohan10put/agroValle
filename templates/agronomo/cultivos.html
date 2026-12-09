@@ -9,10 +9,12 @@
       <h1>Contenido de cultivos</h1>
       <p class="dash-cab-sub">Edite etapas y actividades y envíelas a revisión. Al publicar una versión nueva, los productores con cultivos en curso reciben un aviso para actualizar.</p>
     </div>
+    {% if not user.es_admin %}
     <div class="cul-acciones">
       <a class="btn sec2" href="{% url 'enfermedades:gestion' %}">{% icono "escudo" %} Enfermedades</a>
       <a class="btn" href="{% url 'agronomo:cultivo_nuevo' %}">{% icono "mas" %} Nuevo cultivo</a>
     </div>
+    {% endif %}
   </header>
 
   {% if cultivos %}

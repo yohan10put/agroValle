@@ -7,11 +7,13 @@
   <div class="txt">
     <h1>{{ cultivo.nombre }}</h1>
     {% if cultivo.nombre_cientifico %}<p class="cf-cientifico">{{ cultivo.nombre_cientifico }}</p>{% endif %}
-    <p><span class="etq">{{ cultivo.get_tipo_inicio_display }}</span>
-      {% if plan.detalle_inicio %}<small class="sec"> · {{ plan.detalle_inicio }}</small>{% endif %}</p>
-    {% if plan.descripcion %}<p>{{ plan.descripcion|linebreaksbr }}</p>{% endif %}
-    <p class="sec">Ciclo aproximado: {{ cultivo.duracion_dias }} días desde la {% if cultivo.tipo_inicio == 'trasplante' %}plantación{% else %}siembra{% endif %}.</p>
-    {% if variedades %}<p class="sec">Variedades: {% for v in variedades %}{{ v.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    <ul class="ficha-chips">
+      <li class="etq">{{ cultivo.get_tipo_inicio_display }}</li>
+      {% if plan.detalle_inicio %}<li class="etq gris">{{ plan.detalle_inicio }}</li>{% endif %}
+      {% if cultivo.duracion_dias %}<li class="etq azul">{% icono "calendario" %}Unos {{ cultivo.duracion_dias }} días desde la {% if cultivo.tipo_inicio == 'trasplante' %}plantación{% else %}siembra{% endif %}</li>{% endif %}
+    </ul>
+    {% if plan.descripcion %}<p class="ficha-desc">{{ plan.descripcion|linebreaksbr }}</p>{% endif %}
+    {% if variedades %}<div class="ficha-var"><span>Variedades</span>{% for v in variedades %}<b>{{ v.nombre }}</b>{% endfor %}</div>{% endif %}
   </div>
 </div>
 

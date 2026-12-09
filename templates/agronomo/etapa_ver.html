@@ -10,13 +10,22 @@
   <div class="ve-txt">
     <span class="ve-cultivo">{{ cultivo|emoji }} {{ cultivo.nombre }} · etapa {{ numero }} de {{ total }}</span>
     <h1><span class="ce-num grande">{{ numero }}</span>{{ etapa.nombre }}</h1>
-    <p class="etapa-tiempo">{% if etapa.duracion_dias %}<span class="etq azul">Dura {{ etapa.duracion_dias }} día{{ etapa.duracion_dias|pluralize }}</span>{% if etapa.margen_dias %}<span class="etq gris">+{{ etapa.margen_dias }} día{{ etapa.margen_dias|pluralize }} si se atrasa</span>{% endif %}{% else %}<span class="etq ambar">Falta la duración: edite la etapa</span>{% endif %}</p>
+    <p class="etapa-tiempo">{% if etapa.duracion_dias %}<span class="etq azul">Dura {{ etapa.duracion_dias }} día{{ etapa.duracion_dias|pluralize }}</span>{% if etapa.margen_dias %}<span class="etq gris">+{{ etapa.margen_dias }} día{{ etapa.margen_dias|pluralize }} si se atrasa</span>{% endif %}{% else %}<span class="etq ambar">Falta la duración{% if not user.es_admin %}: edite la etapa{% endif %}</span>{% endif %}</p>
     {% if etapa.descripcion %}<div class="ve-info">{{ etapa.descripcion }}</div>
     {% else %}<div class="ve-info vacia">Esta etapa todavía no tiene información importante.</div>{% endif %}
+    {% if user.es_admin %}
+    <form method="post" action="{% url 'panel:observar' cultivo.pk %}" hx-boost="false" class="ve-obs">{% csrf_token %}
+      <input type="hidden" name="etapa" value="{{ etapa.pk }}">
+      <label for="ve-obs-{{ etapa.pk }}">Observación para el agrónomo sobre esta etapa</label>
+      <textarea name="comentario" id="ve-obs-{{ etapa.pk }}" rows="2" required maxlength="1000" placeholder="Ej.: falta la imagen; revisar el día de la siembra."></textarea>
+      <button class="ce-btn ok" type="submit">{% icono "chat" %}Enviar observación</button>
+    </form>
+    {% else %}
     <div class="ve-acc">
       <a class="ce-btn ok" href="{% url 'agronomo:etapa_editar' cultivo.pk etapa.pk %}">Editar etapa</a>
       <a class="ce-btn" href="{% url 'agronomo:actividad_nueva' cultivo.pk %}?etapa={{ etapa.pk }}">{% icono "mas" %}Agregar actividad</a>
     </div>
+    {% endif %}
   </div>
 </section>
 
@@ -34,12 +43,14 @@
         <strong>{{ a.nombre }}</strong>
         <small>Margen ±{{ a.ventana_dias }} día{{ a.ventana_dias|pluralize }}{% if a.insumos %} · {{ a.insumos|truncatechars:60 }}{% endif %}{% if a.foto %} · con foto{% endif %}</small>
       </div>
+      {% if not user.es_admin %}
       <div class="cf-act-acc">
         <a class="cf-mini" href="{% url 'agronomo:actividad_editar' cultivo.pk a.pk %}" aria-label="Editar la actividad {{ a.nombre }}">Editar</a>
         <form method="post" action="{% url 'agronomo:eliminar' cultivo.pk 'actividad' a.pk %}" hx-boost="false" data-confirmar="¿Eliminar la actividad «{{ a.nombre }}»?" data-confirmar-detalle="Se quita del plan en borrador. Los ciclos que ya empezaron no cambian." data-confirmar-boton="Eliminar actividad" data-confirmar-peligro>{% csrf_token %}
           <input type="hidden" name="volver" value="etapa-{{ etapa.pk }}">
           <button class="cf-mini borrar" type="submit" aria-label="Eliminar la actividad {{ a.nombre }}" title="Eliminar">{% icono "cerrar" %}</button></form>
       </div>
+      {% endif %}
     </li>
     {% endfor %}
   </ol>
@@ -47,9 +58,11 @@
   <p class="cf-sin">Todavía no tiene actividades. Agregue qué hacer y en qué día.</p>
   {% endif %}
   {% endwith %}
+  {% if not user.es_admin %}
   <div class="cf-etapa-pie">
     <a class="cf-agregar" href="{% url 'agronomo:actividad_nueva' cultivo.pk %}?etapa={{ etapa.pk }}">{% icono "mas" %}Agregar actividad a «{{ etapa.nombre }}»</a>
   </div>
+  {% endif %}
 </section>
 
 <nav class="ve-nav" aria-label="Otras etapas">

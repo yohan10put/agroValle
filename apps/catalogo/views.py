@@ -1,4 +1,6 @@
 from django.contrib import messages
+from functools import wraps
+
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import Http404
@@ -7,7 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from apps.alertas.servicios import notificar_devolucion, notificar_plan_nuevo
+from apps.alertas.servicios import notificar_devolucion, notificar_observacion, notificar_plan_nuevo
 from apps.cuentas.permisos import requiere_permiso, rol_requerido
 
 from .forms import (
@@ -22,6 +24,21 @@ from .forms import (
 from .models import Actividad, Cultivo, Etapa, Variedad
 
 editor = rol_requerido("agronomo", permiso="cultivos")
+
+
+def solo_agronomo(vista):
+    """Cambiar el contenido es tarea del agrónomo: el administrador solo lo revisa,
+    lo aprueba y le envía observaciones."""
+
+    @wraps(vista)
+    def envoltura(request, *args, **kwargs):
+        if request.user.es_admin:
+            messages.info(request, "El administrador no modifica el contenido: envíe una observación al agrónomo.")
+            pk = kwargs.get("pk")
+            return redirect("agronomo:cultivo", pk=pk) if pk else redirect("agronomo:cultivos")
+        return vista(request, *args, **kwargs)
+
+    return editor(envoltura)
 
 
 # --- Página pública -----------------------------------------------------------
@@ -97,7 +114,7 @@ def cultivos(request):
     return render(request, "agronomo/cultivos.html", {"cultivos": lista, "cuenta": cuenta})
 
 
-@editor
+@solo_agronomo
 def cultivo_nuevo(request):
     """Cultivo nuevo en una sola pantalla: nombre, nombre científico y sus etapas (1, 2, 3…)."""
     form = CultivoForm(request.POST or None, request.FILES or None)
@@ -126,18 +143,39 @@ def cultivo_detalle(request, pk):
     return pagina_cultivo(request, get_object_or_404(Cultivo, pk=pk))
 
 
+def calcular_duraciones(etapas):
+    """Prepara en cada etapa su cantidad de actividades y en qué días ocurren (primer y último día),
+    y devuelve cuántos días dura el cultivo: la suma de las duraciones cargadas si todas las
+    etapas la tienen; si no, desde la primera hasta la última actividad (las etapas se superponen)."""
+    todos = []
+    for e in etapas:
+        dias = [a.dia_relativo for a in e.actividades.all()]
+        e.n_act = len(dias)
+        e.dia_ini, e.dia_fin = (min(dias), max(dias)) if dias else (None, None)
+        todos += dias
+    if etapas and all(e.duracion_dias for e in etapas):
+        return sum(e.duracion_dias for e in etapas), False
+    if todos:
+        return max(todos) - min(todos) + 1, True
+    return 0, False
+
+
 def pagina_cultivo(request, cultivo, form_var=None):
-    etapas = cultivo.etapas.prefetch_related("actividades")
+    etapas = list(cultivo.etapas.prefetch_related("actividades"))
+    dias_total, por_actividades = calcular_duraciones(etapas)
     contexto = {
         "cultivo": cultivo,
         "etapas": etapas,
+        "n_actividades": sum(e.n_act for e in etapas),
+        "dias_total": dias_total,
+        "por_actividades": por_actividades,
         "variedades": cultivo.variedades.all(),
         "form_var": form_var or VariedadForm(),
     }
     return render(request, "agronomo/cultivo.html", contexto)
 
 
-@editor
+@solo_agronomo
 def cultivo_editar(request, pk):
     cultivo = get_object_or_404(Cultivo, pk=pk)
     form = CultivoForm(request.POST or None, request.FILES or None, instance=cultivo)
@@ -153,7 +191,7 @@ def cultivo_url(cultivo):
     return reverse("agronomo:cultivo", args=[cultivo.pk])
 
 
-@editor
+@solo_agronomo
 def etapa_form(request, pk, etapa_id=None):
     cultivo = get_object_or_404(Cultivo, pk=pk)
     etapa = get_object_or_404(Etapa, pk=etapa_id, cultivo=cultivo) if etapa_id else None
@@ -170,7 +208,7 @@ def etapa_form(request, pk, etapa_id=None):
     return render(request, "form.html", {"form": form, "titulo": titulo, "volver_url": cultivo_url(cultivo)})
 
 
-@editor
+@solo_agronomo
 def etapas(request, pk):
     """Constructor de etapas: se agregan una por una (nombre, información e imagen) hasta terminar.
 
@@ -243,7 +281,7 @@ def etapa_ver(request, pk, etapa_id):
     )
 
 
-@editor
+@solo_agronomo
 def etapa_editar(request, pk, etapa_id):
     """Editar solo una etapa (nombre, información e imagen)."""
     cultivo = get_object_or_404(Cultivo, pk=pk)
@@ -257,7 +295,7 @@ def etapa_editar(request, pk, etapa_id):
     return render(request, "agronomo/etapa_editar.html", {"cultivo": cultivo, "etapa": etapa, "form": form})
 
 
-@editor
+@solo_agronomo
 def actividad_form(request, pk, actividad_id=None):
     cultivo = get_object_or_404(Cultivo, pk=pk)
     actividad = get_object_or_404(Actividad, pk=actividad_id, etapa__cultivo=cultivo) if actividad_id else None
@@ -281,7 +319,7 @@ def actividad_form(request, pk, actividad_id=None):
     return render(request, "form.html", {"form": form, "titulo": titulo, "volver_url": volver_url})
 
 
-@editor
+@solo_agronomo
 @require_POST
 def eliminar(request, pk, tipo, obj_id):
     cultivo = get_object_or_404(Cultivo, pk=pk)
@@ -306,7 +344,7 @@ def eliminar(request, pk, tipo, obj_id):
     return redirect("agronomo:cultivo", pk=pk)
 
 
-@editor
+@solo_agronomo
 def variedad_nueva(request, pk):
     cultivo = get_object_or_404(Cultivo, pk=pk)
     if request.method != "POST":  # p. ej. al recargar tras un error: volver a la ficha
@@ -325,7 +363,7 @@ def variedad_nueva(request, pk):
     return pagina_cultivo(request, cultivo, form_var=form)
 
 
-@editor
+@solo_agronomo
 @require_POST
 def enviar_revision(request, pk):
     cultivo = get_object_or_404(Cultivo, pk=pk)
@@ -347,6 +385,33 @@ def enviar_revision(request, pk):
 def revision(request):
     pendientes = Cultivo.objects.filter(estado=Cultivo.Estado.REVISION).select_related("enviado_por")
     return render(request, "panel/revision.html", {"pendientes": pendientes})
+
+
+@requiere_permiso("revision")
+@require_POST
+def observar(request, pk):
+    """El administrador deja una observación (del cultivo o de una etapa) para el agrónomo."""
+    cultivo = get_object_or_404(Cultivo, pk=pk)
+    volver = redirect("agronomo:cultivo", pk=pk)
+    texto = request.POST.get("comentario", "").strip()[:1000]
+    if not texto:
+        messages.error(request, "Escriba la observación antes de enviarla.")
+        return volver
+    etapa_id = request.POST.get("etapa", "")
+    etapa = cultivo.etapas.filter(pk=etapa_id).first() if etapa_id.isdigit() else None
+    if etapa:
+        texto = f"Etapa «{etapa.nombre}»: {texto}"
+    previo = cultivo.comentario_revision.strip()
+    cultivo.comentario_revision = f"{previo}\n{texto}" if previo else texto
+    campos = ["comentario_revision"]
+    if cultivo.estado == Cultivo.Estado.REVISION:
+        # Con una corrección pendiente, el contenido vuelve al agrónomo.
+        cultivo.estado = Cultivo.Estado.BORRADOR
+        campos.append("estado")
+    cultivo.save(update_fields=campos)
+    n = notificar_observacion(cultivo, texto)
+    messages.success(request, f"Observación enviada. Se avisó a {n} agrónomo{'s' if n != 1 else ''}.")
+    return volver
 
 
 @requiere_permiso("revision")

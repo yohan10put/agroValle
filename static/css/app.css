@@ -4093,3 +4093,174 @@ body:has(.pp) { background: var(--bg-canvas); }
 }
 .cul-buscar { background: var(--bg-canvas); cursor: text; }
 .cul-buscar:focus-within { background: var(--bg-surface); }
+
+/* Ficha del cultivo (contenido): cabecera, cifras, etapas numeradas y variedades */
+.cd { display: grid; gap: var(--e-3); }
+.cd > .volver { margin-bottom: 0; }
+.cd-cab { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--e-4); align-items: center; padding: var(--e-4) var(--e-5); position: relative; overflow: hidden; }
+.cd-cab::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--status-teal); }
+.cd-cab.cd-borrador::before { background: #F59E0B; }
+.cd-cab.cd-revision::before { background: var(--accent-coral); }
+.cd-img { width: 72px; height: 72px; border-radius: 18px; overflow: hidden; display: grid; place-items: center; font-size: 2.2rem; background: var(--status-teal-soft); }
+.cd-img img { width: 100%; height: 100%; object-fit: cover; }
+.cd-cab-txt { min-width: 0; display: grid; gap: 6px; }
+.cd-tit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.cd-tit h1 { margin: 0; font-size: clamp(1.45rem, 3.5vw, 1.9rem); line-height: 1.1; color: var(--brand-petrol); }
+.cd-cientifico { margin: 0; font-style: italic; color: var(--text-secondary); font-size: var(--t-sm); }
+.cd-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cd-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--r-pill); background: var(--bg-muted); color: var(--text-secondary); font-size: var(--t-xs); font-weight: 600; }
+.cd-chip svg { width: 13px; height: 13px; }
+.cd-desc { margin: 0; color: var(--text-secondary); font-size: var(--t-sm); max-width: 70ch; }
+.cd-acciones { display: flex; flex-direction: column; gap: var(--e-2); min-width: 190px; }
+.cd-acciones form { margin: 0; }
+.cd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.cd-btn svg { width: 17px; height: 17px; }
+
+.cd-cifras { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--e-2); }
+.cd-cifras li { display: grid; grid-template-columns: auto 1fr; column-gap: var(--e-3); align-items: center; padding: var(--e-3) var(--e-4); background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--r-2); }
+.cd-cifras b { font-size: 1.35rem; color: var(--brand-petrol); line-height: 1.1; grid-column: 2; }
+.cd-cifras li > span:last-child { grid-column: 2; font-size: var(--t-xs); color: var(--text-secondary); }
+.cd-cifras .cd-falta { color: #B45309; }
+.cd-cifra-ico { grid-row: 1 / span 2; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--status-teal-soft); color: var(--status-teal); }
+.cd-cifra-ico.coral { background: var(--accent-coral-soft); color: var(--accent-coral-hover); }
+.cd-cifra-ico.petrol { background: var(--adm-petrol-tinte, var(--bg-muted)); color: var(--brand-petrol); }
+.cd-cifra-ico svg { width: 19px; height: 19px; }
+
+.cd-aviso { display: flex; gap: var(--e-3); align-items: flex-start; padding: var(--e-3) var(--e-4); border-radius: var(--r-2); background: var(--bg-surface); border: 1px solid var(--border-subtle); border-left: 4px solid var(--brand-petrol); }
+.cd-aviso > svg { flex: none; width: 20px; height: 20px; color: var(--brand-petrol); margin-top: 2px; }
+.cd-aviso strong { display: block; color: var(--brand-petrol); }
+.cd-aviso p { margin: 2px 0 0; font-size: var(--t-sm); color: var(--text-secondary); }
+.cd-aviso.ambar { background: #FFFBEB; border-color: #FDE68A; border-left-color: #F59E0B; }
+.cd-aviso.ambar > svg, .cd-aviso.ambar strong { color: #92400E; }
+.cd-aviso.coral { background: var(--accent-coral-soft); border-color: color-mix(in srgb, var(--accent-coral) 30%, transparent); border-left-color: var(--accent-coral); }
+.cd-aviso.coral > svg, .cd-aviso.coral strong { color: var(--accent-coral-hover); }
+
+.cd-rejilla { display: grid; gap: var(--e-3); }
+@media (min-width: 1100px) { .cd-rejilla { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; } }
+.cd-etapas, .cd-variedades { padding: var(--e-4); }
+.cd-sec-cab { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); margin-bottom: var(--e-3); }
+.cd-sec-cab h2 { margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+.cd-sec-cab .cd-btn { width: auto; }
+.cd-cuenta { min-width: 24px; height: 24px; padding: 0 8px; border-radius: var(--r-pill); background: var(--bg-muted); color: var(--text-secondary); font-size: var(--t-xs); display: inline-grid; place-items: center; }
+
+.cd-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.cd-etapa { position: relative; display: grid; grid-template-columns: 32px 52px minmax(0, 1fr) auto; gap: var(--e-3); align-items: center; padding: var(--e-3) var(--e-2); border-radius: var(--r-2); transition: background var(--dur-1); }
+.cd-etapa:hover { background: var(--bg-canvas); }
+.cd-etapa + .cd-etapa::after { content: ""; position: absolute; left: calc(var(--e-2) + 15px); top: -14px; height: 28px; width: 2px; background: var(--border-subtle); }
+.cd-num { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; background: var(--brand-petrol); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: var(--t-sm); box-shadow: 0 0 0 4px var(--bg-surface); }
+.cd-etapa:hover .cd-num { box-shadow: 0 0 0 4px var(--bg-canvas); }
+.cd-etapa-img { width: 52px; height: 52px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: var(--status-teal-soft); color: var(--status-teal); }
+.cd-etapa-img img { width: 100%; height: 100%; object-fit: cover; }
+.cd-etapa-img svg { width: 22px; height: 22px; }
+.cd-etapa-txt { min-width: 0; display: grid; gap: 6px; }
+.cd-etapa-txt strong { color: var(--text-primary); }
+.cd-etiquetas { display: flex; flex-wrap: wrap; gap: 4px; }
+.cd-et { padding: 1px 8px; border-radius: var(--r-pill); background: var(--status-teal-soft); color: var(--brand-petrol); font-size: .72rem; font-weight: 600; }
+.cd-et.falta { background: #FEF3C7; color: #92400E; }
+.cd-et.suave { background: var(--bg-muted); color: var(--text-secondary); font-weight: 500; }
+.cd-etapa-acc { display: flex; gap: 6px; }
+.cd-ico-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--brand-petrol); font-size: var(--t-sm); font-weight: 700; text-decoration: none; transition: background var(--dur-1), border-color var(--dur-1); }
+.cd-ico-btn:hover { background: var(--bg-muted); border-color: var(--border-hover); }
+.cd-ico-btn svg { width: 15px; height: 15px; }
+
+.cd-var-lista { list-style: none; margin: 0 0 var(--e-3); padding: 0; display: grid; gap: var(--e-2); }
+.cd-var-lista li { display: flex; align-items: center; gap: var(--e-2); padding: var(--e-2) var(--e-3); border-radius: var(--r-2); background: var(--bg-canvas); }
+.cd-var-lista form { margin: 0 0 0 auto; }
+.cd-var-ico { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--status-teal-soft); color: var(--status-teal); }
+.cd-var-ico svg { width: 15px; height: 15px; }
+.cd-var-txt { min-width: 0; display: grid; }
+.cd-var-txt small { color: var(--text-secondary); font-size: var(--t-xs); }
+.cd-quitar { width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent; color: var(--text-secondary); display: grid; place-items: center; cursor: pointer; }
+.cd-quitar:hover { background: var(--accent-coral-soft); color: var(--accent-coral-hover); }
+.cd-quitar svg { width: 14px; height: 14px; }
+.cd-sin { margin: 0 0 var(--e-3); color: var(--text-secondary); font-size: var(--t-sm); }
+.cd-var-form { display: grid; gap: var(--e-2); padding-top: var(--e-3); border-top: 1px solid var(--border-subtle); }
+.cd-var-form .cd-btn { width: 100%; }
+.cd-vacio { display: grid; justify-items: center; text-align: center; gap: var(--e-2); padding: var(--e-5); color: var(--text-secondary); }
+.cd-vacio > span svg { width: 32px; height: 32px; color: var(--status-teal); }
+.cd-vacio p { margin: 0; }
+.cd-vacio .cd-btn { width: auto; }
+
+@media (max-width: 900px) {
+  .cd-cab { grid-template-columns: auto minmax(0, 1fr); }
+  .cd-acciones { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; min-width: 0; }
+  .cd-acciones > * { flex: 1 1 160px; }
+  .cd-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .cd-cab { padding: var(--e-4); gap: var(--e-3); }
+  .cd-img { width: 56px; height: 56px; font-size: 1.7rem; }
+  .cd-etapa { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  .cd-etapa-img { display: none; }
+  .cd-num { width: 28px; height: 28px; }
+  .cd-ico-btn span { display: none; }
+  .cd-ico-btn { width: 38px; padding: 0; justify-content: center; }
+  .cd-etapa + .cd-etapa::after { left: calc(var(--e-2) + 13px); }
+}
+.cd-et.dias { display: inline-flex; align-items: center; gap: 4px; background: var(--adm-petrol-tinte, var(--bg-muted)); color: var(--brand-petrol); }
+.cd-et.dias svg { width: 11px; height: 11px; }
+.cd-et.dias.aprox { background: var(--bg-muted); }
+
+/* ---- Cultivo: botones compactos (cabecera y etapas) */
+.cd-acciones { min-width: 0; align-self: start; }
+.cd-acciones .cd-btn { min-height: 36px; padding: 6px 14px; font-size: var(--t-xs); border-radius: 10px; gap: 6px; }
+.cd-acciones .cd-btn svg { width: 14px; height: 14px; }
+.cd-ico-btn { min-height: 32px; padding: 0 10px; gap: 5px; font-size: var(--t-xs); }
+.cd-ico-btn svg { width: 13px; height: 13px; }
+@media (max-width: 900px) {
+  .cd-acciones > * { flex: 0 0 auto; }
+  .cd-acciones .cd-btn { width: auto; }
+}
+@media (max-width: 560px) {
+  .cd-ico-btn { width: 32px; padding: 0; }
+}
+
+/* ---- Ventana flotante (static/js/ventana.js) */
+.dialogo.ventana { width: min(820px, calc(100% - 2 * var(--e-3))); max-height: calc(100dvh - 2 * var(--e-4)); padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.dialogo.ventana:not([open]) { display: none; }
+.ventana-cuerpo { overflow-y: auto; padding: var(--e-5); overscroll-behavior: contain; }
+.ventana-cuerpo .ce { max-width: none; margin: 0; padding: 0; }
+.ventana-cuerpo .ce-cab { padding-right: 44px; }
+.ventana-cuerpo .ve-cab { padding-right: 36px; }
+.ventana-cerrar { position: absolute; top: 10px; right: 10px; z-index: 2; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--brand-petrol); display: grid; place-items: center; cursor: pointer; transition: background var(--dur-1); }
+.ventana-cerrar:hover { background: var(--bg-muted); }
+.ventana-cerrar svg { width: 18px; height: 18px; }
+.ventana.cargando .ventana-cuerpo { min-height: 220px; display: grid; place-items: center; }
+.ventana.cargando .ventana-cuerpo::after { content: ""; width: 32px; height: 32px; border-radius: 50%; border: 3px solid var(--bg-muted); border-top-color: var(--status-teal); animation: ventana-gira .8s linear infinite; }
+.ventana.cargando .ventana-cuerpo > * { display: none; }
+@keyframes ventana-gira { to { transform: rotate(360deg); } }
+.ventana-cuerpo [data-ventana-cerrar] { cursor: pointer; }
+@media (max-width: 560px) {
+  .ventana-cuerpo { padding: var(--e-4); }
+  .dialogo.ventana { max-height: calc(100dvh - var(--e-4)); }
+}
+
+/* ---- Ficha pública del cultivo: foto al costado, sin ocupar toda la pantalla */
+.cultivo-card.ficha { display: grid; grid-template-columns: minmax(220px, 340px) minmax(0, 1fr); align-items: stretch; margin-bottom: var(--e-5); }
+.cultivo-card.ficha .foto { aspect-ratio: 4 / 3; height: 100%; min-height: 220px; }
+.cultivo-card.ficha .txt { padding: var(--e-5); justify-content: center; gap: var(--e-2); }
+.cultivo-card.ficha h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.1; color: var(--brand-petrol); }
+.cultivo-card.ficha .cf-cientifico { margin: 0; }
+.ficha-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.ficha-chips .etq { display: inline-flex; align-items: center; gap: 5px; margin: 0; }
+.ficha-chips svg { width: 13px; height: 13px; }
+.ficha-desc { margin: 0; color: var(--text-secondary); max-width: 65ch; }
+.ficha-var { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--t-sm); }
+.ficha-var span { color: var(--text-secondary); font-weight: 600; margin-right: 2px; }
+.ficha-var b { padding: 2px 10px; border-radius: var(--r-pill); background: var(--status-teal-soft); color: var(--status-teal); font-size: var(--t-xs); }
+@media (max-width: 640px) {
+  .cultivo-card.ficha { grid-template-columns: 1fr; }
+  .cultivo-card.ficha .foto { height: 200px; min-height: 0; aspect-ratio: auto; }
+  .cultivo-card.ficha .txt { padding: var(--e-4); }
+}
+
+/* ---- Observaciones del administrador (cultivo y etapa) */
+.cd-obs-form, .ve-obs { display: grid; gap: var(--e-2); }
+.cd-obs-form label, .ve-obs label { font-weight: 700; font-size: var(--t-sm); color: var(--brand-petrol); }
+.cd-obs-form select, .cd-obs-form textarea, .ve-obs textarea { width: 100%; }
+.cd-obs-form .botones { margin-top: var(--e-3); }
+.cd-obs-form .btn svg, .ve-obs .ce-btn svg { width: 16px; height: 16px; }
+.ve-obs { margin-top: var(--e-3); padding: var(--e-3); border-radius: var(--r-2); background: var(--bg-muted); }
+.ve-obs .ce-btn { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
+.ventana-cuerpo .ve-img { max-height: 220px; overflow: hidden; }
+.ventana-cuerpo .ve-img img { width: 100%; height: 100%; max-height: 220px; object-fit: cover; }

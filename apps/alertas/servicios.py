@@ -128,6 +128,23 @@ def notificar_devolucion(cultivo):
     )
 
 
+def notificar_observacion(cultivo, texto):
+    """Avisa a los agrónomos que el administrador dejó una observación en el contenido."""
+    from django.contrib.auth import get_user_model
+    from django.urls import reverse
+
+    if cultivo.enviado_por_id and cultivo.enviado_por.is_active:
+        usuarios = [cultivo.enviado_por]
+    else:
+        usuarios = list(get_user_model().objects.filter(rol="agronomo", is_active=True))
+    return notificar(
+        usuarios,
+        f"Observación del administrador en {cultivo.nombre}",
+        texto[:300],
+        reverse("agronomo:cultivo", args=[cultivo.pk]),
+    )
+
+
 def notificar_plan_nuevo(cultivo):
     from apps.ciclos.models import CicloCultivo
 

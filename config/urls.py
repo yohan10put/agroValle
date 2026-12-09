@@ -48,6 +48,7 @@ panel = [
     path("comunidades/<int:pk>/estado/", cuentas.comunidad_estado, name="comunidad_estado"),
     path("revision/", catalogo.revision, name="revision"),
     path("revision/<int:pk>/", catalogo.revisar, name="revisar"),
+    path("revision/<int:pk>/observacion/", catalogo.observar, name="observar"),
     path("reportes/", reportes.reportes, name="reportes"),
     path("reportes/ciclos.csv", reportes.exportar_ciclos, name="exportar_ciclos"),
     path("mercado/", mercado.panel_mercado, name="mercado"),
