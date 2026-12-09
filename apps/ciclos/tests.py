@@ -436,7 +436,7 @@ class RecorridoPantallasTests(TestCase):
 
         self.client.force_login(Usuario.objects.get(username="admin"))
         zona = Zona.objects.first()
-        for url in ["/panel/", "/panel/agronomos/", "/panel/agronomos/nuevo/", "/panel/productores/",
+        for url in ["/panel/", "/panel/agronomos/", "/panel/productores/",
                     f"/panel/productores/{prod.pk}/", "/panel/zonas/", f"/panel/zonas/{zona.pk}/",
                     "/panel/revision/", f"/panel/revision/{papa.pk}/", "/admin/", "/panel/reportes/",
                     f"/panel/reportes/?zona={zona.pk}", "/panel/reportes/ciclos.csv", "/alertas/nueva/",

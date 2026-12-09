@@ -34,6 +34,7 @@ panel = [
     path("roles/persona/<int:pk>/", cuentas_roles.persona_cambiar_rol, name="persona_rol"),
     path("agronomos/", cuentas.agronomos, name="agronomos"),
     path("agronomos/nuevo/", cuentas.agronomo_nuevo, name="agronomo_nuevo"),
+    path("agronomos/<int:pk>/editar/", cuentas.agronomo_editar, name="agronomo_editar"),
     path("agronomos/<int:pk>/estado/", cuentas.agronomo_estado, name="agronomo_estado"),
     path("productores/", cuentas.productores, name="productores"),
     path("productores/<int:pk>/", cuentas.productor_admin, name="productor"),

@@ -470,3 +470,37 @@ class RolesYPermisosTests(TestCase):
         self.assertContains(r, ">Guardar</button>")
         r = self.client.get(reverse("panel:rol_editar", args=[self._crear_rol().pk]))
         self.assertContains(r, 'type="checkbox"')
+
+    def test_nuevo_agronomo_en_ventana_flotante(self):
+        r = self.client.get(reverse("panel:agronomos"))
+        self.assertContains(r, 'data-abrir-dialogo="dlg-agronomo"')
+        self.assertNotContains(r, "showModal")
+        self.assertRedirects(self.client.get(reverse("panel:agronomo_nuevo")), reverse("panel:agronomos"))
+        # Con datos faltantes, la lista se muestra de nuevo con la ventana abierta.
+        r = self.client.post(reverse("panel:agronomo_nuevo"), {"first_name": "", "username": "", "password": ""})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "showModal")
+        r = self.client.post(
+            reverse("panel:agronomo_nuevo"),
+            {"first_name": "Luis", "last_name": "Paz", "username": "lpaz", "telefono": "", "email": "", "password": "secreta1"},
+        )
+        self.assertRedirects(r, reverse("panel:agronomos"))
+        self.assertTrue(Usuario.objects.filter(username="lpaz", rol=Usuario.Rol.AGRONOMO).exists())
+
+    def test_editar_agronomo_en_ventana_flotante(self):
+        a = Usuario.objects.create_user("ana", password="vieja123", rol=Usuario.Rol.AGRONOMO, first_name="Ana")
+        r = self.client.get(reverse("panel:agronomos"))
+        self.assertContains(r, f'data-abrir-dialogo="dlg-editar-{a.pk}"')
+        url = reverse("panel:agronomo_editar", args=[a.pk])
+        p = f"e{a.pk}-"
+        # Error: nombre vacío → vuelve la lista con esa ventana abierta.
+        r = self.client.post(url, {p + "first_name": "", p + "username": "ana"})
+        self.assertContains(r, f"dlg-editar-{a.pk}")
+        self.assertContains(r, "showModal")
+        # Corrige el nombre sin tocar la contraseña.
+        r = self.client.post(url, {p + "first_name": "Ana María", p + "last_name": "Rojas", p + "username": "ana", p + "telefono": "71111111", p + "email": "", p + "password": ""})
+        self.assertRedirects(r, reverse("panel:agronomos"))
+        a.refresh_from_db()
+        self.assertEqual(a.first_name, "Ana María")
+        self.assertEqual(a.telefono, "71111111")
+        self.assertTrue(a.check_password("vieja123"))

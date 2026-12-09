@@ -17,6 +17,7 @@ from apps.ciclos.models import CicloCultivo
 from .context_processors import ROLES_RAPIDOS
 
 from .forms import (
+    AgronomoEditarForm,
     AgronomoForm,
     AsignarAgronomoForm,
     ComunidadForm,
@@ -236,21 +237,51 @@ def panel(request):
 
 
 @requiere_permiso("roles")
-def agronomos(request):
-    lista = Usuario.objects.filter(rol=Usuario.Rol.AGRONOMO).annotate(
-        n_productores=Count("productores_asignados", distinct=True)
-    ).prefetch_related("zonas").order_by("-is_active", "first_name")
-    return render(request, "panel/agronomos.html", {"agronomos": lista})
+def agronomos(request, form=None, form_editar=None):
+    lista = list(
+        Usuario.objects.filter(rol=Usuario.Rol.AGRONOMO)
+        .annotate(n_productores=Count("productores_asignados", distinct=True))
+        .prefetch_related("zonas")
+        .order_by("-is_active", "first_name")
+    )
+    for a in lista:
+        # Cada tarjeta tiene su ventana "Editar"; si falló al guardar, vuelve con los errores.
+        if form_editar is not None and form_editar.instance.pk == a.pk:
+            a.form_editar = form_editar
+        else:
+            a.form_editar = AgronomoEditarForm(instance=a, prefix=f"e{a.pk}")
+    contexto = {
+        "agronomos": lista,
+        "n_activos": sum(1 for a in lista if a.is_active),
+        "form": form or AgronomoForm(),
+        "abrir_editar": form_editar.instance.pk if form_editar is not None else None,
+    }
+    return render(request, "panel/agronomos.html", contexto)
 
 
 @requiere_permiso("roles")
 def agronomo_nuevo(request):
-    form = AgronomoForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
+    # El formulario vive en una ventana flotante de la lista de agrónomos.
+    if request.method != "POST":
+        return redirect("panel:agronomos")
+    form = AgronomoForm(request.POST)
+    if form.is_valid():
         a = form.save()
         messages.success(request, f"Agrónomo {a} creado.")
         return redirect("panel:agronomos")
-    return render(request, "form.html", {"form": form, "titulo": "Nuevo agrónomo", "volver": "panel:agronomos"})
+    return agronomos(request, form=form)
+
+
+@requiere_permiso("roles")
+@require_POST
+def agronomo_editar(request, pk):
+    a = get_object_or_404(Usuario, pk=pk, rol=Usuario.Rol.AGRONOMO)
+    form = AgronomoEditarForm(request.POST, instance=a, prefix=f"e{a.pk}")
+    if form.is_valid():
+        form.save()
+        messages.success(request, f"Datos de {a} guardados.")
+        return redirect("panel:agronomos")
+    return agronomos(request, form_editar=form)
 
 
 @requiere_permiso("roles")

@@ -3242,3 +3242,45 @@ article.roles-fila::before {
   .rol-hero-acciones .btn { width: 100%; justify-content: center; padding-left: var(--e-2); padding-right: var(--e-2); white-space: nowrap; }
   .rol-hero-acciones form { grid-column: 1 / -1; }
 }
+
+/* ------------------------------------------------ Agrónomos */
+.agr-grid {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--e-4);
+}
+.agr-card { padding: var(--e-5) var(--e-5) 0; display: flex; flex-direction: column; gap: var(--e-4); overflow: hidden; }
+.agr-card.inactivo { opacity: .7; }
+.agr-cab { display: flex; align-items: center; gap: var(--e-3); }
+.agr-foto { width: 48px; height: 48px; flex: none; font-size: .85rem; }
+.agr-nombre { flex: 1; min-width: 0; display: grid; }
+.agr-nombre strong { color: var(--brand-petrol); font-size: var(--t-md, 1rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agr-nombre small { font-size: var(--t-xs); color: var(--text-secondary); }
+.agr-estado {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px; border-radius: var(--r-pill);
+  background: var(--status-teal-soft); color: var(--status-teal);
+  font-size: .72rem; font-weight: 700;
+}
+.agr-estado::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.agr-estado.apagado { background: var(--bg-muted); color: var(--text-secondary); }
+.agr-datos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); }
+.agr-datos > div { padding: var(--e-2) var(--e-3); border-radius: var(--r-2); background: var(--bg-canvas); display: grid; gap: 2px; }
+.agr-datos span { font-size: var(--t-xs); color: var(--text-secondary); }
+.agr-datos strong { color: var(--text-primary); font-size: var(--t-md, 1rem); }
+.agr-zonas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--t-xs); }
+.agr-zonas svg { width: 16px; height: 16px; color: var(--brand-petrol); }
+.agr-pie { margin: auto calc(-1 * var(--e-5)) 0; border-top: 1px solid var(--border-subtle); display: flex; }
+.agr-pie > * { flex: 1; margin: 0; }
+.agr-pie > * + * { border-left: 1px solid var(--border-subtle); }
+.agr-pie button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; min-height: 46px; border: 0; background: transparent; cursor: pointer;
+  font: inherit; font-size: var(--t-sm); font-weight: 700; color: var(--brand-petrol);
+  transition: background var(--dur-1);
+}
+.agr-pie button:hover { background: var(--bg-muted); }
+.agr-pie button.peligro { color: var(--accent-coral-hover); }
+.agr-vacio { padding: var(--e-6); text-align: center; display: grid; justify-items: center; gap: var(--e-3); }
+.agr-vacio p { margin: 0; color: var(--text-secondary); }
+.dash-cab .btn svg { width: 18px; height: 18px; }
+.agr-pie button svg { width: 16px; height: 16px; }
