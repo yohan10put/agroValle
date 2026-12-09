@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Consultas{% endblock %}
 {% block contenido %}
-<div class="fila"><h1>Consultas</h1>
+<div class="fila cab-foto"><h1>Consultas</h1>
   {% if user.es_productor %}<a class="btn chico" href="{% url 'consultas:nueva' %}">+ Nueva consulta</a>{% endif %}</div>
 {% if user.es_productor %}<p class="sec">Pregunte a su agrónomo y envíe fotos de lo que ve en su cultivo.</p>{% endif %}
 

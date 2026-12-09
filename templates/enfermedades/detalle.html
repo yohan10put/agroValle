@@ -3,55 +3,60 @@
 {% block contenido %}
 <p class="volver"><a href="{% url 'enfermedades:lista' %}">{% icono "atras" %}Volver</a></p>
 
-<article class="tarjeta enf-ficha">
-  <div class="enf-ficha-img">
+<header class="enf-hero">
+  <div class="enf-hero-img">
     {% if e.imagen_url %}
       <img src="{{ e.imagen_url }}" alt="{{ e.nombre }}">
     {% else %}
       <span class="enf-img-vacia" aria-hidden="true">{% icono "escudo" %}</span>
     {% endif %}
   </div>
-  <div class="enf-ficha-cab">
+  <div class="enf-hero-cuerpo">
     <div class="enf-etiquetas">
       <span class="etq azul">{{ e.cultivo|emoji }} {{ e.cultivo.nombre }}</span>
-      <span class="etq gris">{{ e.get_tipo_display }}</span>
-      <span class="etq gris">{{ e.get_parte_afectada_display }}</span>
       <span class="etq {{ e.gravedad_clase }}">Gravedad {{ e.get_gravedad_display|lower }}</span>
       {% if not e.activa %}<span class="etq rojo">Oculta</span>{% endif %}
     </div>
     <h1>{{ e.nombre }}</h1>
     {% if e.nombre_cientifico %}<p class="enf-cientifico">{{ e.nombre_cientifico }}</p>{% endif %}
-    <div class="botones mt-3">
+    <div class="botones">
       {% if user.is_authenticated and user.es_productor %}
       <a class="btn" href="{% url 'consultas:nueva' %}?asunto={{ e.nombre|urlencode }}%20({{ e.cultivo.nombre|urlencode }})">{% icono "chat" %} Consultar al agrónomo</a>
       {% elif not user.is_authenticated %}
-      <a class="btn petrol chico" href="{% url 'cuentas:login' %}">Entrar para consultar al agrónomo</a>
+      <a class="btn" href="{% url 'cuentas:login' %}">Entrar para consultar al agrónomo</a>
       {% endif %}
       {% if es_tecnico %}
       <a class="btn sec2 chico" href="{% url 'enfermedades:editar' e.pk %}">Editar ficha</a>
       {% endif %}
     </div>
   </div>
-</article>
+</header>
+
+<dl class="enf-datos">
+  <div><dt>Cultivo</dt><dd>{{ e.cultivo|emoji }} {{ e.cultivo.nombre }}</dd></div>
+  <div><dt>Tipo</dt><dd>{{ e.get_tipo_display }}</dd></div>
+  <div><dt>Parte afectada</dt><dd>{{ e.get_parte_afectada_display }}</dd></div>
+  <div><dt>Gravedad</dt><dd><span class="etq {{ e.gravedad_clase }}">{{ e.get_gravedad_display }}</span></dd></div>
+</dl>
 
 <div class="enf-bloques">
-  <section class="tarjeta enf-bloque" aria-labelledby="b-desc">
-    <h2 id="b-desc">{% icono "lupa" %} Descripción y síntomas</h2>
+  <section class="tarjeta enf-bloque enf-bloque-desc" aria-labelledby="b-desc">
+    <h2 id="b-desc"><span class="enf-bloque-ico">{% icono "lupa" %}</span> Descripción y síntomas</h2>
     <p>{{ e.descripcion|linebreaksbr }}</p>
   </section>
 
   <section class="tarjeta enf-bloque enf-bloque-alerta" aria-labelledby="b-afecta">
-    <h2 id="b-afecta">{% icono "escudo" %} Cómo afecta al cultivo</h2>
+    <h2 id="b-afecta"><span class="enf-bloque-ico">{% icono "escudo" %}</span> Cómo afecta al cultivo</h2>
     <p>{{ e.como_afecta|linebreaksbr }}</p>
   </section>
 
   <section class="tarjeta enf-bloque enf-bloque-control" aria-labelledby="b-combatir">
-    <h2 id="b-combatir">{% icono "check" %} Cómo combatirla</h2>
+    <h2 id="b-combatir"><span class="enf-bloque-ico">{% icono "check" %}</span> Cómo combatirla</h2>
     <p>{{ e.como_combatir|linebreaksbr }}</p>
   </section>
 </div>
 
-<p class="sec mt-4">Ante dudas o si la enfermedad avanza rápido, envíe una foto a su agrónomo para confirmar la dosis exacta según su parcela.</p>
+<p class="enf-aviso">Ante dudas o si la enfermedad avanza rápido, envíe una foto a su agrónomo para confirmar la dosis exacta según su parcela.</p>
 
 {% if galeria|length > 1 or es_tecnico %}
 <section class="mt-5" aria-labelledby="t-galeria">

@@ -4,7 +4,7 @@
 {% if es_dueno %}<p class="volver"><a href="{% url 'productor:inicio' %}">{% icono "atras" %}Volver</a></p>
 {% else %}<p class="volver"><a href="{% url 'agronomo:productor' ciclo.productor_id %}">{% icono "atras" %}Volver</a></p>{% endif %}
 
-<h1>{{ ciclo.cultivo|emoji }} {{ ciclo.cultivo }} <small class="sec">{% if ciclo.variedad %}· {{ ciclo.variedad }}{% endif %}</small></h1>
+<header class="cab-foto"><h1>{{ ciclo.cultivo|emoji }} {{ ciclo.cultivo }} <small class="sec">{% if ciclo.variedad %}· {{ ciclo.variedad }}{% endif %}</small></h1></header>
 <p class="sec">{{ ciclo.parcela.nombre }} · {{ ciclo.superficie_ha }} ha ·
   {% if ciclo.cultivo.tipo_inicio == 'trasplante' %}trasplante{% else %}siembra{% endif %} el {{ ciclo.fecha_inicio|date:"d/m/Y" }}
   {% if ciclo.origen_plantin %}({{ ciclo.get_origen_plantin_display|lower }}){% endif %}</p>

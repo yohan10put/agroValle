@@ -1,22 +1,13 @@
-{% extends "base.html" %}{% load agro %}
+{% extends "base.html" %}{% load agro static %}
 {% block titulo %}Enfermedades de cultivos{% endblock %}
 {% block contenido %}
 <section aria-labelledby="t-enf">
-  <div class="seccion-cab seccion-cab-accion">
-    <div>
-      <span class="eyebrow">Sanidad vegetal</span>
-      <h1 id="t-enf">Enfermedades y plagas</h1>
-      <p class="seccion-sub">Identifique síntomas por cultivo, cómo afectan la producción y cómo combatirlas a tiempo.</p>
-    </div>
-    <div class="botones">
-      <a class="btn" href="{% url 'enfermedades:diagnosticar' %}{% if cultivo_elegido %}?cultivo={{ cultivo_elegido }}{% endif %}">{% icono "lupa" %} Analizar foto</a>
-      {% if es_tecnico %}
-      <a class="btn petrol chico" href="{% url 'enfermedades:gestion' %}">Gestionar enfermedades</a>
-      {% endif %}
-    </div>
-  </div>
+  <header class="hero-foto" style="--hero-foto: url('{% static 'img/banners/torre-valle.jpg' %}')">
+    <h1 id="t-enf">Enfermedades y plagas</h1>
+    {% if es_tecnico %}<a class="btn petrol chico" href="{% url 'enfermedades:gestion' %}">Gestionar enfermedades</a>{% endif %}
+  </header>
 
-  <form method="get" class="mercado-filtros" role="search">
+  <form method="get" class="mercado-filtros barra-unica" role="search">
     {% if cultivo_elegido %}<input type="hidden" name="cultivo" value="{{ cultivo_elegido }}">{% endif %}
     <label class="visualmente-oculto" for="enf-q">Buscar enfermedad o síntoma</label>
     <input type="search" id="enf-q" name="q" value="{{ texto }}" placeholder="Buscar por nombre, síntoma o tratamiento">
@@ -26,6 +17,7 @@
       {% for val, etq in tipos %}<option value="{{ val }}" {% if val == tipo_elegido %}selected{% endif %}>{{ etq }}</option>{% endfor %}
     </select>
     <button class="btn sec2" type="submit">{% icono "lupa" %} Buscar</button>
+    <a class="btn" href="{% url 'enfermedades:diagnosticar' %}{% if cultivo_elegido %}?cultivo={{ cultivo_elegido }}{% endif %}">{% icono "lupa" %} Analizar foto</a>
     {% if hay_filtros %}<a class="mercado-limpiar" href="{% url 'enfermedades:lista' %}">Quitar filtros</a>{% endif %}
   </form>
 

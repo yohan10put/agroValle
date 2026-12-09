@@ -112,6 +112,7 @@ def menu(request):
             ("Consultas", reverse("consultas:lista"), "chat"),
             ("Parcelas", reverse("productor:parcelas"), "mapa"),
             ("Ofertas", reverse("productor:ofertas"), "canasta"),
+            ("Mi historial", reverse("productor:historial"), "lista"),
             ("Portada", reverse("publico:inicio"), "hoja"),
         ]
     else:
@@ -123,6 +124,8 @@ def menu(request):
         ]
     contexto["menu_items"] = _marcar(request, items)
     contexto["rol"] = u.rol if not u.is_superuser else "admin"
+    # Barra lateral (como la del administrador): admin y productor.
+    contexto["usa_sidebar"] = contexto["rol"] in ("admin", "productor")
     return contexto
 
 

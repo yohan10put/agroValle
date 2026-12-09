@@ -8,16 +8,16 @@
   <link rel="manifest" href="{% url 'manifest' %}">
   <link rel="icon" href="{% static 'img/icono.svg' %}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{% static 'img/icono-192.png' %}">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261209m">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261209u">
   <script src="{% static 'js/htmx.min.js' %}" defer></script>
   <script src="{% static 'js/app.js' %}?v=20261209a" defer></script>
   {% if rol == "agronomo" or rol == "admin" %}<script src="{% static 'js/registrar-flotante.js' %}" defer></script>{% endif %}
 </head>
-<body hx-boost="{% if user.is_authenticated and rol == 'admin' %}false{% else %}true{% endif %}" data-rol="{{ rol|default:'' }}" data-usuario="{{ user.pk|default:'' }}"{% if user.is_authenticated and rol == "admin" and request.resolver_match.namespace != "publico" %} class="admin-shell"{% endif %}>
-{% if user.is_authenticated and rol == "admin" and request.resolver_match.namespace != "publico" %}
+<body hx-boost="{% if user.is_authenticated and usa_sidebar %}false{% else %}true{% endif %}" data-rol="{{ rol|default:'' }}" data-usuario="{{ user.pk|default:'' }}"{% if user.is_authenticated and usa_sidebar and request.resolver_match.namespace != "publico" %} class="admin-shell"{% endif %}>
+{% if user.is_authenticated and usa_sidebar and request.resolver_match.namespace != "publico" %}
   <div class="admin-layout" id="admin-layout">
     <div class="admin-velo" id="admin-velo" hidden></div>
-    <aside class="admin-sidebar" id="admin-sidebar" aria-label="Menú lateral de administración">
+    <aside class="admin-sidebar" id="admin-sidebar" aria-label="Menú lateral">
       <button type="button" class="admin-side-cerrar" id="btn-admin-cerrar" aria-label="Contraer o cerrar menú">{% icono "cerrar" %}</button>
       <div class="admin-perfil">
         <a class="admin-avatar" href="{% url 'cuentas:perfil' %}" title="Cambiar foto de perfil">
@@ -28,7 +28,7 @@
           <span class="visualmente-oculto">Cambiar foto de perfil</span>
         </a>
         <strong class="admin-perfil-nombre">{{ user.get_full_name|default:user.username }}</strong>
-        <span class="admin-perfil-rol">Administrador · {{ sitio.nombre }}</span>
+        <span class="admin-perfil-rol">{% if rol == "admin" %}Administrador{% else %}{{ user.get_rol_display }}{% endif %} · {{ sitio.nombre }}</span>
       </div>
 
       <nav class="admin-nav" aria-label="Módulos del sistema">
@@ -63,23 +63,30 @@
             {% icono "menu" %}
           </button>
           <div class="admin-topbar-titulo">
+            {% if rol == "admin" %}
             <span class="admin-topbar-ruta">Administración</span>
             <h1 class="admin-topbar-marca">{% block admin_titulo %}{% for i in admin_menu_items %}{% if i.activo %}{{ i.texto }}{% endif %}{% endfor %}{% endblock %}</h1>
             <span class="admin-topbar-sub">{% block admin_subtitulo %}{{ sitio.nombre }} · Vallegrande{% endblock %}</span>
+            {% else %}
+            <span class="admin-topbar-ruta">{{ user.get_rol_display }}</span>
+            <p class="admin-topbar-marca">{{ sitio.nombre }}</p>
+            {% endif %}
           </div>
         </div>
         <div class="admin-topbar-der">
+          {% if rol == "admin" %}
           <form method="get" action="{% url 'panel:productores' %}" class="admin-search-top" role="search">
             <input type="search" name="q" placeholder="Buscar productor..." aria-label="Buscar productor">
             <button type="submit" aria-label="Buscar">{% icono "lupa" %}</button>
           </form>
+          {% endif %}
           <a class="admin-top-campana" href="{% url 'alertas:bandeja' %}" aria-label="Avisos{% if n_avisos %}: {{ n_avisos }} sin leer{% endif %}">
             {% icono "campana" %}
             {% if n_avisos %}<span class="admin-badge rosa">{% if n_avisos > 99 %}99+{% else %}{{ n_avisos }}{% endif %}</span>{% endif %}
           </a>
           <a class="admin-top-usuario" href="{% url 'cuentas:perfil' %}" aria-label="Mi perfil">
             <span class="admin-top-foto">{% if user.foto %}<img src="{{ user.foto.url }}" alt="" onerror="this.parentNode.textContent='{{ user.iniciales|escapejs }}'">{% else %}{{ user.iniciales }}{% endif %}</span>
-            <span class="admin-top-nombre"><strong>{{ user.first_name|default:user.username }}</strong><small>Administrador</small></span>
+            <span class="admin-top-nombre"><strong>{{ user.first_name|default:user.username }}</strong><small>{% if rol == "admin" %}Administrador{% else %}{{ user.get_rol_display }}{% endif %}</small></span>
           </a>
         </div>
       </header>
@@ -129,14 +136,14 @@
 {% endif %}
 
   <div id="estado-conexion" class="estado-conexion" hidden></div>
-  <main class="{% if user.is_authenticated and rol == "admin" and request.resolver_match.namespace != "publico" %}admin-contenido-wrap{% else %}principal{% endif %}">
-    {% if not user.is_authenticated or rol != "admin" or request.resolver_match.namespace == "publico" %}<div class="cont contenido">{% endif %}
+  <main class="{% if user.is_authenticated and usa_sidebar and request.resolver_match.namespace != "publico" %}admin-contenido-wrap{% if rol != "admin" %} contenido-sencillo{% endif %}{% else %}principal{% endif %}">
+    {% if not user.is_authenticated or not usa_sidebar or request.resolver_match.namespace == "publico" %}<div class="cont contenido">{% endif %}
       <div class="avisos-pagina">{% for m in messages %}<div class="aviso {{ m.tags }}" role="{% if m.level >= 40 %}alert{% else %}status{% endif %}">{{ m }}</div>{% endfor %}</div>
       {% block contenido %}{% endblock %}
-    {% if not user.is_authenticated or rol != "admin" or request.resolver_match.namespace == "publico" %}</div>{% endif %}
+    {% if not user.is_authenticated or not usa_sidebar or request.resolver_match.namespace == "publico" %}</div>{% endif %}
   </main>
 
-{% if user.is_authenticated and rol == "admin" and request.resolver_match.namespace != "publico" %}
+{% if user.is_authenticated and usa_sidebar and request.resolver_match.namespace != "publico" %}
   <footer class="admin-pie">
         <span>© {% now "Y" %} {{ sitio.nombre }} · Vallegrande</span>
         {% if roles_rapidos %}
