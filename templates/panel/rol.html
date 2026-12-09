@@ -26,7 +26,7 @@
       <ul class="rol-personas">
         {% for u in personas %}
         <li class="{% if not u.is_active %}inactivo{% endif %}">
-          <span class="admin-top-foto rol-foto">{% if u.foto %}<img src="{{ u.foto.url }}" alt="">{% else %}{{ u.iniciales }}{% endif %}</span>
+          <span class="admin-top-foto rol-foto">{% if u.foto %}<img src="{{ u.foto.url }}" alt="" onerror="this.parentNode.textContent='{{ u.iniciales|escapejs }}'">{% else %}{{ u.iniciales }}{% endif %}</span>
           <span class="rol-persona-dat"><strong>{{ u }}</strong><small>Usuario {{ u.username }}{% if not u.is_active %} · inactivo{% endif %}{% if u.pk == user.pk %} · usted{% endif %}</small></span>
           {% if otros_roles and u.pk != user.pk %}
           <form method="post" action="{% url 'panel:persona_rol' u.pk %}" class="rol-mover">{% csrf_token %}

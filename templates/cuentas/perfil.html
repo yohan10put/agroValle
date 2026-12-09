@@ -7,7 +7,7 @@
   <section class="tarjeta perfil-tarjeta" aria-labelledby="t-perfil">
     <div class="perfil-cab">
       <div class="perfil-foto-grande" id="perfil-vista">
-        {% if user.foto %}<img src="{{ user.foto.url }}" alt="Foto de perfil de {{ user }}">
+        {% if user.foto %}<img src="{{ user.foto.url }}" alt="Foto de perfil de {{ user }}" onerror="var s=document.createElement('span');s.className='perfil-iniciales';s.setAttribute('aria-hidden','true');s.textContent='{{ user.iniciales|escapejs }}';this.replaceWith(s)">
         {% else %}<span class="perfil-iniciales" aria-hidden="true">{{ user.iniciales }}</span>{% endif %}
       </div>
       <div>
