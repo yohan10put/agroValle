@@ -71,6 +71,7 @@ if DEBUG:
     # en ventanas de Chrome distintas, por ejemplo http://admin.localhost:8000 y http://productor.localhost:8000
     ALLOWED_HOSTS.append(".localhost")
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+CSRF_FAILURE_VIEW = "apps.cuentas.errores.fallo_csrf"
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -95,6 +96,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "apps.cuentas.middleware.PaginaErrorSimpleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
