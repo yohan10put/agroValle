@@ -92,7 +92,6 @@ agronomo = [
     path("cultivos/<int:pk>/etapas/<int:etapa_id>/editar/", catalogo.etapa_editar, name="etapa_editar"),
     path("cultivos/<int:pk>/actividades/nueva/", catalogo.actividad_form, name="actividad_nueva"),
     path("cultivos/<int:pk>/actividades/<int:actividad_id>/", catalogo.actividad_form, name="actividad_editar"),
-    path("cultivos/<int:pk>/variedades/nueva/", catalogo.variedad_nueva, name="variedad_nueva"),
     path("cultivos/<int:pk>/eliminar/<str:tipo>/<int:obj_id>/", catalogo.eliminar, name="eliminar"),
     path("cultivos/<int:pk>/enviar/", catalogo.enviar_revision, name="enviar_revision"),
 ]

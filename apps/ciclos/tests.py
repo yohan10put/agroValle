@@ -307,18 +307,17 @@ class CultivoNuevoTests(Base):
             self.assertContains(r, "Ya existe el cultivo")
         self.assertEqual(Cultivo.objects.count(), 1)
 
-    def test_variedad_repetida_se_muestra_junto_al_campo(self):
+    def test_variedades_se_ven_pero_no_se_agregan(self):
+        """Por ahora el agrónomo no agrega variedades: solo ve las que hay."""
         from apps.catalogo.models import Variedad
 
         Variedad.objects.create(cultivo=self.cultivo, nombre="Blanco")
         self.client.force_login(self.agro)
-        url = reverse("agronomo:variedad_nueva", args=[self.cultivo.pk])
-        r = self.client.post(url, {"nombre": "BLANCO"})
-        self.assertContains(r, "ya existe en este cultivo")
-        self.assertContains(r, 'aria-invalid="true"')
-        r = self.client.post(url, {"nombre": ""})
-        self.assertContains(r, 'class="err"')
-        self.assertRedirects(self.client.get(url), reverse("agronomo:cultivo", args=[self.cultivo.pk]))
+        r = self.client.get(reverse("agronomo:cultivo", args=[self.cultivo.pk]))
+        self.assertContains(r, "Blanco")
+        self.assertNotContains(r, "Agregar variedad")
+        r = self.client.post(f"/agronomo/cultivos/{self.cultivo.pk}/variedades/nueva/", {"nombre": "Nueva"})
+        self.assertEqual(r.status_code, 404)
         self.assertEqual(Variedad.objects.count(), 1)
 
     def test_fechas_fuera_de_rango_avisan(self):

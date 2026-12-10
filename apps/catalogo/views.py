@@ -19,7 +19,6 @@ from .forms import (
     EtapaPasoForm,
     EtapasNuevasFormSet,
     RevisionForm,
-    VariedadForm,
 )
 from .models import Actividad, Cultivo, Etapa, Variedad
 
@@ -164,7 +163,7 @@ def calcular_duraciones(etapas):
     return 0, False
 
 
-def pagina_cultivo(request, cultivo, form_var=None):
+def pagina_cultivo(request, cultivo):
     etapas = list(cultivo.etapas.prefetch_related("actividades"))
     dias_total, por_actividades = calcular_duraciones(etapas)
     contexto = {
@@ -174,7 +173,6 @@ def pagina_cultivo(request, cultivo, form_var=None):
         "dias_total": dias_total,
         "por_actividades": por_actividades,
         "variedades": cultivo.variedades.all(),
-        "form_var": form_var or VariedadForm(),
     }
     return render(request, "agronomo/cultivo.html", contexto)
 
@@ -348,25 +346,6 @@ def eliminar(request, pk, tipo, obj_id):
     if volver.startswith("etapa-") and volver[6:].isdigit() and cultivo.etapas.filter(pk=volver[6:]).exists():
         return redirect("agronomo:etapa_ver", pk=pk, etapa_id=int(volver[6:]))
     return redirect("agronomo:cultivo", pk=pk)
-
-
-@solo_agronomo
-def variedad_nueva(request, pk):
-    cultivo = get_object_or_404(Cultivo, pk=pk)
-    if request.method != "POST":  # p. ej. al recargar tras un error: volver a la ficha
-        return redirect("agronomo:cultivo", pk=pk)
-    form = VariedadForm(request.POST)
-    if form.is_valid():
-        v = form.save(commit=False)
-        v.cultivo = cultivo
-        if Variedad.objects.filter(cultivo=cultivo, nombre__iexact=v.nombre).exists():
-            form.add_error("nombre", f"La variedad «{v.nombre}» ya existe en este cultivo.")
-        else:
-            v.save()
-            messages.success(request, "Variedad agregada.")
-            return redirect("agronomo:cultivo", pk=pk)
-    # Se vuelve a mostrar la página con el error junto al campo (antes se perdía).
-    return pagina_cultivo(request, cultivo, form_var=form)
 
 
 @solo_agronomo

@@ -108,15 +108,6 @@
       {% endfor %}
     </ul>
     {% else %}<p class="cd-sin">Sin variedades registradas.</p>{% endif %}
-    {% if not user.es_admin %}
-    <form method="post" action="{% url 'agronomo:variedad_nueva' cultivo.pk %}" class="cd-var-form" hx-boost="false">
-      {% csrf_token %}
-      <input type="text" name="nombre" id="id_var_nombre" placeholder="Nombre de la variedad" aria-label="Nombre de la nueva variedad" required maxlength="{{ form_var.fields.nombre.max_length }}" value="{{ form_var.nombre.value|default:'' }}"{% if form_var.nombre.errors %} aria-invalid="true" aria-describedby="id_var_nombre_error"{% endif %}>
-      <input type="text" name="descripcion" placeholder="Descripción (opcional)" aria-label="Descripción de la variedad" maxlength="{{ form_var.fields.descripcion.max_length|default:'' }}" value="{{ form_var.descripcion.value|default:'' }}"{% if form_var.descripcion.errors %} aria-invalid="true"{% endif %}>
-      <button class="btn sec2 chico cd-btn" type="submit">{% icono "mas" %}Agregar variedad</button>
-    </form>
-    {% if form_var.errors %}<div class="err" id="id_var_nombre_error">{% for campo in form_var %}{% for e in campo.errors %}<p>{{ e }}</p>{% endfor %}{% endfor %}</div>{% endif %}
-    {% endif %}
   </section>
 </div>
 </div>
