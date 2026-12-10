@@ -6299,3 +6299,5 @@ h1 .cul-mini { width: 1.3em; height: 1.3em; vertical-align: -0.25em; }
 .gc-etapa-con-foto { display: flex !important; align-items: center; gap: 10px; }
 .gc-etapa-con-foto strong { display: block; }
 .pi-tarea-foto { flex: none; width: 40px; height: 40px; border-radius: 10px; object-fit: cover; }
+.cul-mini.con-fondo { object-fit: cover !important; border-radius: 50%; }
+.cul-mini.llena.con-fondo { width: 100% !important; height: 100% !important; border-radius: inherit; }

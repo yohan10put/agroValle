@@ -77,6 +77,8 @@ def dias_texto(dia):
     return f"Día {dia}"
 
 
+TRANSPARENTES = (".png", ".webp", ".svg")  # fotos sin fondo (recortadas)
+
 # Cultivos con ilustración propia en static/img/cultivos/<slug>.svg
 ILUSTRADOS = set(EMOJIS)
 
@@ -132,12 +134,13 @@ def cultivo_figura(cultivo, perezosa=True):
     carga = "lazy" if perezosa else "eager"
     imagen = getattr(cultivo, "imagen", None)
     slug = getattr(cultivo, "slug", "")
-    if imagen:
-        if not imagen.name.lower().endswith((".png", ".webp", ".svg")):
-            return format_html('<img class="foto-cubre" src="{}" alt="" loading="{}">', imagen.url, carga)
+    if imagen and imagen.name.lower().endswith(TRANSPARENTES):
         foto = imagen.url
     else:
+        # Una foto recortada (sin fondo) se ve mejor que una JPG con fondo.
         foto = _foto_estatica(slug)
+        if not foto and imagen:
+            return format_html('<img class="foto-cubre" src="{}" alt="" loading="{}">', imagen.url, carga)
     if foto:
         return format_html(
             '<span class="flotante flotante-foto"><img class="fruto fruto-foto" src="{}" alt="" loading="{}"></span>',
@@ -172,10 +175,15 @@ def cultivo_foto(cultivo):
     if not cultivo:
         return ""
     imagen = getattr(cultivo, "imagen", None)
-    if imagen:
-        return imagen.url
     slug = getattr(cultivo, "slug", "")
-    return _foto_estatica(slug) or (static(f"img/cultivos/{slug}.svg") if slug in ILUSTRADOS else "")
+    if imagen and imagen.name.lower().endswith(TRANSPARENTES):
+        return imagen.url
+    # Foto recortada del sistema → foto subida con fondo (JPG) → ilustración.
+    return (
+        _foto_estatica(slug)
+        or (imagen.url if imagen else "")
+        or (static(f"img/cultivos/{slug}.svg") if slug in ILUSTRADOS else "")
+    )
 
 
 @register.simple_tag
@@ -183,6 +191,8 @@ def cultivo_mini(cultivo, clase=""):
     """Foto pequeña del cultivo para poner junto a su nombre (o el emoji si no tiene foto)."""
     src = cultivo_foto(cultivo)
     if src:
+        if not src.lower().split("?")[0].endswith(TRANSPARENTES):
+            clase = f"{clase} con-fondo"  # foto rectangular: se recorta en círculo y llena el espacio
         return format_html('<img class="cul-mini {}" src="{}" alt="" loading="lazy">', clase, src)
     return format_html('<span class="cul-mini-emoji {}" aria-hidden="true">{}</span>', clase, emoji(cultivo))
 

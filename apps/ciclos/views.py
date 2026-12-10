@@ -223,10 +223,12 @@ def ciclo(request, pk):
         ids = [r.pk for r in etapa_actual["registros"]]
         actual_n = ids.index(actual.pk) + 1 if actual.pk in ids else 0
 
-    from apps.catalogo.templatetags.agro import _foto_estatica, imagenes_etapas
+    from apps.catalogo.templatetags.agro import imagenes_etapas
 
     fotos_etapa = imagenes_etapas(c.cultivo)
-    foto_cultivo = c.cultivo.imagen.url if c.cultivo.imagen else _foto_estatica(c.cultivo.slug)
+    from apps.catalogo.templatetags.agro import cultivo_foto
+
+    foto_cultivo = cultivo_foto(c.cultivo)
     for e in etapas:
         e["imagen"] = fotos_etapa.get(e["orden"], "")
     etapa_vista = next((e for e in etapas if e["orden"] == etapa_activa_orden), None)
