@@ -49,6 +49,7 @@
             {% if a.descripcion %}<p>{{ a.descripcion }}</p>{% endif %}
             {% if a.insumos or a.dosis %}<p class="rev-insumo"><b>Insumos:</b> {{ a.insumos|default:"—" }}{% if a.dosis %} · <b>Dosis:</b> {{ a.dosis }}{% endif %}</p>{% endif %}
             {% if a.recomendaciones %}<p class="rev-consejo">💡 {{ a.recomendaciones }}</p>{% endif %}
+            {% if a.datos_clave %}<p class="rev-consejo">📌 {{ a.datos_clave|linebreaksbr }}</p>{% endif %}
           </div>
         </li>
         {% empty %}

@@ -181,6 +181,7 @@ class Cultivo(models.Model):
                             "insumos": a.insumos,
                             "dosis": a.dosis,
                             "recomendaciones": a.recomendaciones,
+                            "datos_clave": a.datos_clave,
                             "foto": a.foto.url if a.foto else "",
                         }
                         for a in etapa.actividades.order_by("dia_relativo", "orden", "id")
@@ -264,6 +265,11 @@ class Actividad(models.Model):
     insumos = models.CharField(max_length=200, blank=True)
     dosis = models.CharField(max_length=200, blank=True)
     recomendaciones = models.TextField(blank=True)
+    datos_clave = models.TextField(
+        "datos clave",
+        blank=True,
+        help_text="Lo importante de saber para esta tarea, un dato por línea. Lo ve el productor al hacerla.",
+    )
     foto = models.ImageField(upload_to="actividades/", blank=True)
 
     class Meta:

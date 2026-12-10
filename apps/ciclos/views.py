@@ -19,7 +19,6 @@ from apps.cuentas.models import Usuario
 from apps.cuentas.permisos import puede_ver_productor, rol_requerido, solo_productor
 
 from .forms import ConfirmarActividadForm, CosechaForm, EmpezarCicloForm, GastoForm, ParcelaForm, VentaForm
-from .guia import datos_clave
 from .gastos import CLAVES_TIPO, TIPOS as TIPOS_GASTO
 from .models import CicloCultivo, GastoActividad, Parcela, RegistroActividad, hoy
 
@@ -197,11 +196,11 @@ def ciclo(request, pk):
         from apps.catalogo.models import Actividad
 
         cat = Actividad.objects.filter(pk=actual.actividad_id).first()
-        for campo in ("descripcion", "insumos", "dosis", "recomendaciones"):
+        for campo in ("descripcion", "insumos", "dosis", "recomendaciones", "datos_clave"):
             if not act_plan.get(campo) and cat is not None:
                 act_plan[campo] = getattr(cat, campo)
     act_pasos = _pasos(act_plan.get("descripcion", ""))
-    datos = datos_clave(c.cultivo.slug, actual.nombre) if actual else None
+    datos = _lineas(act_plan.get("datos_clave", ""))
     form_actual = (
         ConfirmarActividadForm(instance=actual)
         if actual and es_dueno and c.estado == CicloCultivo.Estado.ACTIVO
@@ -241,6 +240,21 @@ def ciclo(request, pk):
             "etapa_actual": etapa_actual,
         },
     )
+
+
+def _datos_clave_de(ciclo, actividad_id):
+    """Datos clave de la copia del plan o, si no los trae, de la actividad del catálogo."""
+    texto = (ciclo.actividad_plan(actividad_id) or {}).get("datos_clave", "")
+    if not texto:
+        from apps.catalogo.models import Actividad
+
+        texto = Actividad.objects.filter(pk=actividad_id).values_list("datos_clave", flat=True).first() or ""
+    return texto
+
+
+def _lineas(texto):
+    """Una entrada por línea, sin viñetas ni líneas vacías (datos clave del agrónomo)."""
+    return [ln.strip().lstrip("-•*·").strip() for ln in (texto or "").splitlines() if ln.strip().lstrip("-•*·").strip()]
 
 
 def _pasos(texto):
@@ -284,7 +298,7 @@ def actividad(request, pk, rid):
             "reg": reg,
             "act": c.actividad_plan(reg.actividad_id) or {},
             "form": form,
-            "datos_clave": datos_clave(c.cultivo.slug, reg.nombre),
+            "datos_clave": _lineas(_datos_clave_de(c, reg.actividad_id)),
         },
     )
 

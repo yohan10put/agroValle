@@ -142,12 +142,16 @@ class ActividadForm(forms.ModelForm):
             "insumos",
             "dosis",
             "recomendaciones",
+            "datos_clave",
             "foto",
             "orden",
         ]
         widgets = {
             "descripcion": forms.Textarea(attrs={"rows": 3}),
             "recomendaciones": forms.Textarea(attrs={"rows": 3}),
+            "datos_clave": forms.Textarea(
+                attrs={"rows": 4, "placeholder": "Arar de 20 a 30 cm.\npH ideal entre 5,5 y 6,0."}
+            ),
         }
 
     def __init__(self, *args, cultivo=None, **kwargs):

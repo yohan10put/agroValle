@@ -1,8 +1,7 @@
-{# Datos clave de la tarea (apps/ciclos/guia.py). Requiere `datos`. #}
+{# Datos clave de la tarea, escritos por el agrónomo en la actividad. Requiere `datos` (lista). #}
 {% if datos %}
 <section class="cx-datos">
-  <h4>📌 {{ datos.titulo }}</h4>
-  {% if datos.cifras %}<div class="cx-cifras">{% for nombre, valor in datos.cifras %}<span><small>{{ nombre }}</small><b>{{ valor }}</b></span>{% endfor %}</div>{% endif %}
-  <ul>{% for d in datos.datos %}<li>{{ d }}</li>{% endfor %}</ul>
+  <h4>📌 Datos clave</h4>
+  <ul>{% for d in datos %}<li>{{ d }}</li>{% endfor %}</ul>
 </section>
 {% endif %}

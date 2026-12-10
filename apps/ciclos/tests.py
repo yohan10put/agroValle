@@ -432,6 +432,17 @@ class VistasTests(Base):
         self.assertRedirects(r, reverse("productor:ciclo", args=[c.pk]))
         self.assertEqual(self.client.get(reverse("productor:ciclo", args=[c.pk])).context["actual"].pk, segunda.pk)
 
+    def test_datos_clave_los_escribe_el_agronomo(self):
+        c = self.nuevo_ciclo()
+        self.client.force_login(self.prod)
+        url = reverse("productor:ciclo", args=[c.pk])
+        self.assertNotContains(self.client.get(url), "Datos clave")
+        Actividad.objects.filter(nombre="Sembrar").update(datos_clave="- Arar de 20 a 30 cm\n\npH entre 5,5 y 6")
+        r = self.client.get(url)
+        self.assertContains(r, "📌 Datos clave")
+        self.assertContains(r, "<li>Arar de 20 a 30 cm</li>", html=True)
+        self.assertContains(r, "<li>pH entre 5,5 y 6</li>", html=True)
+
     def test_pasos_de_la_actividad(self):
         from .views import _pasos
 
