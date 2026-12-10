@@ -9,6 +9,7 @@ from django.urls import reverse
 from apps.catalogo.models import Actividad, Comunidad, Cultivo, Etapa, Zona
 from apps.cuentas.models import Usuario
 
+from .forms import leer_gastos
 from .gastos import cuentas_del_ciclo, tipo_de_concepto
 from .models import CicloCultivo, GastoActividad, Parcela
 
@@ -683,3 +684,79 @@ class AdminSoloObservaTests(Base):
         self.client.force_login(self.agro)
         r = self.client.post(reverse("panel:observar", args=[self.cultivo.pk]), {"comentario": "x"})
         self.assertEqual(r.status_code, 403)
+
+
+class PaginaGastosTests(Base):
+    """Página «Gastos» del menú del productor: todo por parcela y siembra, con descarga."""
+
+    def setUp(self):
+        super().setUp()
+        self.c = self.nuevo_ciclo()
+        self.client.force_login(self.prod)
+        GastoActividad.objects.create(ciclo=self.c, etapa_orden=1, etapa_nombre="Siembra", tipo="insumos",
+                                      concepto="Semilla", cantidad=2, costo_unitario=50, fecha=INICIO)
+        GastoActividad.objects.create(ciclo=self.c, etapa_orden=2, etapa_nombre="Labores", tipo="mano_obra",
+                                      concepto="Peones", cantidad=3, costo_unitario=80, fecha=INICIO)
+
+    def test_menu_y_pagina_con_totales(self):
+        url = reverse("productor:mis_gastos")
+        r = self.client.get(url)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, f'href="{url}"')  # enlace en el menú lateral
+        self.assertEqual(r.context["total"], 340)
+        [p] = r.context["parcelas"]
+        self.assertEqual((p["parcela"], p["total"], len(p["siembras"])), (self.c.parcela, 340, 1))
+        self.assertContains(r, "Semilla")
+        self.assertContains(r, reverse("productor:mis_gastos_csv"))
+
+    def test_descarga_csv_con_subtotales(self):
+        r = self.client.get(reverse("productor:mis_gastos_csv"))
+        self.assertEqual(r["Content-Type"], "text/csv; charset=utf-8")
+        self.assertIn("attachment", r["Content-Disposition"])
+        texto = r.content.decode("utf-8-sig")
+        self.assertIn("Semilla", texto)
+        self.assertIn("Total de la siembra (2 gastos);;;340,00", texto)
+        self.assertIn("TOTAL DE LA PARCELA;;;340,00", texto)
+        self.assertIn("TOTAL GENERAL;;;340,00", texto)
+
+    def test_solo_ve_sus_gastos(self):
+        otro = Usuario.objects.create_user("72222222", password="x123456", rol="productor")
+        self.client.force_login(otro)
+        r = self.client.get(reverse("productor:mis_gastos"))
+        self.assertEqual(r.context["total"], 0)
+        self.assertNotIn("Semilla", self.client.get(reverse("productor:mis_gastos_csv")).content.decode("utf-8-sig"))
+        self.client.force_login(self.agro)
+        self.assertEqual(self.client.get(reverse("productor:mis_gastos")).status_code, 403)
+
+    def test_en_el_cultivo_se_agrega_y_vuelve_al_cultivo(self):
+        ciclo_url = reverse("productor:ciclo", args=[self.c.pk])
+        r = self.client.get(ciclo_url)
+        self.assertContains(r, 'id="dlg-gasto-nuevo"')
+        self.assertContains(r, reverse("productor:mis_gastos") + f"?ciclo={self.c.pk}")
+        with mock.patch("apps.ciclos.forms.hoy", return_value=date(2026, 9, 10)):
+            r = self.client.post(
+                reverse("productor:gastos", args=[self.c.pk]),
+                {"accion": "gasto", "volver": "ciclo", "etapa": "1", "tipo": "transporte", "concepto": "Flete",
+                 "cantidad": "1", "costo_unitario": "40", "fecha": "2026-09-05"},
+            )
+        self.assertRedirects(r, ciclo_url)
+        self.assertEqual(self.c.gasto_total(), 380)
+
+
+class SoloNumerosTests(TestCase):
+    def test_filas_de_gastos_rechazan_letras(self):
+        for cantidad, costo in (("2a", "10"), ("1", "1e3"), ("1", "NaN"), ("abc", "5"), ("1", "-5")):
+            filas, errores = leer_gastos(_Datos(cantidad, costo))
+            self.assertEqual(filas, [], (cantidad, costo))
+            self.assertTrue(errores)
+        filas, errores = leer_gastos(_Datos("2,5", "10.50"))
+        self.assertEqual(errores, [])
+        self.assertEqual(str(filas[0][1]), "2.50")
+
+
+class _Datos:
+    def __init__(self, cantidad, costo):
+        self.d = {"gasto_concepto": ["Peones"], "gasto_cantidad": [cantidad], "gasto_costo": [costo]}
+
+    def getlist(self, clave):
+        return self.d.get(clave, [])

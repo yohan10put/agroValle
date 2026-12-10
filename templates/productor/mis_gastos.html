@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% load agro humanize %}
+{% block titulo %}Gastos{% endblock %}
+{% block contenido %}
+{# Todos los gastos del productor, por parcela y por siembra, con totales y descarga. #}
+<div class="gc mg">
+<header class="gc-cab">
+  <span class="gc-emoji" aria-hidden="true">💰</span>
+  <div>
+    <h1>Mis gastos</h1>
+    <small>Todo lo que gastó, ordenado por parcela y por siembra. Los gastos se anotan desde cada cultivo.</small>
+  </div>
+  {% if n_gastos %}<a class="rl-descarga" href="{% url 'productor:mis_gastos_csv' %}" hx-boost="false" download
+     title="Planilla con todos sus gastos y los totales. Se abre en Excel.">{% icono "descarga" %}<span>Descargar planilla<small>Excel · {{ n_gastos }} gasto{{ n_gastos|pluralize }}</small></span></a>{% endif %}
+</header>
+
+<section class="gc-cifras" aria-label="Resumen">
+  <div><small>Total gastado</small><b>{{ total|floatformat:"-2"|intcomma }} Bs</b></div>
+  <div><small>Parcelas</small><b>{{ parcelas|length }}</b></div>
+  <div><small>Siembras</small><b>{{ n_siembras }}</b></div>
+</section>
+
+{% for p in parcelas %}
+<section class="gc-tarjeta mg-parcela" aria-labelledby="mg-p{{ p.parcela.pk }}">
+  <h2 id="mg-p{{ p.parcela.pk }}">{% icono "mapa" %}{{ p.parcela.nombre }}<span class="mg-sub">{{ p.parcela.superficie_ha }} ha</span>
+    <b class="mg-total">{{ p.total|floatformat:"-2"|intcomma }} Bs</b></h2>
+  <ul class="gc-etapas">
+    {% for s in p.siembras %}{% with c=s.ciclo %}
+    <li id="ciclo-{{ c.pk }}">
+      <details class="gc-etapa"{% if not s.gastos %} data-vacia{% endif %}{% if abierto == c.pk %} open{% endif %}>
+        <summary>
+          <span class="gc-etapa-nom"><strong>{{ c.cultivo|emoji }} {{ c.cultivo }}{% if c.variedad %} · {{ c.variedad }}{% endif %}</strong>
+            <small>Sembrado el {{ c.fecha_inicio|date:"d/m/Y" }} · {{ c.get_estado_display|lower }} · {% if s.gastos %}{{ s.gastos|length }} gasto{{ s.gastos|length|pluralize }}{% else %}sin gastos{% endif %}</small></span>
+          <b class="gc-monto">{% if s.total %}{{ s.total|floatformat:"-2"|intcomma }} Bs{% else %}—{% endif %}</b>
+        </summary>
+        {% if s.gastos %}
+        <ul class="gc-items">
+          {% for g in s.gastos %}
+          <li>
+            <span class="gc-tipo t-{{ g.tipo }}" title="{{ g.get_tipo_display }}">{{ g.get_tipo_display }}</span>
+            <span class="gc-item-txt"><strong>{{ g.concepto }}</strong>
+              <small>{{ g.cantidad|floatformat:"-2" }} × {{ g.costo_unitario|floatformat:"-2" }} Bs{% if g.fecha %} · {{ g.fecha|date:"d/m/Y" }}{% endif %}{% if g.etapa_nombre %} · {{ g.etapa_nombre }}{% endif %}</small></span>
+            <b>{{ g.monto|floatformat:"-2"|intcomma }} Bs</b>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        <p class="mg-acc"><a href="{% url 'productor:ciclo' c.pk %}">{% icono "mas" %}Ir al cultivo para agregar gastos</a>
+          <a href="{% url 'productor:gastos' c.pk %}">{% icono "grafico" %}Por etapa{% if c.estado == 'cosechado' %}, cosecha y venta{% endif %}</a></p>
+      </details>
+    </li>
+    {% endwith %}{% endfor %}
+  </ul>
+</section>
+{% empty %}
+<p class="gc-vacio">Todavía no tiene gastos. Entre a uno de sus cultivos y use «Agregar gasto».</p>
+{% endfor %}
+
+{% if parcelas %}
+<p class="mg-general">Total general <b>{{ total|floatformat:"-2"|intcomma }} Bs</b></p>
+{% endif %}
+</div>
+{% endblock %}

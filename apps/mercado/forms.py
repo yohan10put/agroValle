@@ -55,7 +55,7 @@ class PedidoForm(forms.ModelForm):
         widgets = {
             "cantidad": forms.NumberInput(attrs={"inputmode": "decimal", "min": "0.1", "step": "0.1"}),
             "presupuesto": forms.NumberInput(attrs={"inputmode": "decimal", "min": "0", "step": "0.5"}),
-            "telefono": forms.TextInput(attrs={"inputmode": "tel"}),
+            "telefono": forms.TextInput(attrs={"inputmode": "tel", "pattern": r"[0-9 +\-().]*", "autocomplete": "tel"}),
         }
 
     def __init__(self, *args, usuario=None, **kwargs):

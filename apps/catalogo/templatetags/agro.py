@@ -29,6 +29,7 @@ ICONOS = {
     "cerrar": '<path d="M6 6l12 12M18 6L6 18"/>',
     "flecha": '<path d="M5 12h14M13 6l6 6-6 6"/>',
     "atras": '<path d="M15 6l-6 6 6 6"/>',
+    "billete": '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
     "descarga": '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/>',
     "lupa": '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
     "whatsapp": '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9.5 9.5c.3 1.6 1.4 3.2 3 4.1l1.2-1 2 .8-.4 1.6c-3 '

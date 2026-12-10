@@ -31,7 +31,13 @@ class ContrasenaSeguraMixin:
         return password
 
 
+SOLO_LETRAS_DE_TELEFONO = re.compile(r"[^\d\s+\-().]")
+PATRON_TELEFONO = r"[0-9 +\-().]*"  # para el atributo pattern del HTML
+
+
 def normalizar_celular(valor):
+    if SOLO_LETRAS_DE_TELEFONO.search(valor or ""):
+        raise forms.ValidationError("El celular solo lleva números, sin letras.")
     digitos = re.sub(r"\D", "", valor or "")
     if digitos.startswith("591") and len(digitos) == 11:
         digitos = digitos[3:]
@@ -40,10 +46,33 @@ def normalizar_celular(valor):
     return digitos
 
 
+def telefono_opcional(valor):
+    """Teléfono que puede quedar vacío: solo números (se aceptan espacios, guiones y +)."""
+    valor = (valor or "").strip()
+    if not valor:
+        return ""
+    if SOLO_LETRAS_DE_TELEFONO.search(valor):
+        raise forms.ValidationError("El celular solo lleva números, sin letras.")
+    digitos = re.sub(r"\D", "", valor)
+    if not 7 <= len(digitos) <= 12:
+        raise forms.ValidationError("Revise el número: debe tener entre 7 y 12 cifras.")
+    return digitos
+
+
+CAMPO_TELEFONO = forms.TextInput(attrs={"inputmode": "tel", "pattern": PATRON_TELEFONO, "autocomplete": "tel"})
+
+
+class TelefonoOpcionalMixin:
+    """Para formularios del modelo Usuario con el campo `telefono` (vacío o solo números)."""
+
+    def clean_telefono(self):
+        return telefono_opcional(self.cleaned_data.get("telefono"))
+
+
 class EntrarForm(AuthenticationForm):
     username = forms.CharField(
         label="Celular o usuario",
-        widget=forms.TextInput(attrs={"autofocus": True, "inputmode": "tel", "autocomplete": "username"}),
+        widget=forms.TextInput(attrs={"autofocus": True, "inputmode": "tel", "autocomplete": "username", "data-acepta-letras": True}),
     )
 
     def clean_username(self):
@@ -59,7 +88,7 @@ class RegistroProductorForm(ContrasenaSeguraMixin, forms.Form):
 
     first_name = forms.CharField(label="Nombre", max_length=60)
     last_name = forms.CharField(label="Apellidos", max_length=80)
-    telefono = forms.CharField(label="Celular (WhatsApp)", widget=forms.TextInput(attrs={"inputmode": "tel"}))
+    telefono = forms.CharField(label="Celular (WhatsApp)", widget=CAMPO_TELEFONO)
     comunidad = forms.ModelChoiceField(label="Comunidad", queryset=Comunidad.disponibles())
     password = forms.CharField(
         label="Contraseña", widget=forms.PasswordInput, help_text=AYUDA_CONTRASENA
@@ -67,7 +96,8 @@ class RegistroProductorForm(ContrasenaSeguraMixin, forms.Form):
     # Parcela inicial opcional (agiliza el registro en campo)
     parcela_nombre = forms.CharField(label="Nombre de la parcela", required=False, max_length=80)
     parcela_superficie = forms.DecimalField(
-        label="Superficie de la parcela (ha)", required=False, min_value=0.01, max_digits=8, decimal_places=2
+        label="Superficie de la parcela (ha)", required=False, min_value=0.01, max_digits=8, decimal_places=2,
+        widget=forms.NumberInput(attrs={"step": "0.01", "min": "0.01", "inputmode": "decimal"}),
     )
 
     def __init__(self, *args, **kwargs):
@@ -118,13 +148,14 @@ class RegistroProductorForm(ContrasenaSeguraMixin, forms.Form):
         return u
 
 
-class AgronomoForm(ContrasenaSeguraMixin, forms.ModelForm):
+class AgronomoForm(TelefonoOpcionalMixin, ContrasenaSeguraMixin, forms.ModelForm):
     password = forms.CharField(label="Contraseña inicial", widget=forms.PasswordInput, help_text=AYUDA_CONTRASENA)
 
     class Meta:
         model = Usuario
         fields = ["username", "first_name", "last_name", "telefono", "email"]
         labels = {"username": "Usuario (para iniciar sesión)", "email": "Correo"}
+        widgets = {"telefono": CAMPO_TELEFONO}
         help_texts = {"username": ""}
 
     field_order = ["first_name", "last_name", "username", "telefono", "email", "password"]
@@ -142,7 +173,7 @@ class AgronomoForm(ContrasenaSeguraMixin, forms.ModelForm):
         return u
 
 
-class AgronomoEditarForm(ContrasenaSeguraMixin, forms.ModelForm):
+class AgronomoEditarForm(TelefonoOpcionalMixin, ContrasenaSeguraMixin, forms.ModelForm):
     """Corregir los datos de un agrónomo. La contraseña solo cambia si se escribe una nueva."""
 
     password = forms.CharField(
@@ -156,6 +187,7 @@ class AgronomoEditarForm(ContrasenaSeguraMixin, forms.ModelForm):
         model = Usuario
         fields = ["first_name", "last_name", "username", "telefono", "email"]
         labels = {"username": "Usuario (para iniciar sesión)", "email": "Correo"}
+        widgets = {"telefono": CAMPO_TELEFONO}
         help_texts = {"username": ""}
 
     def __init__(self, *args, **kwargs):
@@ -229,7 +261,7 @@ class RegistroCompradorForm(ContrasenaSeguraMixin, forms.Form):
 
     first_name = forms.CharField(label="Nombre", max_length=60)
     last_name = forms.CharField(label="Apellidos", max_length=80, required=False)
-    telefono = forms.CharField(label="Celular (WhatsApp)", widget=forms.TextInput(attrs={"inputmode": "tel"}))
+    telefono = forms.CharField(label="Celular (WhatsApp)", widget=CAMPO_TELEFONO)
     password = forms.CharField(
         label="Contraseña", widget=forms.PasswordInput, help_text=AYUDA_CONTRASENA
     )
@@ -377,7 +409,7 @@ class RolForm(forms.ModelForm):
         return r
 
 
-class CuentaConRolForm(ContrasenaSeguraMixin, forms.ModelForm):
+class CuentaConRolForm(TelefonoOpcionalMixin, ContrasenaSeguraMixin, forms.ModelForm):
     """Crear la cuenta de una persona directamente con un rol."""
 
     password = forms.CharField(label="Contraseña inicial", widget=forms.PasswordInput, help_text=AYUDA_CONTRASENA)
@@ -386,6 +418,7 @@ class CuentaConRolForm(ContrasenaSeguraMixin, forms.ModelForm):
         model = Usuario
         fields = ["first_name", "last_name", "username", "telefono"]
         labels = {"first_name": "Nombre", "last_name": "Apellido", "username": "Usuario (para iniciar sesión)"}
+        widgets = {"telefono": CAMPO_TELEFONO}
         help_texts = {"username": ""}
 
     def __init__(self, *args, rol, **kwargs):

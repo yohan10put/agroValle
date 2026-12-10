@@ -1140,6 +1140,50 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
   else iniciar();
   document.addEventListener("htmx:afterSettle", iniciar);
+
+  // ------------------------------------------- 6) campos que solo llevan números
+  // Cantidades, precios, superficies y celulares: no dejan escribir letras.
+  // number/decimal → cifras y un punto o coma; numeric → solo cifras; tel → cifras, espacio, + - ( ).
+  // Un campo con data-acepta-letras (p. ej. «Celular o usuario») queda libre.
+  // El servidor vuelve a revisar todo; esto solo evita el error al escribir.
+  var CAMPO_NUMERO = "input[type=number], input[inputmode=decimal], input[inputmode=numeric], input[inputmode=tel]";
+  function permitidos(el) {
+    var modo = el.getAttribute("inputmode") || "";
+    if (modo === "tel") return /[^0-9 +\-().]/g;
+    if (modo === "numeric") return /[^0-9]/g;
+    return /[^0-9.,]/g;
+  }
+  function campoNumero(el) {
+    return el && el.matches && el.matches(CAMPO_NUMERO) && !el.hasAttribute("data-acepta-letras");
+  }
+  document.addEventListener("beforeinput", function (e) {
+    var el = e.target;
+    if (!campoNumero(el) || !e.data) return;
+    var malo = permitidos(el);
+    if (malo.test(e.data)) {
+      e.preventDefault();
+      // Al pegar «80 Bs» o similar se quedan solo las cifras.
+      var limpio = e.data.replace(permitidos(el), "");
+      if (limpio && document.execCommand) document.execCommand("insertText", false, limpio);
+      el.classList.remove("solo-numeros-aviso");
+      void el.offsetWidth; // reinicia la animación
+      el.classList.add("solo-numeros-aviso");
+    }
+  }, true);
+  document.addEventListener("animationend", function (e) {
+    if (e.target.classList && e.target.classList.contains("solo-numeros-aviso")) e.target.classList.remove("solo-numeros-aviso");
+  }, true);
+  // Respaldo (pegar, autocompletar, teclados que no avisan antes): se quitan las letras.
+  document.addEventListener("input", function (e) {
+    var el = e.target;
+    if (!campoNumero(el) || el.type === "number") return;
+    var limpio = el.value.replace(permitidos(el), "");
+    if (limpio !== el.value) {
+      var pos = el.selectionStart - (el.value.length - limpio.length);
+      el.value = limpio;
+      try { el.setSelectionRange(pos, pos); } catch (err) {}
+    }
+  }, true);
 })();
 
 /* «Agregar gasto» suelto (página de gastos y ventana del cultivo):

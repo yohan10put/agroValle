@@ -110,6 +110,7 @@ def menu(request):
             ("Detector", reverse("enfermedades:diagnosticar"), "lupa"),
             ("Consultas", reverse("consultas:lista"), "chat"),
             ("Parcelas", reverse("productor:parcelas"), "mapa"),
+            ("Gastos", reverse("productor:mis_gastos"), "billete"),
             ("Ofertas", reverse("productor:ofertas"), "canasta"),
             ("Mi historial", reverse("productor:historial"), "lista"),
             ("Portada", reverse("publico:inicio"), "hoja"),

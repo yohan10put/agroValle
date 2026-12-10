@@ -252,6 +252,7 @@
   </div>
   <footer class="cx-dlg-pie">
     <a class="cx-btn-sec" href="{% url 'productor:gastos' ciclo.pk %}">{% icono "grafico" %}Ver resumen{% if ciclo.estado == 'cosechado' %} y venta{% endif %}</a>
+    {% if es_dueno %}<a class="cx-btn-sec" href="{% url 'productor:mis_gastos' %}?ciclo={{ ciclo.pk }}#ciclo-{{ ciclo.pk }}">{% icono "descarga" %}Todos mis gastos</a>{% endif %}
     {% if form_gasto %}<button type="button" class="btn" data-gasto-etapa="{{ etapa_activa_orden }}">{% icono "mas" %}Agregar gasto</button>{% endif %}
   </footer>
 </dialog>

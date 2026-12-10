@@ -678,3 +678,34 @@ class PaginaErrorTests(TestCase):
             motivo_de_excepcion(Http404("No Usuario matches the given query.")),
             "Esta persona no existe o fue borrada.",
         )
+
+
+class TelefonoSoloNumerosTests(TestCase):
+    def test_celular_con_letras_no_se_acepta(self):
+        from django import forms as djforms
+
+        from .forms import normalizar_celular, telefono_opcional
+
+        self.assertEqual(normalizar_celular("+591 712-34567"), "71234567")
+        for malo in ("7123456a", "71a34567", "siete"):
+            with self.assertRaises(djforms.ValidationError):
+                normalizar_celular(malo)
+            with self.assertRaises(djforms.ValidationError):
+                telefono_opcional(malo)
+        self.assertEqual(telefono_opcional(""), "")
+        self.assertEqual(telefono_opcional("4 642 1234"), "46421234")
+
+    def test_registro_rechaza_celular_con_letras(self):
+        zona = Zona.objects.create(nombre="Z")
+        com = Comunidad.objects.create(nombre="C", zona=zona)
+        r = self.client.post(reverse("cuentas:registro"), {
+            "first_name": "Juan", "last_name": "Pérez", "telefono": "7123456x", "comunidad": com.pk, "password": "secreto1",
+        })
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "solo lleva números")
+        self.assertFalse(Usuario.objects.filter(first_name="Juan").exists())
+
+    def test_entrar_con_usuario_sigue_funcionando(self):
+        Usuario.objects.create_user("agro", password="x123456", rol="agronomo")
+        r = self.client.post(reverse("cuentas:login"), {"username": "agro", "password": "x123456"})
+        self.assertEqual(r.status_code, 302)

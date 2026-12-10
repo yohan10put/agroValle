@@ -1,3 +1,4 @@
+import csv
 import json
 import re
 from collections import defaultdict
@@ -7,7 +8,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Sum
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -440,6 +441,7 @@ def gastos(request, pk):
             "etapa_cara": cara,
             "cuentas": c.cuentas(),
             "claves_tipo": json.dumps(CLAVES_TIPO),
+            "volver": request.POST.get("volver", "") if accion == "gasto" else "",
         },
     )
 
@@ -487,6 +489,78 @@ def paginas_sin_conexion(request):
 def historial(request):
     ciclos = request.user.ciclos.select_related("cultivo", "parcela")
     return render(request, "productor/historial.html", {"ciclos": ciclos})
+
+
+def _gastos_por_parcela(usuario):
+    """Todos los gastos del productor: parcela → siembra (ciclo) → gastos, con sus totales."""
+    ciclos = (
+        usuario.ciclos.select_related("cultivo", "variedad", "parcela")
+        .prefetch_related("gastos__registro")
+        .order_by("parcela__nombre", "parcela_id", "-fecha_inicio", "-id")
+    )
+    parcelas = []
+    for c in ciclos:
+        gastos = sorted(c.gastos.all(), key=lambda g: (g.fecha or c.fecha_inicio, g.id))
+        if not gastos and c.estado != CicloCultivo.Estado.ACTIVO:
+            continue  # ciclos cerrados sin gastos no aportan nada
+        if not parcelas or parcelas[-1]["parcela"].pk != c.parcela_id:
+            parcelas.append({"parcela": c.parcela, "siembras": [], "total": 0, "n_gastos": 0})
+        grupo = parcelas[-1]
+        total = sum((g.monto for g in gastos), 0)
+        grupo["siembras"].append({"ciclo": c, "gastos": gastos, "total": total})
+        grupo["total"] += total
+        grupo["n_gastos"] += len(gastos)
+    return parcelas
+
+
+@solo_productor
+def mis_gastos(request):
+    """Página «Gastos» del menú: todo lo gastado, por parcela y por siembra, con descarga."""
+    parcelas = _gastos_por_parcela(request.user)
+    abierto = request.GET.get("ciclo", "")
+    return render(
+        request,
+        "productor/mis_gastos.html",
+        {
+            "parcelas": parcelas,
+            "total": sum((p["total"] for p in parcelas), 0),
+            "n_gastos": sum(p["n_gastos"] for p in parcelas),
+            "n_siembras": sum(len(p["siembras"]) for p in parcelas),
+            "abierto": int(abierto) if abierto.isdigit() else None,
+        },
+    )
+
+
+def _bs_csv(valor):
+    return f"{valor:.2f}".replace(".", ",")
+
+
+@solo_productor
+def mis_gastos_csv(request):
+    """Los mismos gastos en una planilla (CSV con «;», se abre en Excel), con subtotales."""
+    respuesta = HttpResponse(content_type="text/csv; charset=utf-8")
+    respuesta["Content-Disposition"] = f'attachment; filename="mis_gastos_{timezone.localdate():%Y%m%d}.csv"'
+    respuesta.write("\ufeff")  # BOM para que Excel reconozca los acentos
+    w = csv.writer(respuesta, delimiter=";")
+    w.writerow([
+        "parcela", "cultivo", "fecha_siembra", "estado", "fecha_gasto", "etapa", "tipo", "en_que_gasto",
+        "cantidad", "costo_unidad_bs", "total_bs",
+    ])
+    parcelas = _gastos_por_parcela(request.user)
+    for p in parcelas:
+        for s in p["siembras"]:
+            c = s["ciclo"]
+            cultivo = f"{c.cultivo.nombre} ({c.variedad.nombre})" if c.variedad else c.cultivo.nombre
+            base = [p["parcela"].nombre, cultivo, c.fecha_inicio.isoformat(), c.get_estado_display()]
+            for g in s["gastos"]:
+                w.writerow(base + [
+                    g.fecha.isoformat() if g.fecha else "", g.etapa_nombre, g.get_tipo_display(), g.concepto,
+                    _bs_csv(g.cantidad), _bs_csv(g.costo_unitario), _bs_csv(g.monto),
+                ])
+            w.writerow(base + ["", "", "", f"Total de la siembra ({len(s['gastos'])} gasto{'' if len(s['gastos']) == 1 else 's'})", "", "", _bs_csv(s["total"])])
+        w.writerow([p["parcela"].nombre, "", "", "", "", "", "", "TOTAL DE LA PARCELA", "", "", _bs_csv(p["total"])])
+    w.writerow(["", "", "", "", "", "", "", "TOTAL GENERAL", "", "", _bs_csv(sum((p["total"] for p in parcelas), 0))])
+    return respuesta
 
 
 # --- Agrónomo: seguimiento ------------------------------------------------------

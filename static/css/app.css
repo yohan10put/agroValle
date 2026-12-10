@@ -6247,3 +6247,21 @@ a.cx-act:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgb(15 41 6
 .gs-chips button { padding: 6px 11px; font-size: 12.5px; }
 .gs-chips button.activo { border-color: var(--status-teal); background: var(--status-teal); color: #fff; }
 
+/* --- Página «Gastos» del productor: por parcela y por siembra --- */
+.mg .gc-cab .rl-descarga { flex: none; }
+.mg-parcela h2 { flex-wrap: wrap; }
+.mg-sub { font-size: var(--t-xs); font-weight: 400; color: var(--text-secondary); }
+.mg-total { margin-left: auto; font-size: 1rem; }
+.mg .gc-etapa > summary { grid-template-columns: minmax(0, 1fr) auto; }
+.mg .gc-items li { grid-template-columns: auto minmax(0, 1fr) auto; }
+.mg li[id^="ciclo-"] { scroll-margin-top: 90px; }
+.mg-acc { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 8px 12px; font-size: var(--t-sm); }
+.mg-acc a { display: inline-flex; align-items: center; gap: 5px; color: var(--status-teal); font-weight: 700; text-decoration: none; }
+.mg-acc svg { width: 15px; height: 15px; }
+.mg-general { display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 14px 18px; border-radius: 16px; background: var(--brand-petrol); color: #fff; font-weight: 700; }
+.mg-general b { font-size: 1.25rem; }
+@media (max-width: 600px) { .mg .gc-cab .rl-descarga { width: 100%; } }
+/* Campo de números: tiembla un momento si se intenta escribir una letra (ver app.js §6). */
+@keyframes solo-numeros { 0%, 100% { transform: none; } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.solo-numeros-aviso { animation: solo-numeros .25s; border-color: var(--accent-coral) !important; }
+@media (prefers-reduced-motion: reduce) { .solo-numeros-aviso { animation: none; } }

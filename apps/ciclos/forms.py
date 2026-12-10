@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from itertools import zip_longest
@@ -7,6 +8,8 @@ from django import forms
 from apps.catalogo.models import Comunidad, Cultivo, Variedad
 
 from .models import CicloCultivo, GastoActividad, Parcela, RegistroActividad, hoy
+
+NUMERO = re.compile(r"\d+(\.\d+)?")  # solo cifras y un punto decimal (sin letras, «e» ni signos)
 
 FECHA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -85,6 +88,8 @@ def leer_gastos(datos):
             errores.append(f"Gasto {n}: escriba en qué gastó.")
             continue
         try:
+            if not NUMERO.fullmatch(cantidad or "1") or not NUMERO.fullmatch(costo):
+                raise InvalidOperation
             cant = Decimal(cantidad or "1")
             cos = Decimal(costo)
         except InvalidOperation:
