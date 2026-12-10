@@ -1,0 +1,10 @@
+{% load agro %}{# Un campo de texto de la portada con contador de palabras en vivo. Recibe «c» (campo) y, opcional, «ico». #}
+<div class="tx-campo{% if c.errors %} con-error{% endif %}">
+  <label class="tx-etiqueta" for="{{ c.id_for_label }}">{% if ico %}<span class="tx-etq-ico" aria-hidden="true">{% icono ico %}</span>{% endif %}{{ c.label }}</label>
+  {{ c }}
+  <div class="tx-pie">
+    <p class="tx-ayuda">{{ c.help_text }}</p>
+    <span class="tx-contador" data-contador-de="{{ c.id_for_label }}" aria-live="polite"></span>
+  </div>
+  {% if c.errors %}<div class="err">{% for e in c.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+</div>

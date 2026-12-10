@@ -1,22 +1,78 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Editar textos{% endblock %}
 {% block contenido %}
-<div class="form-pagina">
-  <p class="volver"><a href="{% url 'publico:inicio' %}#nosotros">{% icono "atras" %}Volver</a></p>
-  <h1>Editar textos de la portada</h1>
-  <p class="sec">Los cambios se ven enseguida en la página de inicio, para todos. “Restaurar” vuelve a los textos originales del archivo <code>config/contenido_sitio.py</code>.</p>
-  <form method="post" class="form tarjeta">
+<div class="tx-pagina">
+  <div class="tx-hero">
+    <p class="volver"><a href="{% url 'publico:inicio' %}#nosotros">{% icono "atras" %}Volver</a></p>
+    <div class="tx-hero-txt">
+      <span class="tx-hero-eti">{% icono "casa" %}Página de inicio</span>
+      <h1>Textos de la portada</h1>
+      <p>Lo que escriba aquí se ve enseguida en la página de inicio, para todos.</p>
+    </div>
+    <span class="tx-estado{% if hay_cambios %} cambiado{% endif %}">{% if hay_cambios %}Textos cambiados{% else %}Textos originales{% endif %}</span>
+  </div>
+
+  <form method="post" class="tx-form" id="tx-form">
     {% csrf_token %}
-    {% include "includes/campos.html" %}
-    <div class="botones">
-      <button class="btn grande" type="submit" name="accion" value="guardar">Guardar textos</button>
+    {% if form.non_field_errors %}<div class="aviso error" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+
+    <section class="tx-bloque tx-b-portada">
+      <header>
+        <span class="tx-num">1</span>
+        <div><h2>Portada</h2><p>Lo primero que ven al entrar: un título grande y una frase corta.</p></div>
+        <span class="tx-ico" aria-hidden="true">{% icono "casa" %}</span>
+      </header>
+      <div class="tx-cuerpo">
+        {% include "panel/_campo_texto.html" with c=f_titulo %}
+        {% include "panel/_campo_texto.html" with c=f_subtitulo %}
+      </div>
+    </section>
+
+    <section class="tx-bloque tx-b-nosotros">
+      <header>
+        <span class="tx-num">2</span>
+        <div><h2>Quiénes somos</h2><p>Las dos tarjetas de la sección «Nosotros». Con un largo parecido quedan del mismo alto.</p></div>
+        <span class="tx-ico" aria-hidden="true">{% icono "brote" %}</span>
+      </header>
+      <div class="tx-cuerpo tx-par">
+        <div class="tx-tarjeta">{% include "panel/_campo_texto.html" with c=f_mision ico="check" %}</div>
+        <div class="tx-tarjeta vision">{% include "panel/_campo_texto.html" with c=f_vision ico="grafico" %}</div>
+      </div>
+    </section>
+
+    <div class="tx-barra">
       <a class="btn sec2" href="{% url 'publico:inicio' %}#nosotros">Cancelar</a>
+      <button class="btn" type="submit" name="accion" value="guardar">{% icono "check" %} Guardar textos</button>
     </div>
   </form>
+
   {% if hay_cambios %}
-  <form method="post" class="mt-5" data-confirmar="¿Restaurar los textos originales?" data-confirmar-detalle="Se borran los cambios hechos desde la web y vuelven los textos del archivo." data-confirmar-boton="Sí, restaurar" data-confirmar-peligro>
-    {% csrf_token %}<button class="btn peligro chico" type="submit" name="accion" value="restaurar">Restaurar textos originales</button>
+  <form method="post" class="tx-restaurar" data-confirmar="¿Restaurar los textos originales?" data-confirmar-detalle="Se borran los cambios hechos desde la web y vuelven los textos del archivo." data-confirmar-boton="Sí, restaurar" data-confirmar-peligro>
+    {% csrf_token %}
+    <p>¿Quiere volver a los textos que venían con el sistema?</p>
+    <button class="btn peligro chico" type="submit" name="accion" value="restaurar">Restaurar textos originales</button>
   </form>
   {% endif %}
 </div>
+
+<script>
+(function () {
+  // Contador de palabras en vivo
+  var form = document.getElementById("tx-form");
+  if (!form) return;
+  function palabras(t) { t = t.trim(); return t ? t.split(/\s+/).length : 0; }
+  function actualizar(campo) {
+    var n = palabras(campo.value), min = +campo.dataset.min, max = +campo.dataset.max;
+    var cont = form.querySelector('[data-contador-de="' + campo.id + '"]');
+    if (cont) {
+      cont.textContent = n + " palabra" + (n === 1 ? "" : "s") + " · ideal " + min + " a " + max;
+      cont.className = "tx-contador " + (n >= min && n <= max ? "ok" : n > max ? "largo" : "corto");
+    }
+  }
+  form.querySelectorAll("[data-vista]").forEach(function (campo) {
+    actualizar(campo);
+    campo.addEventListener("input", function () { actualizar(campo); });
+  });
+})();
+</script>
 {% endblock %}

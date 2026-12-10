@@ -44,5 +44,13 @@ def editar_textos(request):
     return render(
         request,
         "panel/textos.html",
-        {"form": form, "hay_cambios": TextoEditable.objects.exists()},
+        {
+            "form": form,
+            "hay_cambios": TextoEditable.objects.exists(),
+            # Campos por nombre simple (las claves llevan punto y no se pueden usar en la plantilla)
+            "f_titulo": form[TextoEditable.Clave.TITULO],
+            "f_subtitulo": form[TextoEditable.Clave.SUBTITULO],
+            "f_mision": form[TextoEditable.Clave.MISION],
+            "f_vision": form[TextoEditable.Clave.VISION],
+        },
     )
