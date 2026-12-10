@@ -1,44 +1,145 @@
-{% extends "base.html" %}{% load agro %}
+{% extends "base.html" %}{% load agro static %}
 {% block titulo %}{{ reg.nombre }}{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'productor:ciclo' ciclo.pk %}">{% icono "atras" %}Volver</a></p>
-<header class="cab-foto"><h1>{{ reg.nombre }}</h1></header>
-<p>{{ reg.estado_hoy|estado_etq }} <small class="sec">Etapa {{ reg.etapa_orden }}: {{ reg.etapa_nombre }}</small></p>
+{# Ficha de una tarea: qué, cuándo y cómo; "Ya la hice" y los gastos van en ventanas flotantes. #}
+<div class="cx ax">
+<p class="volver"><a href="{% url 'productor:ciclo' ciclo.pk %}">{% icono "atras" %}Volver a {{ ciclo.cultivo }}</a></p>
 
-<div class="tarjeta">
-  {% if act.foto %}<img src="{{ act.foto }}" alt="" class="foto-reg">{% endif %}
-  <dl class="ficha-det">
-    <dt>¿Cuándo?</dt>
-    <dd>{{ reg.fecha_programada|date:"l d \d\e F" }} ({{ reg.dia_relativo|dias_texto|lower }})
-      <br><small class="sec">Tiene hasta el {{ reg.fecha_limite|date:"d/m" }} antes de que figure como atrasada.</small></dd>
-    {% if act.descripcion %}<dt>¿Qué hacer?</dt><dd>{{ act.descripcion|linebreaksbr }}</dd>{% endif %}
-    {% if act.insumos %}<dt>Insumos</dt><dd>{{ act.insumos }}</dd>{% endif %}
-    {% if act.dosis %}<dt>Dosis</dt><dd>{{ act.dosis }}</dd>{% endif %}
-    {% if act.recomendaciones %}<dt>💡 Recomendaciones</dt><dd>{{ act.recomendaciones|linebreaksbr }}</dd>{% endif %}
-  </dl>
-</div>
+<section class="cx-act-caja {{ reg.estado_hoy }}" aria-labelledby="ax-tit">
+  <div class="cx-hoy">
+    <div class="cx-fecha" aria-hidden="true">
+      {% if reg.confirmada %}<small>Hecha</small><b>{{ reg.fecha_real|date:"d" }}</b><small>{{ reg.fecha_real|date:"M" }}</small>
+      {% else %}<small>{% if reg.estado_hoy == 'atrasada' %}Venció{% else %}Plazo{% endif %}</small><b>{{ reg.fecha_limite|date:"d" }}</b><small>{{ reg.fecha_limite|date:"M" }}</small>{% endif %}
+    </div>
+    <div class="cx-hoy-txt">
+      <div class="cx-hoy-chips">
+        {% if reg.confirmada %}<span class="cx-chip verde">✓ Hecha</span>
+        {% elif reg.estado_hoy == 'atrasada' %}<span class="cx-chip rojo">⚠ Atrasada {{ reg.n_dias_atraso }} día{{ reg.n_dias_atraso|pluralize }}</span>
+        {% elif reg.estado_hoy == 'toca' %}<span class="cx-chip verde">● Toca ahora</span>
+        {% else %}<span class="cx-chip">📅 Empieza el {{ reg.fecha_programada|date:"l d" }}</span>{% endif %}
+        <span class="cx-chip suave">Etapa {{ reg.etapa_orden }} · {{ reg.etapa_nombre }}</span>
+      </div>
+      <h1 class="cx-hoy-tit" id="ax-tit">{{ reg.nombre }}</h1>
+      <p class="cx-hoy-plazo">
+        {% if reg.confirmada %}La hizo el {{ reg.fecha_real|date:"l d \d\e F" }}.
+        {% elif reg.estado_hoy == 'atrasada' %}Debía hacerse hasta el {{ reg.fecha_limite|date:"l d \d\e F" }}. Hágala cuanto antes.
+        {% else %}Toca el {{ reg.fecha_programada|date:"l d \d\e F" }} ({{ reg.dia_relativo|dias_texto|lower }}). Tiene hasta el {{ reg.fecha_limite|date:"d/m" }}.{% endif %}
+      </p>
+    </div>
+  </div>
 
-{% include "productor/_datos_clave.html" with datos=datos_clave %}
+  {% if form %}
+  <div class="cx-botones">
+    <button type="button" class="cx-b-hecha" data-abrir-dialogo="dlg-hecha">{% icono "check" %}{% if reg.confirmada %}Corregir registro{% else %}Ya la hice{% endif %}</button>
+    <button type="button" class="cx-b-gastos" data-abrir-dialogo="dlg-gastos">{% icono "canasta" %}Gastos de esta tarea <b data-gastos-resumen>0 Bs</b></button>
+    <a class="cx-b-duda" href="{% url 'consultas:nueva' %}?registro={{ reg.pk }}">{% icono "chat" %}Tengo una duda</a>
+  </div>
+  {% endif %}
+</section>
 
 {% if reg.confirmada %}
-<div class="tarjeta">
-  <h3>✓ Hecha el {{ reg.fecha_real|date:"d/m/Y" }}</h3>
-  {% if reg.observacion %}<p>{{ reg.observacion|linebreaksbr }}</p>{% endif %}
-  {% for g in reg.gastos.all %}{% if forloop.first %}<ul class="gx-resumen">{% endif %}<li>{{ g.concepto }} · {{ g.cantidad|floatformat:"-2" }} × {{ g.costo_unitario|floatformat:"-2" }} Bs<b>{{ g.total|floatformat:"-2" }} Bs</b></li>{% if forloop.last %}</ul>{% endif %}{% endfor %}
-  {% if reg.gasto_bs %}<p><strong>Gasto total: {{ reg.gasto_bs|floatformat:"-2" }} Bs</strong></p>{% endif %}
-  {% if reg.foto %}<img src="{{ reg.foto.url }}" alt="Foto del productor" class="foto-reg">{% endif %}
-</div>
+<section class="ax-hecha" aria-label="Lo que registró">
+  <h2>{% icono "check" %}Lo que registró</h2>
+  <div class="ax-hecha-cuerpo">
+    {% if reg.foto %}<img src="{{ reg.foto.url }}" alt="Foto que tomó de la tarea" class="ax-hecha-foto">{% endif %}
+    <div>
+      {% if reg.observacion %}<p class="ax-obs">“{{ reg.observacion }}”</p>{% else %}<p class="sec">Sin observaciones.</p>{% endif %}
+      {% for g in reg.gastos.all %}{% if forloop.first %}<ul class="gx-resumen">{% endif %}<li>{{ g.concepto }} · {{ g.cantidad|floatformat:"-2" }} × {{ g.costo_unitario|floatformat:"-2" }} Bs<b>{{ g.total|floatformat:"-2" }} Bs</b></li>{% if forloop.last %}</ul>{% endif %}{% endfor %}
+      {% if reg.gasto_bs %}<p class="ax-total">Gasto total <b>{{ reg.gasto_bs|floatformat:"-2" }} Bs</b></p>{% endif %}
+    </div>
+  </div>
+</section>
 {% endif %}
 
+<div class="ax-guia">
+  <section class="ax-bloque ax-pasos">
+    <h2>{% icono "lista" %}Cómo hacerla</h2>
+    {% if act_pasos %}
+    <ol class="ax-lista">{% for paso in act_pasos %}<li>{{ paso }}</li>{% endfor %}</ol>
+    {% else %}
+    <p class="sec">Todavía no hay pasos cargados para esta tarea.</p>
+    <a class="cx-como-btn" href="{% url 'consultas:nueva' %}?registro={{ reg.pk }}">{% icono "chat" %}Preguntar al agrónomo cómo hacerla</a>
+    {% endif %}
+    {% if act.foto %}<img src="{{ act.foto }}" alt="Foto de referencia de la tarea" class="ax-foto">{% endif %}
+  </section>
+
+  <div class="ax-lado">
+    {% if act.insumos or act.dosis %}
+    <section class="ax-bloque">
+      <h2>{% icono "canasta" %}Qué necesita</h2>
+      <div class="ax-necesita">
+        {% if act.insumos %}<div><small>Insumos</small><b>{{ act.insumos }}</b></div>{% endif %}
+        {% if act.dosis %}<div><small>💧 Dosis</small><b>{{ act.dosis }}</b></div>{% endif %}
+      </div>
+    </section>
+    {% endif %}
+    {% if act.recomendaciones %}
+    <section class="ax-bloque ax-tip">
+      <h2>💡 Recomendación</h2>
+      <p>{{ act.recomendaciones|linebreaksbr }}</p>
+    </section>
+    {% endif %}
+    {% if datos_clave %}{% include "productor/_datos_clave.html" with datos=datos_clave %}{% endif %}
+  </div>
+</div>
+
 {% if form %}
-<h2>{% if reg.confirmada %}Corregir registro{% else %}Ya la hice{% endif %}</h2>
-<form method="post" enctype="multipart/form-data" class="form tarjeta" data-sin-conexion="actividad" data-volver="{% url 'productor:ciclo' ciclo.pk %}">
+<p class="ax-nota">{% icono "check" %}¿Sin señal? Puede confirmar igual: se guarda en su teléfono y se envía cuando vuelva la señal.</p>
+
+{# Un solo formulario: las dos ventanas están dentro y se envían juntas. #}
+<form method="post" enctype="multipart/form-data" class="cx-form" data-sin-conexion="actividad" data-volver="{% url 'productor:ciclo' ciclo.pk %}">
   {% csrf_token %}
-  {% include "includes/campos.html" %}
-  {% include "productor/_gastos.html" with formulario=form %}
-  <button class="btn bloque grande" type="submit">{% if reg.confirmada %}Guardar cambios{% else %}{% icono "check" %} Confirmar actividad{% endif %}</button>
+  <dialog class="dialogo cd-evid-dlg cx-dlg cx-dlg-form" id="dlg-hecha" aria-labelledby="dlg-hecha-tit">
+    <header class="cd-evid-cab">
+      <h2 id="dlg-hecha-tit">{% icono "check" %} {% if reg.confirmada %}Corregir registro{% else %}Ya la hice{% endif %}</h2>
+      <button type="button" class="cd-evid-cerrar" data-cerrar-dialogo aria-label="Cerrar">{% icono "cerrar" %}</button>
+    </header>
+    <div class="cx-dlg-cuerpo">
+      <p class="cx-dlg-tarea">{{ reg.nombre }}</p>
+      {% if form.non_field_errors %}<div class="err">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      {% with f=form.fecha_real %}
+      <div class="campo"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}
+        {% if f.errors %}<div class="err">{% for e in f.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}</div>
+      {% endwith %}
+      {% with f=form.observacion %}
+      <div class="campo"><label for="{{ f.id_for_label }}">Observaciones <small>(opcional)</small></label>{{ f }}</div>
+      {% endwith %}
+      <div class="campo">
+        <span class="cx-lbl">Foto <small>(opcional)</small></span>
+        <label for="{{ form.foto.id_for_label }}" class="ef-foto cx-foto-zona" data-fotos-zona>
+          <img alt="Foto elegida" data-foto-unica-img hidden>
+          <span class="ef-foto-vacio">{% icono "camara" %}<strong>Tomar o elegir foto</strong><small>Se ve aquí antes de guardar</small></span>
+          <span class="ef-foto-cambiar">{% icono "camara" %}Cambiar foto</span>
+        </label>
+        <input type="file" name="foto" id="{{ form.foto.id_for_label }}" accept="image/*" capture="environment" data-foto-unica>
+        {% if form.foto.errors %}<div class="err">{% for e in form.foto.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      </div>
+      <button type="button" class="cx-gastos-linea" data-abrir-dialogo="dlg-gastos">{% icono "canasta" %}<span>Gastos de esta tarea</span><b data-gastos-resumen>0 Bs</b>{% icono "flecha" %}</button>
+    </div>
+    <footer class="cx-dlg-pie">
+      <button type="button" class="cx-btn-sec" data-cerrar-dialogo>Cancelar</button>
+      <button class="btn" type="submit">{% icono "check" %}{% if reg.confirmada %}Guardar cambios{% else %}Confirmar tarea{% endif %}</button>
+    </footer>
+  </dialog>
+
+  <dialog class="dialogo cd-evid-dlg cx-dlg cx-dlg-form" id="dlg-gastos" aria-labelledby="dlg-gastos-tit">
+    <header class="cd-evid-cab">
+      <h2 id="dlg-gastos-tit">{% icono "canasta" %} Gastos de esta tarea</h2>
+      <button type="button" class="cd-evid-cerrar" data-cerrar-dialogo aria-label="Cerrar">{% icono "cerrar" %}</button>
+    </header>
+    <div class="cx-dlg-cuerpo">
+      <p class="cx-dlg-tarea">{{ reg.nombre }}</p>
+      {% include "productor/_gastos.html" with formulario=form %}
+      <p class="cx-dlg-nota">Los gastos se guardan cuando confirma la tarea con «{% if reg.confirmada %}Guardar cambios{% else %}Ya la hice{% endif %}».</p>
+    </div>
+    <footer class="cx-dlg-pie">
+      <button type="button" class="cx-btn-sec" data-cerrar-dialogo>Listo</button>
+      <button type="button" class="btn" data-abrir-dialogo="dlg-hecha">{% icono "check" %}{% if reg.confirmada %}Corregir registro{% else %}Ya la hice{% endif %}</button>
+    </footer>
+  </dialog>
 </form>
-<p class="sec centro">¿Sin señal? Puede confirmar igual: se guarda en su teléfono y se envía cuando vuelva la señal.</p>
-<a class="btn sec2 bloque" href="{% url 'consultas:nueva' %}?registro={{ reg.pk }}">{% icono "chat" %} Tengo una duda sobre esta actividad</a>
+{% if form.errors %}<script>(function () { var d = document.getElementById("dlg-hecha"); if (d && d.showModal) d.showModal(); })();</script>{% endif %}
 {% endif %}
+</div>
+<script src="{% static 'js/fotos-previa.js' %}?v=2"></script>
 {% endblock %}

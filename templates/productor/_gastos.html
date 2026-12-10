@@ -1,36 +1,32 @@
 {% load agro %}{# Gastos de una actividad, fila por fila: en qué, cantidad y costo por unidad. Requiere `formulario`. #}
 <div class="gx" data-gastos>
-  <div class="gx-cab">
-    <strong>{% icono "canasta" %}Gastos de esta tarea</strong>
-    <span class="gx-total">Total <b data-gastos-total>0</b> Bs</span>
-  </div>
   <div class="gx-filas" data-gastos-filas>
     {% for g in formulario.filas_gastos %}
     <div class="gx-fila">
-      <input name="gasto_concepto" value="{{ g.concepto }}" maxlength="80" list="gx-sugerencias" placeholder="¿En qué gastó? Ej.: Peones" aria-label="¿En qué gastó?">
-      <input name="gasto_cantidad" value="{{ g.cantidad|floatformat:'-2' }}" inputmode="decimal" aria-label="Cantidad" placeholder="Cant.">
-      <span class="gx-por" aria-hidden="true">× Bs</span>
-      <input name="gasto_costo" value="{{ g.costo|floatformat:'-2' }}" inputmode="decimal" placeholder="Costo c/u" aria-label="Costo por unidad en Bs">
-      <span class="gx-sub" data-gastos-sub>0 Bs</span>
+      <label class="gx-c gx-c-que"><span>¿En qué gastó?</span><input name="gasto_concepto" value="{{ g.concepto }}" maxlength="80" placeholder="Ej.: Peones" autocomplete="off"></label>
       <button type="button" class="gx-quitar" data-gastos-quitar aria-label="Quitar este gasto">{% icono "cerrar" %}</button>
+      <label class="gx-c gx-c-cant"><span>Cantidad</span><input name="gasto_cantidad" value="{{ g.cantidad|floatformat:'-2' }}" inputmode="decimal" placeholder="1" data-gastos-numero></label>
+      <label class="gx-c gx-c-costo"><span>Costo c/u</span><span class="gx-bs"><input name="gasto_costo" value="{{ g.costo|floatformat:'-2' }}" inputmode="decimal" placeholder="0" data-gastos-numero><i>Bs</i></span></label>
+      <span class="gx-sub"><small>Subtotal</small><b data-gastos-sub>0 Bs</b></span>
     </div>
     {% endfor %}
   </div>
-  <p class="gx-vacio" data-gastos-vacio>Sin gastos. Si pagó peones, semilla, abono u otra cosa, agréguelo.</p>
-  <button type="button" class="gx-agregar" data-gastos-agregar>{% icono "mas" %}Agregar gasto</button>
+  <p class="gx-vacio" data-gastos-vacio>{% icono "canasta" %}<span>Todavía no anotó gastos. Toque lo que pagó o use «Agregar gasto».</span></p>
+  <div class="gx-sug" aria-label="Agregar un gasto rápido">
+    <button type="button" data-gastos-sug="Peones">+ Peones</button><button type="button" data-gastos-sug="Semilla">+ Semilla</button><button type="button" data-gastos-sug="Abono orgánico">+ Abono orgánico</button><button type="button" data-gastos-sug="Fertilizante">+ Fertilizante</button><button type="button" data-gastos-sug="Fungicida">+ Fungicida</button><button type="button" data-gastos-sug="Insecticida">+ Insecticida</button><button type="button" data-gastos-sug="Tractor">+ Tractor</button><button type="button" data-gastos-sug="Yunta">+ Yunta</button><button type="button" data-gastos-sug="Transporte">+ Transporte</button><button type="button" data-gastos-sug="Agua de riego">+ Agua de riego</button>
+    <button type="button" class="gx-agregar" data-gastos-agregar>{% icono "mas" %}Agregar gasto</button>
+  </div>
+  <div class="gx-cab">
+    <span>Total de esta tarea</span>
+    <span class="gx-total"><b data-gastos-total>0</b> Bs</span>
+  </div>
   <template data-gastos-molde>
     <div class="gx-fila">
-      <input name="gasto_concepto" maxlength="80" list="gx-sugerencias" placeholder="¿En qué gastó? Ej.: Peones" aria-label="¿En qué gastó?">
-      <input name="gasto_cantidad" value="1" inputmode="decimal" aria-label="Cantidad" placeholder="Cant.">
-      <span class="gx-por" aria-hidden="true">× Bs</span>
-      <input name="gasto_costo" inputmode="decimal" placeholder="Costo c/u" aria-label="Costo por unidad en Bs">
-      <span class="gx-sub" data-gastos-sub>0 Bs</span>
+      <label class="gx-c gx-c-que"><span>¿En qué gastó?</span><input name="gasto_concepto" maxlength="80" placeholder="Ej.: Peones" autocomplete="off"></label>
       <button type="button" class="gx-quitar" data-gastos-quitar aria-label="Quitar este gasto">{% icono "cerrar" %}</button>
+      <label class="gx-c gx-c-cant"><span>Cantidad</span><input name="gasto_cantidad" value="1" inputmode="decimal" placeholder="1" data-gastos-numero></label>
+      <label class="gx-c gx-c-costo"><span>Costo c/u</span><span class="gx-bs"><input name="gasto_costo" inputmode="decimal" placeholder="0" data-gastos-numero><i>Bs</i></span></label>
+      <span class="gx-sub"><small>Subtotal</small><b data-gastos-sub>0 Bs</b></span>
     </div>
   </template>
-  <datalist id="gx-sugerencias">
-    <option value="Peones"><option value="Semilla"><option value="Abono orgánico"><option value="Fertilizante">
-    <option value="Fungicida"><option value="Insecticida"><option value="Tractor"><option value="Yunta">
-    <option value="Transporte"><option value="Agua de riego"><option value="Herramientas"><option value="Bolsas o cajas">
-  </datalist>
 </div>

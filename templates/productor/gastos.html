@@ -26,7 +26,7 @@
   <ul class="gc-etapas">
     {% for e in por_etapa %}
     <li>
-      <details class="gc-etapa"{% if not e.gastos %} data-vacia{% endif %}>
+      <details class="gc-etapa"{% if e.gastos %} open{% else %} data-vacia{% endif %}>
         <summary>
           <span class="gc-etapa-nom"><strong>{{ e.nombre }}</strong><small>{% if e.gastos %}{{ e.gastos|length }} gasto{{ e.gastos|length|pluralize }}{% else %}Sin gastos{% endif %}</small></span>
           <span class="gc-barra" aria-hidden="true"><i style="width: {{ e.pct }}%"></i></span>
@@ -120,7 +120,7 @@
 
 {% if puede_anotar %}
 <dialog class="dialogo cd-evid-dlg cx-dlg cx-dlg-form" id="dlg-gasto" aria-labelledby="dlg-gasto-tit">
-  <form method="post" class="gc-form">
+  <form method="post" class="gc-form" data-gasto-suelto data-claves="{{ claves_tipo }}">
     {% csrf_token %}<input type="hidden" name="accion" value="gasto">
     <header class="cd-evid-cab">
       <h2 id="dlg-gasto-tit">{% icono "mas" %} Agregar gasto</h2>
@@ -128,6 +128,7 @@
     </header>
     <div class="cx-dlg-cuerpo">
       {% include "includes/campos.html" with form=form %}
+      {% include "productor/_gasto_chips.html" %}
       <p class="gc-total-vivo">Total: <b data-gc-total>0 Bs</b></p>
     </div>
     <footer class="cx-dlg-pie">
@@ -135,11 +136,6 @@
       <button class="btn" type="submit">{% icono "check" %}Guardar gasto</button>
     </footer>
   </form>
-  <datalist id="gx-sugerencias">
-    <option value="Peones"><option value="Semilla"><option value="Abono orgánico"><option value="Fertilizante">
-    <option value="Fungicida"><option value="Insecticida"><option value="Tractor"><option value="Yunta">
-    <option value="Transporte"><option value="Agua de riego"><option value="Herramientas"><option value="Bolsas o cajas">
-  </datalist>
 </dialog>
 {% endif %}
 
@@ -169,29 +165,6 @@
   var abrir = "{{ abrir }}";
   var d = abrir && document.getElementById(abrir === "venta" ? "dlg-venta" : "dlg-gasto");
   if (d && d.showModal) d.showModal();
-  var f = document.querySelector("#dlg-gasto form");
-  if (!f) return;
-  function num(v) { var n = parseFloat(String(v || "").replace(",", ".")); return isNaN(n) ? 0 : n; }
-  function sumar() {
-    var t = num(f.elements.cantidad.value) * num(f.elements.costo_unitario.value);
-    f.querySelector("[data-gc-total]").textContent = t.toLocaleString("es-BO", { maximumFractionDigits: 2 }) + " Bs";
-  }
-  f.addEventListener("input", sumar);
-  sumar();
-  // El tipo se elige solo por lo que escribe ("Peones" → Mano de obra), salvo que lo cambie a mano.
-  var claves = {{ claves_tipo|safe }};
-  var tipo = f.elements.tipo, tocado = false;
-  tipo.addEventListener("change", function () { tocado = true; });
-  f.elements.concepto.addEventListener("input", function () {
-    if (tocado) return;
-    var t = this.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    var elegido = "otro";
-    Object.keys(claves).some(function (k) {
-      if (claves[k].some(function (c) { return t.indexOf(c) !== -1; })) { elegido = k; return true; }
-      return false;
-    });
-    tipo.value = elegido;
-  });
 })();
 </script>
 {% endblock %}

@@ -4,7 +4,7 @@
 {# Calendario del cultivo: solo la línea de avance y la actividad que toca ahora. #}
 <div class="cx">
 <nav class="cx-accesos" aria-label="Opciones del cultivo">
-  <a href="{% url 'productor:gastos' ciclo.pk %}" class="cx-acc-gastos">{% icono "grafico" %}Gastos{% if ciclo.estado == 'cosechado' %} y venta{% endif %} <b>{{ gasto|floatformat:"-2" }} Bs</b></a>
+  <a href="{% url 'productor:gastos' ciclo.pk %}" class="cx-acc-gastos" data-abrir-dialogo="dlg-gastos-ciclo">{% icono "grafico" %}Gastos{% if ciclo.estado == 'cosechado' %} y venta{% endif %} <b>{{ gasto|floatformat:"-2" }} Bs</b></a>
   {% if es_dueno and ciclo.estado == 'activo' %}
   <a href="{% url 'productor:cosecha' ciclo.pk %}">{% icono "canasta" %}Registrar cosecha</a>
   <a href="{% url 'consultas:nueva' %}?ciclo={{ ciclo.pk }}" data-abrir-dialogo="dlg-consulta">{% icono "chat" %}Consultar al agrónomo</a>
@@ -71,15 +71,14 @@
       </ul>
       {% endif %}
     </div>
+    {% if etapa_actual %}
+    <button type="button" class="cx-tareas-btn" data-abrir-dialogo="dlg-etapa">
+      {% icono "lista" %}<span>Tareas de la etapa</span>
+      <span class="cx-puntos" aria-hidden="true">{% for r in etapa_actual.registros %}<i class="{% if r.confirmada %}hecha{% elif r.pk == actual.pk %}actual{% endif %}"></i>{% endfor %}</span>
+      <b>{{ etapa_actual.hechas }}/{{ etapa_actual.total }}</b>
+    </button>
+    {% endif %}
   </div>
-
-  {% if etapa_actual %}
-  <button type="button" class="cx-tareas" data-abrir-dialogo="dlg-etapa">
-    <span>Tareas de la etapa</span>
-    <span class="cx-puntos" aria-hidden="true">{% for r in etapa_actual.registros %}<i class="{% if r.confirmada %}hecha{% elif r.pk == actual.pk %}actual{% endif %}"></i>{% endfor %}</span>
-    <b>{{ etapa_actual.hechas }}/{{ etapa_actual.total }}</b>{% icono "flecha" %}
-  </button>
-  {% endif %}
 
   <details class="cx-act-det {{ actual.estado_hoy }}" id="act-actual">
     <summary class="cx-como-sum">{% icono "lista" %}<span class="cx-abrir">Ver cómo hacerla, paso a paso</span><span class="cx-cerrar">Ocultar los pasos</span>{% icono "flecha" %}</summary>
@@ -214,6 +213,84 @@
 </div>
 {% elif ciclo.hay_plan_nuevo %}
 <div class="aviso alerta">El productor sigue la versión {{ ciclo.version_plan }} del plan; hay una versión {{ ciclo.cultivo.version }} publicada.</div>
+{% endif %}
+
+{# Gastos del cultivo: lo gastado en cada etapa, con su detalle; se puede anotar un gasto en cada etapa. #}
+<dialog class="dialogo cd-evid-dlg cx-dlg gce-dlg" id="dlg-gastos-ciclo" aria-labelledby="dlg-gce-tit">
+  <header class="cd-evid-cab">
+    <h2 id="dlg-gce-tit">{% icono "grafico" %} Gastos del cultivo</h2>
+    <button type="button" class="cd-evid-cerrar" data-cerrar-dialogo aria-label="Cerrar">{% icono "cerrar" %}</button>
+  </header>
+  <div class="cx-dlg-cuerpo">
+    <div class="gce-total">
+      <span>{{ ciclo.cultivo }} · {{ ciclo.parcela.nombre }}<small>Gastado hasta hoy</small></span>
+      <b>{{ gasto|floatformat:"-2" }} <small>Bs</small></b>
+    </div>
+    <ol class="gce-etapas">
+      {% for e in gastos_etapas %}
+      <li class="gce-etapa{% if e.orden == etapa_activa_orden %} actual{% endif %}{% if not e.gastos %} vacia{% endif %}">
+        <div class="gce-cab">
+          <span class="gce-num">{{ e.orden }}</span>
+          <span class="gce-nom"><strong>{{ e.nombre }}</strong>
+            <small>{% if e.gastos %}{{ e.gastos|length }} gasto{{ e.gastos|length|pluralize }}{% else %}Sin gastos{% endif %}{% if e.orden == etapa_activa_orden %} · etapa actual{% endif %}</small></span>
+          <b class="gce-monto">{% if e.monto %}{{ e.monto|floatformat:"-2" }} Bs{% else %}—{% endif %}</b>
+          {% if form_gasto %}<button type="button" class="gce-mas" data-gasto-etapa="{{ e.orden }}" aria-label="Agregar gasto en {{ e.nombre }}">{% icono "mas" %}<span>Agregar</span></button>{% endif %}
+        </div>
+        {% if e.monto %}<span class="gce-barra" aria-hidden="true"><i style="width: {{ e.pct }}%"></i></span>{% endif %}
+        {% if e.gastos %}
+        <ul class="gce-items">
+          {% for g in e.gastos %}
+          <li><span class="gc-tipo t-{{ g.tipo }}">{{ g.get_tipo_display }}</span>
+            <span class="gce-item-txt"><strong>{{ g.concepto }}</strong><small>{{ g.cantidad|floatformat:"-2" }} × {{ g.costo_unitario|floatformat:"-2" }} Bs{% if g.registro %} · en «{{ g.registro.nombre }}»{% elif g.fecha %} · {{ g.fecha|date:"d/m/Y" }}{% endif %}</small></span>
+            <b>{{ g.monto|floatformat:"-2" }} Bs</b></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+  <footer class="cx-dlg-pie">
+    <a class="cx-btn-sec" href="{% url 'productor:gastos' ciclo.pk %}">{% icono "grafico" %}Ver resumen{% if ciclo.estado == 'cosechado' %} y venta{% endif %}</a>
+    {% if form_gasto %}<button type="button" class="btn" data-gasto-etapa="{{ etapa_activa_orden }}">{% icono "mas" %}Agregar gasto</button>{% endif %}
+  </footer>
+</dialog>
+
+{% if form_gasto %}
+<dialog class="dialogo cd-evid-dlg cx-dlg cx-dlg-form" id="dlg-gasto-nuevo" aria-labelledby="dlg-gn-tit">
+  <form method="post" action="{% url 'productor:gastos' ciclo.pk %}" class="gc-form" data-gasto-suelto data-claves="{{ claves_tipo }}">
+    {% csrf_token %}<input type="hidden" name="accion" value="gasto"><input type="hidden" name="volver" value="ciclo">
+    <header class="cd-evid-cab">
+      <h2 id="dlg-gn-tit">{% icono "mas" %} Agregar gasto</h2>
+      <button type="button" class="cd-evid-cerrar" data-cerrar-dialogo aria-label="Cerrar">{% icono "cerrar" %}</button>
+    </header>
+    <div class="cx-dlg-cuerpo">
+      {% include "includes/campos.html" with form=form_gasto %}
+      {% include "productor/_gasto_chips.html" %}
+      <p class="gc-total-vivo">Total: <b data-gc-total>0 Bs</b></p>
+    </div>
+    <footer class="cx-dlg-pie">
+      <button type="button" class="cx-btn-sec" data-abrir-dialogo="dlg-gastos-ciclo">Volver</button>
+      <button class="btn" type="submit">{% icono "check" %}Guardar gasto</button>
+    </footer>
+  </form>
+</dialog>
+<script>
+(function () {
+  // «Agregar» de una etapa: abre la ventana del gasto con esa etapa ya elegida.
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-gasto-etapa]");
+    if (!b) return;
+    var d = document.getElementById("dlg-gasto-nuevo");
+    var sel = d.querySelector("[name=etapa]");
+    if (sel && b.getAttribute("data-gasto-etapa")) sel.value = b.getAttribute("data-gasto-etapa");
+    var abierto = document.getElementById("dlg-gastos-ciclo");
+    if (abierto.open) abierto.close();
+    d.showModal();
+    var c = d.querySelector("[name=concepto]"); if (c) c.focus();
+  });
+})();
+</script>
 {% endif %}
 
 {# Consultar al agrónomo: ventana flotante con este cultivo ya marcado #}

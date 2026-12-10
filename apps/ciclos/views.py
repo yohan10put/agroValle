@@ -237,6 +237,19 @@ def ciclo(request, pk):
     else:
         linea_avance_pct = round(max(0.0, min(100.0, ((suma_fracciones - 0.5) / (len(etapas) - 1)) * 100.0)))
 
+    # Ventana "Gastos del cultivo": lo gastado en cada etapa, con el detalle.
+    lista_gastos = list(c.gastos.select_related("registro"))
+    gasto_total = sum((g.monto for g in lista_gastos), 0)
+    gastos_etapas = []
+    for orden, nombre in c.etapas_plan():
+        items = [g for g in lista_gastos if g.etapa_orden == orden]
+        gastos_etapas.append({"orden": orden, "nombre": nombre, "gastos": items, "monto": sum((g.monto for g in items), 0)})
+    mayor = max((e["monto"] for e in gastos_etapas), default=0)
+    for e in gastos_etapas:
+        e["pct"] = round(100 * e["monto"] / mayor) if mayor else 0
+    puede_anotar_gasto = es_dueno and c.estado != CicloCultivo.Estado.CANCELADO
+    form_gasto = GastoForm(ciclo=c, etapa_inicial=etapa_activa_orden) if puede_anotar_gasto else None
+
     return render(
         request,
         "productor/ciclo.html",
@@ -250,7 +263,10 @@ def ciclo(request, pk):
             "es_dueno": es_dueno,
             "pct": pct,
             "n_atrasadas": len(c.atrasadas(fecha)),
-            "gasto": c.gasto_total(),
+            "gasto": gasto_total,
+            "gastos_etapas": gastos_etapas,
+            "form_gasto": form_gasto,
+            "claves_tipo": json.dumps(CLAVES_TIPO),
             "cosecha_estimada": c.fecha_cosecha_estimada() if c.estado == CicloCultivo.Estado.ACTIVO else None,
             "consultas": c.consultas.all()[:5],
             "actual": actual,
@@ -317,13 +333,22 @@ def actividad(request, pk, rid):
             messages.success(request, texto)
             return redirect("productor:ciclo", pk=c.pk)
     reg.estado_hoy = reg.estado()
+    reg.n_dias_atraso = reg.dias_atraso(hoy()) if reg.estado_hoy == "atrasada" else 0
+    act = dict(c.actividad_plan(reg.actividad_id) or {})
+    from apps.catalogo.models import Actividad
+
+    cat = Actividad.objects.filter(pk=reg.actividad_id).first()
+    for campo in ("descripcion", "insumos", "dosis", "recomendaciones"):
+        if not act.get(campo) and cat is not None:
+            act[campo] = getattr(cat, campo)
     return render(
         request,
         "productor/actividad.html",
         {
             "ciclo": c,
             "reg": reg,
-            "act": c.actividad_plan(reg.actividad_id) or {},
+            "act": act,
+            "act_pasos": _pasos(act.get("descripcion", "")),
             "form": form,
             "datos_clave": _lineas(_datos_clave_de(c, reg.actividad_id)),
         },
@@ -374,6 +399,8 @@ def gastos(request, pk):
     if accion == "gasto" and puede_anotar and form.is_valid():
         g = form.save()
         messages.success(request, f"Gasto anotado: {g.concepto}, {g.monto:.2f} Bs.")
+        if request.POST.get("volver") == "ciclo":
+            return redirect("productor:ciclo", pk=pk)
         return redirect("productor:gastos", pk=pk)
     if accion == "venta" and venta_form is not None and venta_form.is_valid():
         venta_form.save()

@@ -1102,6 +1102,23 @@
       sumar(caja);
       return;
     }
+    // Botones rápidos: llenan una fila vacía (o crean una) y llevan al costo.
+    var sug = e.target.closest && e.target.closest("[data-gastos-sug]");
+    if (sug) {
+      var cj = sug.closest("[data-gastos]");
+      var libre = null;
+      cj.querySelectorAll(".gx-filas .gx-fila").forEach(function (f) {
+        if (!libre && !f.querySelector("[name=gasto_concepto]").value.trim()) libre = f;
+      });
+      if (!libre) {
+        libre = cj.querySelector("template[data-gastos-molde]").content.firstElementChild.cloneNode(true);
+        cj.querySelector("[data-gastos-filas]").appendChild(libre);
+      }
+      libre.querySelector("[name=gasto_concepto]").value = sug.getAttribute("data-gastos-sug");
+      libre.querySelector("[name=gasto_costo]").focus();
+      sumar(cj);
+      return;
+    }
     var quitar = e.target.closest && e.target.closest("[data-gastos-quitar]");
     if (quitar) {
       var c = quitar.closest("[data-gastos]");
@@ -1110,6 +1127,13 @@
     }
   });
   document.addEventListener("input", function (e) {
+    // Cantidad y costo: solo números, con un punto o coma decimal.
+    if (e.target.matches && e.target.matches("[data-gastos-numero]")) {
+      var v = e.target.value.replace(/[^0-9.,]/g, "");
+      var i = v.search(/[.,]/);
+      if (i >= 0) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/[.,]/g, "");
+      if (v !== e.target.value) e.target.value = v;
+    }
     var caja = e.target.closest && e.target.closest("[data-gastos]");
     if (caja) sumar(caja);
   });
@@ -1117,3 +1141,54 @@
   else iniciar();
   document.addEventListener("htmx:afterSettle", iniciar);
 })();
+
+/* «Agregar gasto» suelto (página de gastos y ventana del cultivo):
+   botones rápidos debajo de «¿En qué gastó?», tipo elegido solo y total en vivo. */
+(function () {
+  "use strict";
+  function num(v) { var n = parseFloat(String(v || "").replace(",", ".")); return isNaN(n) ? 0 : n; }
+  function sinAcentos(t) { return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function preparar(f) {
+    if (f._gastoListo) return; f._gastoListo = true;
+    var chips = f.querySelector("[data-gasto-chips]");
+    var campo = f.elements.concepto && f.elements.concepto.closest(".campo");
+    if (chips && campo) campo.appendChild(chips);
+    var claves = {}; try { claves = JSON.parse(f.getAttribute("data-claves") || "{}"); } catch (e) {}
+    var tipo = f.elements.tipo, tocado = false;
+    if (tipo) tipo.addEventListener("change", function () { tocado = true; });
+    function sumar() {
+      var out = f.querySelector("[data-gc-total]");
+      if (out) out.textContent = (num(f.elements.cantidad.value) * num(f.elements.costo_unitario.value)).toLocaleString("es-BO", { maximumFractionDigits: 2 }) + " Bs";
+    }
+    function elegirTipo() {
+      if (tocado || !tipo) return;
+      var t = sinAcentos(f.elements.concepto.value), elegido = "otro";
+      Object.keys(claves).some(function (k) {
+        if (claves[k].some(function (c) { return t.indexOf(c) !== -1; })) { elegido = k; return true; }
+        return false;
+      });
+      tipo.value = elegido;
+    }
+    f.addEventListener("input", function (e) {
+      if (e.target === f.elements.cantidad || e.target === f.elements.costo_unitario) {
+        var v = e.target.value.replace(/[^0-9.,]/g, "");
+        if (v !== e.target.value) e.target.value = v;
+      }
+      if (e.target === f.elements.concepto) elegirTipo();
+      sumar();
+    });
+    f.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("[data-gasto-chip]");
+      if (!b) return;
+      f.elements.concepto.value = b.getAttribute("data-gasto-chip");
+      elegirTipo();
+      f.querySelectorAll("[data-gasto-chip]").forEach(function (x) { x.classList.toggle("activo", x === b); });
+      f.elements.costo_unitario.focus();
+    });
+    sumar();
+  }
+  function iniciar() { document.querySelectorAll("form[data-gasto-suelto]").forEach(preparar); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
+})();
+

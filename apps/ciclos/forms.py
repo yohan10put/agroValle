@@ -207,10 +207,10 @@ class GastoForm(forms.ModelForm):
     class Meta:
         model = GastoActividad
         fields = ["tipo", "concepto", "cantidad", "costo_unitario", "fecha"]
-        labels = {"tipo": "Tipo de gasto", "costo_unitario": "Costo por unidad (Bs)", "fecha": "¿Cuándo?"}
+        labels = {"tipo": "Tipo de gasto", "concepto": "¿En qué gastó?", "costo_unitario": "Costo por unidad (Bs)", "fecha": "¿Cuándo?"}
         widgets = {
             "fecha": FECHA,
-            "concepto": forms.TextInput(attrs={"placeholder": "Ej.: Peones para el surcado", "list": "gx-sugerencias"}),
+            "concepto": forms.TextInput(attrs={"placeholder": "Ej.: Peones para el surcado", "autocomplete": "off"}),
             "cantidad": forms.NumberInput(attrs={"step": "0.01", "min": "0.01", "inputmode": "decimal"}),
             "costo_unitario": forms.NumberInput(attrs={"step": "0.01", "min": "0", "inputmode": "decimal"}),
         }
