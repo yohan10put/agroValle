@@ -5209,3 +5209,191 @@ form.form.detector-form { max-width: none; display: grid; grid-template-columns:
   .tx-barra { bottom: var(--e-2); padding: var(--e-2); }
   .tx-barra .btn { flex: 1; }
 }
+
+/* Con barra lateral, las bandas «a todo el ancho» (portada pública) se miden en el área de contenido */
+.admin-contenido-wrap { container-type: inline-size; }
+.ag-cab h1 { margin: 0; }
+.ag-cab { margin-bottom: var(--e-3); }
+
+/* ======================= Consultas: chat estilo WhatsApp ======================= */
+.cd-chat { border-radius: 18px; }
+.cd-chat-cab { gap: 12px; padding: 12px 16px; background: var(--brand-petrol); color: #fff; border-bottom: 0; }
+.cd-chat-cab .cd-avatar { background: var(--status-teal); box-shadow: 0 0 0 2px rgb(255 255 255 / .25); }
+.cd-chat-quien strong { color: #fff; }
+.cd-chat-quien small { color: rgb(255 255 255 / .72); font-size: var(--t-xs); }
+.cd-btn-fotos { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border: 1px solid rgb(255 255 255 / .28); border-radius: var(--r-pill); background: rgb(255 255 255 / .1); color: #fff; font: inherit; font-size: var(--t-sm); font-weight: 700; cursor: pointer; transition: background var(--dur-1); }
+.cd-btn-fotos:hover { background: rgb(255 255 255 / .2); }
+.cd-btn-fotos svg { width: 18px; height: 18px; }
+.cd-btn-fotos b { min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-pill); background: #fff; color: var(--brand-petrol); font-size: 11px; line-height: 20px; text-align: center; }
+
+.cd-hilo { gap: 4px; padding: 16px 5%; max-height: 560px; min-height: 340px;
+  background-color: #EFEAE2;
+  background-image: radial-gradient(rgb(15 41 66 / .05) 1px, transparent 1.4px), radial-gradient(rgb(13 148 136 / .05) 1px, transparent 1.4px);
+  background-size: 22px 22px, 22px 22px; background-position: 0 0, 11px 11px; }
+.cd-dia { justify-content: center; margin: 10px 0 6px; }
+.cd-dia::before, .cd-dia::after { display: none; }
+.cd-dia span { padding: 4px 12px; border: 0; border-radius: 8px; background: rgb(255 255 255 / .92); color: var(--text-secondary); font-size: 11.5px; box-shadow: 0 1px 1px rgb(0 0 0 / .08); }
+.cd-msj { max-width: min(78%, 560px); margin-top: 2px; }
+.cd-msj + .cd-msj:not(.mio), .cd-msj.mio + .cd-msj.mio { margin-top: 0; }
+.cd-burbuja { position: relative; display: flex; flex-direction: column; padding: 6px 9px 6px; border: 0; border-radius: 10px; border-top-left-radius: 0; background: #fff; color: #111B21; font-size: 15px; line-height: 1.4; box-shadow: 0 1px 1px rgb(0 0 0 / .1); }
+.cd-burbuja::before { content: ""; position: absolute; top: 0; left: -8px; border-top: 0 solid transparent; border-right: 8px solid #fff; border-bottom: 10px solid transparent; }
+.cd-msj.mio .cd-burbuja { border-radius: 10px; border-top-right-radius: 0; background: #D9FDD3; color: #111B21; }
+.cd-msj.mio .cd-burbuja::before { left: auto; right: -8px; border-right: 0; border-left: 8px solid #D9FDD3; }
+.cd-autor { margin-bottom: 2px; font-size: 13px; font-weight: 700; color: var(--status-teal); }
+.cd-texto { padding-right: 58px; }
+.cd-hora { align-self: flex-end; margin: -16px 0 -2px; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: #667781; white-space: nowrap; }
+.cd-visto { color: #53BDEB; font-size: 12px; letter-spacing: -3px; padding-right: 3px; }
+.cd-foto { max-width: 300px; margin: 0 -5px 6px; border-radius: 8px; }
+.cd-foto img { height: auto; max-height: 260px; aspect-ratio: 4 / 3; }
+.cd-msj.mio .cd-foto.rota { background: rgb(0 0 0 / .04); border-color: rgb(0 0 0 / .15); }
+.cd-msj.mio .cd-foto.rota::after { color: var(--text-secondary); }
+
+.cd-redactor { padding: 10px 12px; background: #F0F2F5; border-top: 0; }
+.cd-rapidas { padding-bottom: 8px; margin-bottom: 0; }
+.cd-pildora { min-height: 32px; background: #fff; border-color: transparent; box-shadow: 0 1px 1px rgb(0 0 0 / .08); font-size: 13px; }
+.cd-caja { display: flex; align-items: flex-end; gap: 8px; border: 0; background: transparent; box-shadow: none !important; }
+.cd-caja textarea { flex: 1; min-height: 44px; max-height: 160px; padding: 11px 16px; border-radius: 22px; background: #fff; resize: none; line-height: 1.4; box-shadow: 0 1px 1px rgb(0 0 0 / .06); }
+.cd-caja textarea:focus { box-shadow: 0 0 0 2px rgb(13 148 136 / .35); }
+.cd-adjuntar { flex: none; width: 44px; min-height: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; background: transparent; color: #54656F; }
+.cd-adjuntar:hover { background: rgb(0 0 0 / .06); }
+.cd-adjuntar svg { width: 22px; height: 22px; }
+.cd-enviar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--status-teal); color: #fff; cursor: pointer; box-shadow: 0 2px 6px rgb(13 148 136 / .35); transition: transform var(--dur-1), background var(--dur-1); }
+.cd-enviar:hover { background: #0B7C72; transform: scale(1.05); }
+.cd-enviar svg { width: 20px; height: 20px; }
+.cd-adjunto { background: #fff; border-color: transparent; }
+
+/* Ventana de evidencias */
+.cd-evid-dlg { width: min(640px, calc(100vw - 24px)); padding: 0; border: 0; border-radius: 20px; overflow: hidden; }
+.cd-evid-dlg::backdrop { background: rgb(8 15 28 / .6); }
+.cd-evid-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; background: var(--brand-petrol); color: #fff; }
+.cd-evid-cab h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.05rem; color: #fff; }
+.cd-evid-cab h2 svg { width: 20px; height: 20px; }
+.cd-evid-cab h2 small { padding: 1px 8px; border-radius: var(--r-pill); background: rgb(255 255 255 / .18); font-size: 12px; }
+.cd-evid-cerrar { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .12); color: #fff; cursor: pointer; }
+.cd-evid-dlg .cd-galeria { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding: 18px; max-height: 70vh; overflow-y: auto; }
+.cd-evid { margin: 0; }
+.cd-evid .cd-mini { width: 100%; border-radius: 12px; }
+.cd-evid figcaption { margin-top: 4px; font-size: 11.5px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cd-evid-dlg .cd-sin-fotos { margin: 0; padding: 28px 18px; text-align: center; color: var(--text-secondary); }
+
+/* Botón «Crear alerta zonal de este brote» */
+.cd-alerta { display: flex; align-items: center; gap: 12px; margin-top: var(--e-3); padding: 12px 14px; border-radius: 14px; background: var(--accent-coral-soft); border: 1px solid rgb(224 90 71 / .3); color: var(--brand-petrol); text-decoration: none; transition: background var(--dur-1), border-color var(--dur-1), transform var(--dur-1); }
+.cd-alerta:hover { background: #FBE4DF; border-color: var(--accent-coral); transform: translateY(-1px); }
+.cd-alerta-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-coral); color: #fff; box-shadow: 0 4px 10px rgb(224 90 71 / .35); }
+.cd-alerta-ico svg { width: 20px; height: 20px; }
+.cd-alerta-txt { flex: 1; min-width: 0; display: grid; gap: 2px; line-height: 1.3; }
+.cd-alerta-txt strong { font-size: var(--t-sm); }
+.cd-alerta-txt small { font-size: var(--t-xs); color: var(--text-secondary); }
+.cd-alerta-flecha { flex: none; color: var(--accent-coral); transition: transform var(--dur-1); }
+.cd-alerta:hover .cd-alerta-flecha { transform: translateX(3px); }
+
+@media (max-width: 640px) {
+  .cd-hilo { padding: 12px 10px; max-height: 62vh; }
+  .cd-msj { max-width: 88%; }
+  .cd-btn-fotos span { display: none; }
+}
+.cd-evid-dlg { background: var(--bg-surface) !important; color: var(--text-primary); opacity: 1; box-shadow: 0 24px 60px rgb(8 15 28 / .35); }
+.cd-evid-cab h2 small { color: #fff; font-weight: 700; }
+
+/* Consultas: el chat ocupa toda la pantalla; expediente y acciones van debajo */
+.cd { max-width: none; }
+.cd-rejilla, .cd-rejilla { grid-template-columns: minmax(0, 1fr) !important; }
+.cd-chat { grid-column: 1 / -1 !important; }
+.cd-hilo { max-height: none; height: calc(100dvh - 300px); min-height: 420px;
+  scrollbar-width: thin; scrollbar-color: rgb(15 41 66 / .25) transparent; }
+.cd-hilo::-webkit-scrollbar { width: 6px; }
+.cd-hilo::-webkit-scrollbar-thumb { background: rgb(15 41 66 / .25); border-radius: 6px; }
+.cd-hilo::-webkit-scrollbar-track { background: transparent; }
+.cd-lateral { position: static !important; grid-column: 1 / -1 !important; }
+@media (min-width: 900px) { .cd-lateral { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+@media (max-width: 640px) { .cd-hilo { height: calc(100dvh - 240px); min-height: 360px; max-height: none; } }
+
+/* Consultas: expediente y alerta como botones en la cabecera del chat (como WhatsApp) */
+.cd-cab-btns { flex: none; display: flex; align-items: center; gap: 8px; }
+a.cd-btn-fotos { text-decoration: none; }
+.cd-btn-fotos.alerta { background: var(--accent-coral); border-color: var(--accent-coral); }
+.cd-btn-fotos.alerta:hover { background: #C94A38; }
+.cd-exp-dlg { width: min(520px, calc(100vw - 24px)); }
+.cd-exp-cuerpo { display: grid; gap: 14px; padding: 16px 18px 18px; max-height: 75vh; overflow-y: auto; }
+.cd-exp-cuerpo .cd-tarjeta { padding: 0; border: 0; box-shadow: none; }
+.cd-exp-cuerpo .cd-tarjeta + .cd-tarjeta { padding-top: 14px; border-top: 1px solid var(--border-subtle); border-radius: 0; }
+.cd-exp-cuerpo .cd-tarjeta h2 { margin-bottom: 10px; font-size: var(--t-sm); text-transform: uppercase; letter-spacing: .05em; color: var(--text-secondary); }
+@media (max-width: 640px) {
+  .cd-cab-btns { gap: 6px; }
+  .cd-btn-fotos { padding: 0 10px; }
+  .cd-chat-cab { flex-wrap: wrap; }
+}
+@media (max-width: 420px) { .cd-cab-btns { width: 100%; justify-content: flex-end; } }
+
+/* Consultas: una sola barra de desplazamiento (la de la página). El hilo crece con la
+   página; la cabecera del chat y la caja de escribir quedan fijas al bajar. */
+.cd-chat { overflow: clip; }
+.cd-hilo { height: auto !important; min-height: 50vh; max-height: none !important; overflow: visible; }
+.cd-chat-cab { position: sticky; top: 76px; z-index: 4; }
+.cd-redactor { position: sticky; bottom: 0; z-index: 4; box-shadow: 0 -2px 8px rgb(0 0 0 / .05); }
+@media (max-width: 640px) { .cd-chat-cab { top: 60px; } }
+
+/* Consultas: una sola tarjeta (la cabecera del chat reúne título, estado, datos y acciones) */
+.cd > .volver { display: none; }
+.cd-chat-cab { align-items: center; padding: 12px 16px; }
+.cd-volver { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: #fff; background: rgb(255 255 255 / .08); }
+.cd-volver:hover { background: rgb(255 255 255 / .18); }
+.cd-chat-cab .cd-avatar { width: 46px; height: 46px; }
+.cd-chat-quien { display: grid; gap: 2px; }
+.cd-chat-cab .cd-titulo { gap: 8px; }
+.cd-chat-cab .cd-titulo h1 { margin: 0; font-size: 1.15rem; line-height: 1.25; color: #fff; }
+.cd-chat-cab .cd-estado { padding: 2px 10px; font-size: 11px; }
+.cd-chat-cab .cd-estado.abierta { background: var(--accent-coral); color: #fff; box-shadow: none; }
+.cd-chat-cab .cd-estado.cerrada { background: rgb(255 255 255 / .2); color: #fff; }
+.cd-chat-quien small strong { color: #fff; font-weight: 700; }
+.cd-chat-cab .cd-meta { margin: 0; font-size: 11.5px; color: rgb(255 255 255 / .55); }
+.cd-cab-btns form { margin: 0; }
+.cd-btn-fotos.claro { background: #fff; color: var(--brand-petrol); border-color: #fff; }
+.cd-btn-fotos.claro:hover { background: #E8EEF5; }
+.cd-chat { margin-top: 0; }
+@media (max-width: 900px) {
+  .cd-chat-cab { flex-wrap: wrap; }
+  .cd-chat-quien { flex: 1 1 calc(100% - 110px); }
+  .cd-cab-btns { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+}
+@media (max-width: 640px) {
+  .cd-chat-cab .cd-meta { display: none; }
+  .cd-chat-cab .cd-avatar { display: none; }
+  .cd-btn-fotos.claro span { display: none; }
+}
+@media (max-width: 1400px) {
+  .cd-chat-cab { flex-wrap: wrap; row-gap: 10px; }
+  .cd-chat-quien { flex: 1 1 calc(100% - 110px); }
+  .cd-cab-btns { width: 100%; justify-content: flex-end; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid rgb(255 255 255 / .12); }
+}
+
+/* Consultas: cabecera solo con el productor; el resto en el expediente */
+.cd-chat-cab { flex-wrap: nowrap !important; }
+.cd-chat-quien { flex: 1 1 auto !important; min-width: 0; }
+.cd-nombre { font-size: 1.1rem; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cd-chat-quien small { font-size: 12px; color: rgb(255 255 255 / .65); }
+.cd-pend { color: #FFB4A8; font-weight: 700; }
+.cd-cab-btns { width: auto !important; padding-top: 0 !important; border-top: 0 !important; flex-wrap: nowrap !important; }
+@media (max-width: 1100px) { .cd-cab-btns .cd-btn-fotos span { display: none; } .cd-btn-fotos { padding: 0 11px; } }
+@media (max-width: 640px) { .cd-chat-cab .cd-avatar { display: none; } .cd-cab-btns { gap: 5px; } .cd-btn-fotos { min-height: 36px; padding: 0 9px; } }
+
+.cd-exp-caso { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.cd-exp-asunto { margin: 0; font-size: 1.15rem; line-height: 1.3; color: var(--brand-petrol); }
+.cd-exp-caso .cd-estado { flex: none; margin-top: 2px; }
+
+.cd-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cd-acciones form { display: contents; }
+.cd-accion { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; row-gap: 2px; align-content: start; width: 100%; padding: 12px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--brand-petrol); font: inherit; text-align: left; text-decoration: none; cursor: pointer; transition: border-color var(--dur-1), background var(--dur-1), transform var(--dur-1); }
+.cd-accion:hover { transform: translateY(-1px); }
+.cd-accion-ico { grid-row: 1 / 3; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; }
+.cd-accion-ico svg { width: 19px; height: 19px; }
+.cd-accion strong { font-size: var(--t-sm); line-height: 1.25; }
+.cd-accion small { font-size: 11.5px; line-height: 1.35; color: var(--text-secondary); }
+.cd-accion.alerta { background: var(--accent-coral-soft); border-color: rgb(224 90 71 / .3); }
+.cd-accion.alerta:hover { border-color: var(--accent-coral); }
+.cd-accion.alerta .cd-accion-ico { background: var(--accent-coral); color: #fff; }
+.cd-accion.cerrar { background: var(--bg-canvas); }
+.cd-accion.cerrar:hover { border-color: var(--status-teal); background: var(--status-teal-soft); }
+.cd-accion.cerrar .cd-accion-ico { background: var(--status-teal); color: #fff; }
+@media (max-width: 480px) { .cd-acciones { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .cd-cab-btns form { display: none; } .cd-nombre { white-space: normal; font-size: 1rem; line-height: 1.2; } .cd-volver { width: 34px; height: 34px; } }

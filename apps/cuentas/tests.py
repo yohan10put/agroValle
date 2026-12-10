@@ -249,7 +249,9 @@ class AccesoRapidoTests(TestCase):
             self.assertTrue(any(i["texto"] == "Portada" and i["url"] == "/" for i in r.context["menu_items"]))
             if usuario in (self.agro, self.prod):
                 self.assertTrue(any(i["texto"] == "Enfermedades" for i in r.context["menu_items"]))
-                self.assertTrue(any(i["texto"] == "Detector" for i in r.context["menu_items"]))
+                # El Detector queda solo para el productor.
+                tiene_detector = any(i["texto"] == "Detector" for i in r.context["menu_items"])
+                self.assertEqual(tiene_detector, usuario == self.prod)
         self.client.force_login(self.prod)
         r_mi = self.client.get(reverse("productor:inicio"))
         self.assertContains(r_mi, "Detector de enfermedades (foto)")
@@ -265,9 +267,12 @@ class AccesoRapidoTests(TestCase):
         textos = [i["texto"] for i in r.context["menu_items"]]
         for esperado in ("Sembrar", "Consultas", "Parcelas", "Ofertas", "Detector", "Enfermedades", "Mi historial"):
             self.assertIn(esperado, textos)
-        # El agrónomo conserva su cabecera de siempre (sin barra lateral).
+        # El agrónomo también usa la barra lateral con su foto de perfil.
         self.client.force_login(self.agro)
-        self.assertNotContains(self.client.get(reverse("agronomo:inicio")), "admin-sidebar")
+        r = self.client.get(reverse("agronomo:inicio"))
+        self.assertContains(r, "admin-sidebar")
+        self.assertContains(r, "admin-avatar")
+        self.assertNotContains(r, "Nuestra identidad")  # Misión y Visión solo en la portada
 
 
 class FotoPerfilTests(TestCase):

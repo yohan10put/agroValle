@@ -133,7 +133,14 @@ def _ids(request, nombre):
 
 @rol_requerido("agronomo", permiso="alertas")
 def nueva(request):
-    form = AlertaForm(request.POST or None, request.FILES or None, usuario=request.user)
+    # Desde una consulta («Crear alerta de este brote») llegan la zona y el cultivo ya marcados.
+    inicial = {}
+    if request.method == "GET":
+        for campo, clave in (("zonas", "zona"), ("cultivos", "cultivo")):
+            ids = [v for v in request.GET.getlist(clave) if v.isdigit()]
+            if ids:
+                inicial[campo] = ids
+    form = AlertaForm(request.POST or None, request.FILES or None, usuario=request.user, initial=inicial)
     if request.method == "POST" and form.is_valid():
         alerta = form.save(commit=False)
         alerta.autor = request.user

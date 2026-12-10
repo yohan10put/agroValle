@@ -97,8 +97,6 @@ def menu(request):
             ("Alertas", reverse("alertas:lista"), "campana"),
             ("Cultivos", reverse("agronomo:cultivos"), "hoja"),
             ("Enfermedades", reverse("enfermedades:gestion"), "escudo"),
-            ("Detector", reverse("enfermedades:diagnosticar"), "lupa"),
-            ("Mercado", reverse("publico:ofertas"), "canasta"),
             ("Portada", reverse("publico:inicio"), "brote"),
         ]
     elif u.es_productor:
@@ -122,8 +120,17 @@ def menu(request):
         ]
     contexto["menu_items"] = _marcar(request, items)
     contexto["rol"] = u.rol if not u.is_superuser else "admin"
-    # Barra lateral (como la del administrador): admin y productor.
-    contexto["usa_sidebar"] = contexto["rol"] in ("admin", "productor")
+    # Barra lateral con foto de perfil (como la del administrador) para todos los roles.
+    contexto["usa_sidebar"] = True
+    # Las páginas públicas llevan la cabecera de la portada. El agrónomo no usa esa
+    # cabecera en ningún lado; el comprador mantiene la barra lateral en el mercado.
+    ruta = getattr(request, "resolver_match", None)
+    publica = ruta is not None and ruta.namespace == "publico"
+    contexto["con_sidebar"] = (
+        not publica
+        or contexto["rol"] == "agronomo"
+        or (ruta.url_name == "ofertas" and contexto["rol"] == "comprador")
+    )
     return contexto
 
 

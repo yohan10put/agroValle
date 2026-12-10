@@ -122,9 +122,14 @@ class ConexionesTests(TestCase):
         self.assertContains(r, "10 quintales")
 
     def test_menus_llevan_al_mercado(self):
-        casos = [(self.prod, reverse("productor:ofertas")), (self.agro, reverse("publico:ofertas")),
+        casos = [(self.prod, reverse("productor:ofertas")), 
                  (self.admin, reverse("panel:mercado")), (self.comprador, reverse("mercado:mis_pedidos"))]
         for usuario, url in casos:
             self.client.force_login(usuario)
             items = self.client.get(reverse("alertas:bandeja")).context["menu_items"]
             self.assertIn(url, [i["url"] for i in items], usuario.rol)
+        # El agrónomo no tiene Mercado ni Detector en su menú.
+        self.client.force_login(self.agro)
+        textos = [i["texto"] for i in self.client.get(reverse("alertas:bandeja")).context["menu_items"]]
+        self.assertNotIn("Mercado", textos)
+        self.assertNotIn("Detector", textos)

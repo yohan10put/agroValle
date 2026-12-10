@@ -8,13 +8,13 @@
   <link rel="manifest" href="{% url 'manifest' %}">
   <link rel="icon" href="{% static 'img/icono.svg' %}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{% static 'img/icono-192.png' %}">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261212s">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261213d">
   <script src="{% static 'js/htmx.min.js' %}" defer></script>
-  <script src="{% static 'js/app.js' %}?v=20261211d" defer></script>
+  <script src="{% static 'js/app.js' %}?v=20261212a" defer></script>
   {% if rol == "agronomo" or rol == "admin" %}<script src="{% static 'js/registrar-flotante.js' %}" defer></script>{% endif %}
 </head>
-<body hx-boost="{% if user.is_authenticated and usa_sidebar %}false{% else %}true{% endif %}" data-rol="{{ rol|default:'' }}" data-usuario="{{ user.pk|default:'' }}"{% if user.is_authenticated and usa_sidebar and request.resolver_match.namespace != "publico" %} class="admin-shell"{% endif %}>
-{% if user.is_authenticated and usa_sidebar and request.resolver_match.namespace != "publico" %}
+<body hx-boost="{% if user.is_authenticated and usa_sidebar %}false{% else %}true{% endif %}" data-rol="{{ rol|default:'' }}" data-usuario="{{ user.pk|default:'' }}"{% if user.is_authenticated and con_sidebar %} class="admin-shell"{% endif %}>
+{% if user.is_authenticated and con_sidebar %}
   <div class="admin-layout" id="admin-layout">
     <div class="admin-velo" id="admin-velo" hidden></div>
     <aside class="admin-sidebar" id="admin-sidebar" aria-label="Menú lateral">
@@ -69,7 +69,8 @@
             <span class="admin-topbar-sub">{% block admin_subtitulo %}{{ sitio.nombre }} · Vallegrande{% endblock %}</span>
             {% else %}
             <span class="admin-topbar-ruta">{{ user.get_rol_display }}</span>
-            <p class="admin-topbar-marca">{{ sitio.nombre }}</p>
+            <p class="admin-topbar-marca">{% for i in menu_items %}{% if i.activo %}{{ i.texto }}{% endif %}{% endfor %}</p>
+            <span class="admin-topbar-sub">{{ sitio.nombre }} · Vallegrande</span>
             {% endif %}
           </div>
         </div>
@@ -138,14 +139,14 @@
 {% endif %}
 
   <div id="estado-conexion" class="estado-conexion" hidden></div>
-  <main class="{% if user.is_authenticated and usa_sidebar and request.resolver_match.namespace != "publico" %}admin-contenido-wrap{% if rol != "admin" %} contenido-sencillo{% endif %}{% else %}principal{% endif %}">
-    {% if not user.is_authenticated or not usa_sidebar or request.resolver_match.namespace == "publico" %}<div class="cont contenido">{% endif %}
+  <main class="{% if user.is_authenticated and con_sidebar %}admin-contenido-wrap{% if rol != "admin" %} contenido-sencillo{% endif %}{% else %}principal{% endif %}">
+    {% if not user.is_authenticated or not con_sidebar %}<div class="cont contenido">{% endif %}
       <div class="avisos-pagina">{% for m in messages %}<div class="aviso {{ m.tags }}" role="{% if m.level >= 40 %}alert{% else %}status{% endif %}">{{ m }}</div>{% endfor %}</div>
       {% block contenido %}{% endblock %}
-    {% if not user.is_authenticated or not usa_sidebar or request.resolver_match.namespace == "publico" %}</div>{% endif %}
+    {% if not user.is_authenticated or not con_sidebar %}</div>{% endif %}
   </main>
 
-{% if user.is_authenticated and usa_sidebar and request.resolver_match.namespace != "publico" %}
+{% if user.is_authenticated and con_sidebar %}
   <footer class="admin-pie">
         <span>© {% now "Y" %} {{ sitio.nombre }} · Vallegrande</span>
         {% if roles_rapidos %}

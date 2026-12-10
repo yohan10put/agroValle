@@ -19,7 +19,13 @@
 
   // ------------------------------------------------- hilo: ir al último mensaje
   var hilo = $("[data-cd-hilo]");
-  function alFinal() { if (hilo) hilo.scrollTop = hilo.scrollHeight; }
+  // El hilo ya no tiene barra propia: se baja la página hasta el último mensaje.
+  function alFinal() {
+    if (!hilo) return;
+    hilo.scrollTop = hilo.scrollHeight;
+    var ultimo = hilo.lastElementChild;
+    if (ultimo) window.scrollTo(0, ultimo.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + 140);
+  }
   alFinal();
   // las fotos cargan después y cambian el alto
   Array.prototype.forEach.call(hilo ? hilo.querySelectorAll("img") : [], function (img) {
@@ -78,6 +84,12 @@
     if (aviso) aviso.remove();
     pintarAdjunto();
   });
+
+  // ------------------------------------------------------ caja que crece al escribir (como WhatsApp)
+  function crecer() { texto.style.height = "auto"; texto.style.height = Math.min(texto.scrollHeight, 160) + "px"; }
+  texto.addEventListener("input", crecer);
+  form.addEventListener("click", function (e) { if (e.target.closest("[data-rapida]")) crecer(); });
+  crecer();
 
   // ------------------------------------------------------ Ctrl + Enter
   texto.addEventListener("keydown", function (e) {

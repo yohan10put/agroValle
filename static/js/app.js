@@ -123,7 +123,7 @@
     var cerrar = e.target.closest("[data-cerrar-dialogo]");
     if (cerrar) { cerrar.closest("dialog").close(); return; }
     // Tocar el fondo oscuro cierra el diálogo
-    if (e.target.matches("dialog.dialogo-form, dialog.dialogo-calendario, dialog.mk-como-dlg")) e.target.close();
+    if (e.target.matches("dialog.dialogo-form, dialog.dialogo-calendario, dialog.mk-como-dlg, dialog.cd-evid-dlg")) e.target.close();
   });
 
   // ---------------------------------------- calculador del calendario (portada)
