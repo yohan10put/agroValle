@@ -1135,6 +1135,19 @@ form.form.tarjeta > .btn:last-child, form.form.tarjeta > .botones:last-child { m
   .rejilla-cultivos .cultivo-card, .rejilla-cultivos .cultivo-card:hover { transform: none; }
 }
 
+/* ---- Productor › Sembrar: tarjetas más compactas, la foto se sigue viendo entera */
+.rejilla-sembrar { max-width: 960px; margin-inline: auto; }
+.rejilla-sembrar .cultivo-card .foto { aspect-ratio: 16 / 10; position: relative; }
+.rejilla-sembrar .cultivo-card .foto-cubre { position: absolute; inset: 0; }
+.rejilla-sembrar .cultivo-card .txt { padding: var(--e-2) 12px var(--e-3); }
+.rejilla-sembrar .cultivo-card strong { font-size: 1.02rem; }
+.rejilla-sembrar .cultivo-card .ir { padding-top: 4px; }
+@media (max-width: 559px) {
+  .rejilla-sembrar .cultivo-card { min-height: 0; height: 104px; }
+  .rejilla-sembrar .cultivo-card .foto { width: 116px; height: 100%; aspect-ratio: auto; }
+  .rejilla-sembrar .cultivo-card .txt { padding: 10px 14px; }
+}
+
 /* ============================================================= mercado
  * Portada: sección solo informativa (#mercado). Página /ofertas/: pestañas
  * "Productores venden" (coral) y "Compradores buscan" (petróleo), filtros y
