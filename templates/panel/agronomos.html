@@ -3,9 +3,9 @@
 {% block admin_titulo %}Agrónomos{% endblock %}
 {% block admin_subtitulo %}Acompañan a los productores en su zona{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'panel:roles' %}">{% icono "atras" %}Volver</a></p>
 <div class="dash">
-  <header class="dash-cab">
+  <header class="dash-cab con-volver">
+    <p class="volver"><a href="{% url 'panel:roles' %}">{% icono "atras" %}Volver</a></p>
     <div class="dash-cab-txt">
       <h1>Agrónomos</h1>
       <p class="dash-cab-sub">{{ n_activos }} activo{{ n_activos|pluralize }} de {{ agronomos|length }}. Cada uno atiende a los productores de sus zonas.</p>

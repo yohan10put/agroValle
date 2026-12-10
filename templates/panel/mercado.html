@@ -1,10 +1,14 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Mercado{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'panel:inicio' %}">{% icono "atras" %}Volver</a></p>
-<div class="fila"><h1>Mercado</h1>
-  <a class="btn sec2 chico" href="{% url 'publico:ofertas' %}">Ver como el público</a></div>
-<p class="sec">Aquí ve todas las publicaciones, también las ocultas. "Ocultar" la saca del mercado sin borrarla.</p>
+<header class="mk-encabezado">
+  <p class="volver"><a href="{% url 'panel:inicio' %}">{% icono "atras" %}Volver</a></p>
+  <div class="mk-enc-txt">
+    <h1>Mercado</h1>
+    <p>Todas las publicaciones, también las ocultas. «Ocultar» la saca del mercado sin borrarla.</p>
+  </div>
+  <a class="btn sec2 chico" href="{% url 'publico:ofertas' %}?tipo={{ tipo }}&vista=panel">Ver como el público</a>
+</header>
 
 <div class="cifras">
   <div class="cifra"><b>{{ n_ofertas_visibles }}</b><span>ofertas visibles</span></div>
@@ -26,28 +30,64 @@
 </nav>
 
 {% if tipo == "productores" %}
+<div class="mk-grid">
   {% for o in ofertas %}
-  <div class="tarjeta{% if not o.activa %} inactivo{% endif %}">
-    <div class="fila"><strong>{{ o.cultivo.nombre }} · {{ o.cantidad_texto }} · {{ o.precio_texto }} / {{ o.get_unidad_display }}</strong>
-      {% if not o.activa %}<span class="etq gris">Oculta</span>{% elif not o.productor.verificado %}<span class="etq ambar">Productor sin verificar</span>{% else %}<span class="etq">Visible</span>{% endif %}</div>
-    <small class="sec"><a href="{% url 'panel:productor' o.productor_id %}">{{ o.productor }}</a> · {{ o.productor.comunidad.nombre|default:"sin comunidad" }} · {{ o.productor.username }} · publicada el {{ o.creada|date:"d/m/Y" }}{% if o.detalle %} · {{ o.detalle }}{% endif %}</small>
-    <form method="post" action="{% url 'panel:mercado_estado' 'oferta' o.pk %}" class="mt-2"{% if o.activa %} data-confirmar="¿Ocultar esta oferta?" data-confirmar-detalle="Deja de verse en el mercado. Puede volver a mostrarla después." data-confirmar-boton="Sí, ocultar"{% endif %}>{% csrf_token %}
-      <button class="btn {% if o.activa %}peligro{% else %}sec2{% endif %} chico" type="submit">{% if o.activa %}Ocultar{% else %}Mostrar de nuevo{% endif %}</button></form>
-  </div>
+  <article class="mk-card{% if not o.activa %} inactivo{% endif %}">
+    <div class="mk-cab">
+      <span class="mk-img" aria-hidden="true">{% if o.cultivo.imagen %}<img src="{{ o.cultivo.imagen.url }}" alt="" loading="lazy">{% else %}{{ o.cultivo|emoji }}{% endif %}</span>
+      <div class="mk-tit">
+        <small>Vende</small>
+        <h3>{{ o.cultivo.nombre }}</h3>
+      </div>
+      {% if not o.activa %}<span class="mk-estado gris">Oculta</span>{% elif not o.productor.verificado %}<span class="mk-estado ambar">Sin verificar</span>{% else %}<span class="mk-estado">Visible</span>{% endif %}
+    </div>
+    <div class="mk-cifras">
+      <div><small>Precio</small><b>{{ o.precio_texto }}</b><span>por {{ o.get_unidad_display|lower }}</span></div>
+      <div><small>Cantidad</small><b>{{ o.cantidad_texto }}</b></div>
+    </div>
+    {% if o.detalle %}<p class="mk-detalle">“{{ o.detalle }}”</p>{% endif %}
+    <ul class="mk-datos">
+      <li>{% icono "persona" %}<a href="{% url 'panel:productor' o.productor_id %}">{{ o.productor }}</a></li>
+      <li>{% icono "mapa" %}{% with l=o.lugar_partes %}{{ l.0|default:"Sin comunidad" }}{% if l.1 %} · {{ l.1 }}{% endif %}{% endwith %}</li>
+      <li>{% icono "whatsapp" %}{{ o.celular }}</li>
+      <li>{% icono "calendario" %}Publicada el {{ o.creada|date:"d/m/Y" }}</li>
+    </ul>
+    <form method="post" action="{% url 'panel:mercado_estado' 'oferta' o.pk %}" class="mk-pie"{% if o.activa %} data-confirmar="¿Ocultar esta oferta?" data-confirmar-detalle="Deja de verse en el mercado. Puede volver a mostrarla después." data-confirmar-boton="Sí, ocultar"{% endif %}>{% csrf_token %}
+      <button class="mk-btn{% if o.activa %} peligro{% endif %}" type="submit">{% if o.activa %}{% icono "cerrar" %}Ocultar del mercado{% else %}{% icono "check" %}Mostrar de nuevo{% endif %}</button></form>
+  </article>
   {% empty %}
   <p class="vacio">Todavía no hay ofertas publicadas.</p>
   {% endfor %}
+</div>
 {% else %}
+<div class="mk-grid">
   {% for p in pedidos %}
-  <div class="tarjeta{% if not p.activo %} inactivo{% endif %}">
-    <div class="fila"><strong>{{ p.cultivo.nombre }} · {{ p.cantidad_texto }} · {{ p.presupuesto_texto }}</strong>
-      {% if p.activo %}<span class="etq">Visible</span>{% else %}<span class="etq gris">Oculto</span>{% endif %}</div>
-    <small class="sec">{{ p.titulo }} · {{ p.nombre }} ({{ p.comprador }}) · {{ p.zona }} · {{ p.get_plazo_display }} · {{ p.telefono }} · publicado el {{ p.creado|date:"d/m/Y" }}</small>
-    <form method="post" action="{% url 'panel:mercado_estado' 'pedido' p.pk %}" class="mt-2"{% if p.activo %} data-confirmar="¿Ocultar este pedido?" data-confirmar-detalle="Deja de verse en el mercado. Puede volver a mostrarlo después." data-confirmar-boton="Sí, ocultar"{% endif %}>{% csrf_token %}
-      <button class="btn {% if p.activo %}peligro{% else %}sec2{% endif %} chico" type="submit">{% if p.activo %}Ocultar{% else %}Mostrar de nuevo{% endif %}</button></form>
-  </div>
+  <article class="mk-card busca{% if not p.activo %} inactivo{% endif %}">
+    <div class="mk-cab">
+      <span class="mk-img" aria-hidden="true">{% if p.cultivo.imagen %}<img src="{{ p.cultivo.imagen.url }}" alt="" loading="lazy">{% else %}{{ p.cultivo|emoji }}{% endif %}</span>
+      <div class="mk-tit">
+        <small>Busca</small>
+        <h3>{{ p.cultivo.nombre }}</h3>
+      </div>
+      {% if p.activo %}<span class="mk-estado">Visible</span>{% else %}<span class="mk-estado gris">Oculto</span>{% endif %}
+    </div>
+    <div class="mk-cifras">
+      <div><small>Paga</small><b>{{ p.presupuesto_texto }}</b></div>
+      <div><small>Cantidad</small><b>{{ p.cantidad_texto }}</b><span>{{ p.get_plazo_display }}</span></div>
+    </div>
+    <p class="mk-detalle">“{{ p.titulo }}”</p>
+    <ul class="mk-datos">
+      <li>{% icono "persona" %}{{ p.nombre }} <em>({{ p.get_tipo_comprador_display|lower }})</em></li>
+      <li>{% icono "mapa" %}{% with l=p.lugar_partes %}{{ l.0 }}{% if l.1 %} · {{ l.1 }}{% endif %}{% endwith %}</li>
+      <li>{% icono "whatsapp" %}{{ p.telefono }}</li>
+      <li>{% icono "calendario" %}Publicado el {{ p.creado|date:"d/m/Y" }}</li>
+    </ul>
+    <form method="post" action="{% url 'panel:mercado_estado' 'pedido' p.pk %}" class="mk-pie"{% if p.activo %} data-confirmar="¿Ocultar este pedido?" data-confirmar-detalle="Deja de verse en el mercado. Puede volver a mostrarlo después." data-confirmar-boton="Sí, ocultar"{% endif %}>{% csrf_token %}
+      <button class="mk-btn{% if p.activo %} peligro{% endif %}" type="submit">{% if p.activo %}{% icono "cerrar" %}Ocultar del mercado{% else %}{% icono "check" %}Mostrar de nuevo{% endif %}</button></form>
+  </article>
   {% empty %}
   <p class="vacio">Todavía no hay pedidos de compra.</p>
   {% endfor %}
+</div>
 {% endif %}
 {% endblock %}

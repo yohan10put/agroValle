@@ -123,7 +123,7 @@
     var cerrar = e.target.closest("[data-cerrar-dialogo]");
     if (cerrar) { cerrar.closest("dialog").close(); return; }
     // Tocar el fondo oscuro cierra el diálogo
-    if (e.target.matches("dialog.dialogo-form, dialog.dialogo-calendario")) e.target.close();
+    if (e.target.matches("dialog.dialogo-form, dialog.dialogo-calendario, dialog.mk-como-dlg")) e.target.close();
   });
 
   // ---------------------------------------- calculador del calendario (portada)
@@ -907,4 +907,97 @@
   document.addEventListener("htmx:afterSettle", alCambiar);
   document.addEventListener("htmx:historyRestore", alCambiar);
   window.addEventListener("pageshow", function (e) { if (e.persisted) { ultima = null; alCambiar(); } });
+
+  // ------------------------------------- lugar en cascada (registro, ofertas, pedidos)
+  // <select data-lugar>: cada opción trae data-dep / data-prov / data-mun / data-com.
+  // Se oculta y en su lugar se muestran cuatro listas; al elegir la comunidad se
+  // copia el valor a la lista original (que es la que se envía). Sin JS se usa la original.
+  var NIVELES = [["dep", "Departamento"], ["prov", "Provincia"], ["mun", "Municipio"], ["com", "Comunidad"]];
+  function iniciarLugares() {
+    document.querySelectorAll("select[data-lugar]:not([data-lugar-listo])").forEach(function (orig) {
+      orig.setAttribute("data-lugar-listo", "");
+      var opciones = Array.prototype.filter.call(orig.options, function (o) { return o.value && o.dataset.dep; });
+      if (!opciones.length) return;
+      var caja = document.createElement("div");
+      caja.className = "lugar-cascada";
+      var listas = NIVELES.map(function (n) {
+        var etiqueta = document.createElement("label");
+        etiqueta.textContent = n[1];
+        var lista = document.createElement("select");
+        lista.setAttribute("aria-label", n[1]);
+        etiqueta.appendChild(lista);
+        caja.appendChild(etiqueta);
+        return lista;
+      });
+      var elegido = document.createElement("p");
+      elegido.className = "lugar-elegido";
+      elegido.setAttribute("aria-live", "polite");
+      orig.hidden = true;
+      if (orig.required) {
+        orig.required = false;
+        listas.forEach(function (l) { l.required = true; });
+      }
+      orig.parentNode.insertBefore(caja, orig);
+      caja.parentNode.insertBefore(elegido, orig);
+      var etiquetaOrig = orig.id && document.querySelector('label[for="' + orig.id + '"]');
+      if (etiquetaOrig) etiquetaOrig.removeAttribute("for");
+
+      function coincide(o, nivel) {
+        for (var i = 0; i < nivel; i++) {
+          if (o.dataset[NIVELES[i][0]] !== listas[i].value) return false;
+        }
+        return true;
+      }
+      function llenar(nivel, preferido) {
+        var lista = listas[nivel], clave = NIVELES[nivel][0], vistos = [];
+        lista.innerHTML = "";
+        opciones.forEach(function (o) {
+          if (!coincide(o, nivel)) return;
+          var valor = nivel === 3 ? o.value : o.dataset[clave];
+          if (vistos.indexOf(valor) !== -1) return;
+          vistos.push(valor);
+          var op = document.createElement("option");
+          op.value = valor;
+          op.textContent = o.dataset[clave];
+          lista.appendChild(op);
+        });
+        if (nivel < 3 && vistos.length > 1) {
+          var vacia = document.createElement("option");
+          vacia.value = "";
+          vacia.textContent = "Elija…";
+          lista.insertBefore(vacia, lista.firstChild);
+        }
+        if (preferido != null && vistos.indexOf(preferido) !== -1) lista.value = preferido;
+        else if (nivel === 3 && vistos.length > 1 && !lista.querySelector('option[value=""]')) {
+          var elija = document.createElement("option");
+          elija.value = "";
+          elija.textContent = "Elija…";
+          lista.insertBefore(elija, lista.firstChild);
+          lista.value = "";
+        } else if (vistos.length === 1) lista.value = vistos[0];
+        else lista.value = "";
+        lista.disabled = !vistos.length;
+        lista.parentNode.classList.toggle("lugar-uno", vistos.length === 1);
+      }
+      function actualizar(desde, actual) {
+        for (var n = desde; n < 4; n++) llenar(n, actual && actual.dataset[NIVELES[n][0]] && (n === 3 ? actual.value : actual.dataset[NIVELES[n][0]]));
+        orig.value = listas[3].value;
+        var sel = orig.options[orig.selectedIndex];
+        elegido.textContent = "";
+        if (listas[3].value && sel && sel.dataset.dep) {
+          elegido.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>');
+          var partes = [sel.dataset.com, sel.dataset.mun, sel.dataset.prov === sel.dataset.mun ? "" : "Prov. " + sel.dataset.prov, sel.dataset.dep];
+          elegido.appendChild(document.createTextNode(partes.filter(function (p, i, a) { return p && a.indexOf(p) === i; }).join(", ")));
+        }
+      }
+      listas.forEach(function (lista, i) {
+        lista.addEventListener("change", function () { actualizar(i + 1, null); });
+      });
+      var inicial = orig.options[orig.selectedIndex];
+      actualizar(0, inicial && inicial.value ? inicial : null);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarLugares);
+  else iniciarLugares();
+  document.addEventListener("htmx:afterSettle", iniciarLugares);
 })();

@@ -1,28 +1,30 @@
 {% extends "base.html" %}{% load agro %}
 {% block titulo %}Mercado{% endblock %}
+{% block cabecera_publica %}{% if not vista_panel %}{{ block.super }}{% endif %}{% endblock %}
 {% block contenido %}
 {# Mercado público (sin iniciar sesión). Pestañas en la URL: ?tipo=productores / ?tipo=compradores. #}
 {# Textos: config/contenido_sitio.py → SITIO["mercado"].                                          #}
-<p class="volver"><a href="{% url 'publico:inicio' %}">{% icono "atras" %}Volver</a></p>
+<p class="volver"><a href="{% if vista_panel %}{% url 'panel:mercado' %}?tipo={{ tipo }}{% else %}{% url 'publico:inicio' %}{% endif %}"{% if vista_panel %} data-volver-fijo{% endif %}>{% icono "atras" %}Volver</a></p>
 
 <section class="mercado" aria-labelledby="t-mercado">
   <div class="seccion-cab seccion-cab-accion">
     <div>
       <span class="eyebrow">{{ sitio.mercado.etiqueta }}</span>
       <h1 id="t-mercado">{{ sitio.mercado.titulo_pagina }}</h1>
+      <a class="mk-como-btn" href="{% url 'publico:aviso_legal' %}" data-abrir-dialogo="dlg-como" hx-boost="false">{% icono "chat" %}¿Cómo funciona el mercado?</a>
     </div>
     {% include "includes/publicar.html" %}
   </div>
 
   {# Pestañas: se conservan los filtros al cambiar #}
   <nav class="mercado-tabs" aria-label="Tipo de publicación">
-    <a href="?tipo=productores{% if cultivo_elegido %}&cultivo={{ cultivo_elegido }}{% endif %}{% if texto %}&q={{ texto|urlencode }}{% endif %}{% if zona %}&zona={{ zona|urlencode }}{% endif %}"
+    <a href="?tipo=productores{% if cultivo_elegido %}&cultivo={{ cultivo_elegido }}{% endif %}{% if texto %}&q={{ texto|urlencode }}{% endif %}{% if zona %}&zona={{ zona|urlencode }}{% endif %}{% if vista_panel %}&vista=panel{% endif %}"
        class="mercado-tab mercado-tab-vende" {% if tipo == "productores" %}aria-current="page"{% endif %}>
       <span class="mercado-tab-ico" aria-hidden="true">{% icono "canasta" %}</span>
       <span class="mercado-tab-txt"><strong>Productores venden</strong><small>Cosechas disponibles en la región</small></span>
       <span class="mercado-tab-n">{{ n_ofertas }}</span>
     </a>
-    <a href="?tipo=compradores{% if cultivo_elegido %}&cultivo={{ cultivo_elegido }}{% endif %}{% if texto %}&q={{ texto|urlencode }}{% endif %}{% if zona %}&zona={{ zona|urlencode }}{% endif %}"
+    <a href="?tipo=compradores{% if cultivo_elegido %}&cultivo={{ cultivo_elegido }}{% endif %}{% if texto %}&q={{ texto|urlencode }}{% endif %}{% if zona %}&zona={{ zona|urlencode }}{% endif %}{% if vista_panel %}&vista=panel{% endif %}"
        class="mercado-tab mercado-tab-busca" {% if tipo == "compradores" %}aria-current="page"{% endif %}>
       <span class="mercado-tab-ico" aria-hidden="true">{% icono "lupa" %}</span>
       <span class="mercado-tab-txt"><strong>Compradores buscan</strong><small>Pedidos activos de mayoristas y acopiadores</small></span>
@@ -33,6 +35,7 @@
   {# Filtros avanzados: texto + zona #}
   <form method="get" class="mercado-filtros" role="search">
     <input type="hidden" name="tipo" value="{{ tipo }}">
+    {% if vista_panel %}<input type="hidden" name="vista" value="panel">{% endif %}
     {% if cultivo_elegido %}<input type="hidden" name="cultivo" value="{{ cultivo_elegido }}">{% endif %}
     <label class="visualmente-oculto" for="m-q">Buscar</label>
     <input type="search" id="m-q" name="q" value="{{ texto }}" placeholder="Buscar producto, comunidad o nombre">
@@ -42,13 +45,13 @@
       {% for z in zonas %}<option value="{{ z }}" {% if z == zona %}selected{% endif %}>{{ z }}</option>{% endfor %}
     </select>
     <button class="btn sec2" type="submit">{% icono "lupa" %} Buscar</button>
-    {% if hay_filtros %}<a class="mercado-limpiar" href="?tipo={{ tipo }}">Quitar filtros</a>{% endif %}
+    {% if hay_filtros %}<a class="mercado-limpiar" href="?tipo={{ tipo }}{% if vista_panel %}&vista=panel{% endif %}">Quitar filtros</a>{% endif %}
   </form>
 
   {# Píldoras rápidas por cultivo #}
   <nav class="filtros-chip" aria-label="Filtrar por cultivo">
-    <a href="?tipo={{ tipo }}{% if texto %}&q={{ texto|urlencode }}{% endif %}{% if zona %}&zona={{ zona|urlencode }}{% endif %}" {% if not cultivo_elegido %}aria-current="true"{% endif %}>Todos</a>
-    {% for c in cultivos %}<a href="?tipo={{ tipo }}&cultivo={{ c.slug }}{% if texto %}&q={{ texto|urlencode }}{% endif %}{% if zona %}&zona={{ zona|urlencode }}{% endif %}" {% if cultivo_elegido == c.slug %}aria-current="true"{% endif %}>{{ c.nombre }}</a>{% endfor %}
+    <a href="?tipo={{ tipo }}{% if texto %}&q={{ texto|urlencode }}{% endif %}{% if zona %}&zona={{ zona|urlencode }}{% endif %}{% if vista_panel %}&vista=panel{% endif %}" {% if not cultivo_elegido %}aria-current="true"{% endif %}>Todos</a>
+    {% for c in cultivos %}<a href="?tipo={{ tipo }}&cultivo={{ c.slug }}{% if texto %}&q={{ texto|urlencode }}{% endif %}{% if zona %}&zona={{ zona|urlencode }}{% endif %}{% if vista_panel %}&vista=panel{% endif %}" {% if cultivo_elegido == c.slug %}aria-current="true"{% endif %}>{{ c.nombre }}</a>{% endfor %}
   </nav>
 
   {% if tipo == "productores" %}
@@ -81,6 +84,33 @@
     {% endif %}
   {% endif %}
 
-  <p class="sec centro mt-5"><a href="{% url 'publico:aviso_legal' %}">La universidad solo conecta a productores y compradores; no participa en las ventas.</a></p>
 </section>
+<dialog class="dialogo mk-como-dlg" id="dlg-como" aria-labelledby="mk-como-tit">
+  <section class="mk-como">
+    <h2 id="mk-como-tit">¿Cómo funciona el mercado?</h2>
+    <ol class="mk-como-pasos">
+      <li>
+        <span class="mk-como-ico" aria-hidden="true">{% icono "lupa" %}</span>
+        <strong>Busque</strong>
+        <p>Una oferta o un pedido</p>
+      </li>
+      <li>
+        <span class="mk-como-ico" aria-hidden="true">{% icono "whatsapp" %}</span>
+        <strong>Escriba</strong>
+        <p>Por WhatsApp, directo</p>
+      </li>
+      <li>
+        <span class="mk-como-ico" aria-hidden="true">{% icono "check" %}</span>
+        <strong>Acuerden</strong>
+        <p>Precio, cantidad y entrega</p>
+      </li>
+    </ol>
+    <p class="mk-como-legal">
+      {% icono "escudo" %}
+      <span>La universidad solo los pone en contacto: <b>no participa en las ventas, no cobra ni hace entregas.</b></span>
+      <a href="{% url 'publico:aviso_legal' %}">Aviso legal</a>
+    </p>
+      <button class="btn bloque mk-como-ok" type="button" data-cerrar-dialogo>Entendido</button>
+  </section>
+</dialog>
 {% endblock %}

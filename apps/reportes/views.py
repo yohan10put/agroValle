@@ -23,11 +23,51 @@ def _filtrar_zona(qs, zona, campo):
     return qs.filter(**{campo: zona}) if zona else qs
 
 
+def _fecha(valor):
+    try:
+        return date.fromisoformat(valor) if valor else None
+    except ValueError:
+        return None
+
+
+def rango_fechas(request):
+    """(desde, hasta) elegidos en la página; si vienen al revés se ordenan."""
+    desde, hasta = _fecha(request.GET.get("desde")), _fecha(request.GET.get("hasta"))
+    if desde and hasta and desde > hasta:
+        desde, hasta = hasta, desde
+    return desde, hasta
+
+
+def _filtrar_fechas(qs, campo, desde, hasta):
+    if desde:
+        qs = qs.filter(**{f"{campo}__gte": desde})
+    if hasta:
+        qs = qs.filter(**{f"{campo}__lte": hasta})
+    return qs
+
+
+def _en_rango(fecha, desde, hasta):
+    return (not desde or fecha >= desde) and (not hasta or fecha <= hasta)
+
+
+def _atajos(hoy):
+    """Rangos rápidos: este mes, este año, últimos 12 meses."""
+    inicio_mes = hoy.replace(day=1)
+    hace_un_anio = date(hoy.year - 1, hoy.month, 1)
+    return [
+        ("Este mes", inicio_mes, hoy),
+        ("Este año", date(hoy.year, 1, 1), hoy),
+        ("Últimos 12 meses", hace_un_anio, hoy),
+    ]
+
+
 @requiere_permiso("reportes")
 def reportes(request):
     hoy = timezone.localdate()
     zona_id = request.GET.get("zona") or None
     zonas = list(Zona.objects.all())
+    desde, hasta = rango_fechas(request)
+    hay_rango = bool(desde or hasta)
 
     productores = _filtrar_zona(
         Usuario.objects.filter(rol=Usuario.Rol.PRODUCTOR, is_active=True), zona_id, "comunidad__zona_id"
@@ -35,6 +75,23 @@ def reportes(request):
     activos = _filtrar_zona(
         CicloCultivo.objects.filter(estado=CicloCultivo.Estado.ACTIVO), zona_id, "parcela__comunidad__zona_id"
     ).select_related("cultivo", "parcela__comunidad__zona")
+    # Siembras que se cuentan: con fechas, las sembradas en ese período (menos las canceladas);
+    # sin fechas, las que están en curso ahora.
+    if hay_rango:
+        siembras = _filtrar_fechas(
+            _filtrar_zona(
+                CicloCultivo.objects.exclude(estado=CicloCultivo.Estado.CANCELADO), zona_id, "parcela__comunidad__zona_id"
+            ),
+            "fecha_inicio", desde, hasta,
+        ).select_related("cultivo", "parcela__comunidad__zona")
+        filtro_siembra = ~Q(ciclos__estado="cancelado")
+        if desde:
+            filtro_siembra &= Q(ciclos__fecha_inicio__gte=desde)
+        if hasta:
+            filtro_siembra &= Q(ciclos__fecha_inicio__lte=hasta)
+    else:
+        siembras = activos
+        filtro_siembra = Q(ciclos__estado="activo")
 
     # 1. Productores por zona
     por_zona = (
@@ -43,7 +100,7 @@ def reportes(request):
         .annotate(
             total=Count("id", distinct=True),
             verificados=Count("id", filter=Q(verificado=True), distinct=True),
-            con_cultivo=Count("id", filter=Q(ciclos__estado="activo"), distinct=True),
+            con_cultivo=Count("id", filter=filtro_siembra, distinct=True),
         )
         .order_by("comunidad__zona__nombre")
     )
@@ -53,7 +110,7 @@ def reportes(request):
     # 2. Superficie en curso: cultivo x zona
     cultivos = list(Cultivo.objects.filter(activo=True))
     matriz = defaultdict(lambda: defaultdict(float))
-    for fila in activos.values("cultivo__nombre", "parcela__comunidad__zona__nombre").annotate(ha=Sum("superficie_ha")):
+    for fila in siembras.values("cultivo__nombre", "parcela__comunidad__zona__nombre").annotate(ha=Sum("superficie_ha")):
         matriz[fila["cultivo__nombre"]][fila["parcela__comunidad__zona__nombre"]] = float(fila["ha"])
     zonas_mostradas = [z for z in zonas if not zona_id or str(z.pk) == str(zona_id)]
     superficie = []
@@ -67,7 +124,7 @@ def reportes(request):
     estimadas = defaultdict(lambda: {"ciclos": 0, "ha": 0.0, "kg": 0.0, "sin_ref": 0})
     for c in activos.prefetch_related("registros"):
         f = c.fecha_cosecha_estimada(c.registros.all())
-        if not f:
+        if not f or not _en_rango(f, desde, hasta):
             continue
         mes = date(f.year, f.month, 1)
         clave = (mes, c.parcela.comunidad.zona.nombre, c.cultivo.nombre)
@@ -84,12 +141,13 @@ def reportes(request):
         cosechas_estimadas.append({"mes": nombre_mes(mes), "atrasada": mes < date(hoy.year, hoy.month, 1), "zona": zona, "cultivo": cultivo, **e})
 
     # 4. Cosechas registradas (últimos 12 meses)
-    desde = date(hoy.year - 1, hoy.month, 1)
     cosechados = _filtrar_zona(
-        CicloCultivo.objects.filter(estado=CicloCultivo.Estado.COSECHADO, fecha_cosecha__gte=desde),
-        zona_id,
-        "parcela__comunidad__zona_id",
+        CicloCultivo.objects.filter(estado=CicloCultivo.Estado.COSECHADO), zona_id, "parcela__comunidad__zona_id"
     ).select_related("cultivo")
+    if hay_rango:
+        cosechados = _filtrar_fechas(cosechados, "fecha_cosecha", desde, hasta)
+    else:
+        cosechados = cosechados.filter(fecha_cosecha__gte=date(hoy.year - 1, hoy.month, 1))
     reales = defaultdict(lambda: {"ciclos": 0, "ha": 0.0, "kg": 0.0})
     for c in cosechados:
         r = reales[(date(c.fecha_cosecha.year, c.fecha_cosecha.month, 1), c.cultivo.nombre)]
@@ -105,7 +163,15 @@ def reportes(request):
     gastos = []
     ciclos_gasto = _filtrar_zona(
         CicloCultivo.objects.exclude(estado=CicloCultivo.Estado.CANCELADO), zona_id, "parcela__comunidad__zona_id"
-    ).annotate(gasto=Sum("registros__gasto_bs")).filter(gasto__gt=0).select_related("cultivo")
+    )
+    filtro_gasto = Q()
+    if desde:
+        filtro_gasto &= Q(registros__fecha_real__gte=desde)
+    if hasta:
+        filtro_gasto &= Q(registros__fecha_real__lte=hasta)
+    ciclos_gasto = ciclos_gasto.annotate(gasto=Sum("registros__gasto_bs", filter=filtro_gasto or None)).filter(
+        gasto__gt=0
+    ).select_related("cultivo")
     acumulado = defaultdict(lambda: {"ciclos": 0, "ha": 0.0, "bs": 0.0})
     for c in ciclos_gasto:
         a = acumulado[c.cultivo.nombre]
@@ -120,8 +186,8 @@ def reportes(request):
         "zona_id": zona_id,
         "n_productores": productores.count(),
         "n_verificados": productores.filter(verificado=True).count(),
-        "n_ciclos": activos.count(),
-        "ha_total": activos.aggregate(s=Sum("superficie_ha"))["s"] or 0,
+        "n_ciclos": siembras.count(),
+        "ha_total": siembras.aggregate(s=Sum("superficie_ha"))["s"] or 0,
         "por_zona": por_zona,
         "zonas_mostradas": zonas_mostradas,
         "superficie": superficie,
@@ -132,18 +198,29 @@ def reportes(request):
         "cultivos_sin_ref": [c.nombre for c in cultivos if not c.rendimiento_ref_kg_ha],
         "cosechas_reales": cosechas_reales,
         "gastos": gastos,
-        **_mercado(zona_id),
+        "desde": desde,
+        "hasta": hasta,
+        "hay_rango": hay_rango,
+        "zona_nombre": next((z.nombre for z in zonas if str(z.pk) == str(zona_id)), ""),
+        "atajos": [
+            {"nombre": n, "desde": d.isoformat(), "hasta": h.isoformat(), "activo": (d, h) == (desde, hasta)}
+            for n, d, h in _atajos(hoy)
+        ],
+        "n_nuevos": _filtrar_fechas(productores, "date_joined__date", desde, hasta).count() if hay_rango else None,
+        **_mercado(zona_id, desde, hasta),
     }
     return render(request, "reportes/reportes.html", contexto)
 
 
-def _mercado(zona_id):
+def _mercado(zona_id, desde=None, hasta=None):
     """6. Mercado: ofertas y pedidos visibles por cultivo. Las ofertas se filtran por la
     zona del productor; los pedidos no (su zona es texto libre, a veces fuera de Vallegrande)."""
     from apps.mercado.models import Oferta, Pedido
 
-    ofertas = _filtrar_zona(Oferta.objects.visibles(), zona_id, "productor__comunidad__zona_id")
-    pedidos = Pedido.objects.visibles()
+    ofertas = _filtrar_fechas(
+        _filtrar_zona(Oferta.objects.visibles(), zona_id, "productor__comunidad__zona_id"), "creada__date", desde, hasta
+    )
+    pedidos = _filtrar_fechas(Pedido.objects.visibles(), "creado__date", desde, hasta)
     n_of = dict(ofertas.values_list("cultivo__nombre").annotate(n=Count("id")))
     n_pe = dict(pedidos.values_list("cultivo__nombre").annotate(n=Count("id")))
     filas = [
@@ -163,7 +240,9 @@ def _mercado(zona_id):
 def exportar_ciclos(request):
     """Todos los ciclos en CSV (se abre en Excel)."""
     respuesta = HttpResponse(content_type="text/csv; charset=utf-8")
-    respuesta["Content-Disposition"] = f'attachment; filename="ciclos_{timezone.localdate():%Y%m%d}.csv"'
+    desde, hasta = rango_fechas(request)
+    sufijo = (f"_{desde:%Y%m%d}" if desde else "") + (f"-{hasta:%Y%m%d}" if hasta else "")
+    respuesta["Content-Disposition"] = f'attachment; filename="ciclos_{timezone.localdate():%Y%m%d}{sufijo}.csv"'
     respuesta.write("﻿")  # BOM para que Excel reconozca los acentos
     w = csv.writer(respuesta, delimiter=";")
     w.writerow([
@@ -174,6 +253,7 @@ def exportar_ciclos(request):
     ciclos = CicloCultivo.objects.select_related(
         "productor", "cultivo", "variedad", "parcela__comunidad__zona"
     ).prefetch_related("registros").order_by("id")
+    ciclos = _filtrar_fechas(ciclos, "fecha_inicio", desde, hasta)
     hoy = timezone.localdate()
     for c in ciclos:
         regs = list(c.registros.all())

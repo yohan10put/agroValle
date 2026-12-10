@@ -47,6 +47,14 @@ class RegistroProductorForm(forms.Form):
         label="Superficie de la parcela (ha)", required=False, min_value=0.01, max_digits=8, decimal_places=2
     )
 
+    def __init__(self, *args, **kwargs):
+        from apps.catalogo.lugares import campo_comunidad
+
+        super().__init__(*args, **kwargs)
+        campo_comunidad(self.fields["comunidad"])
+        self.fields["comunidad"].label = "¿Dónde vive y cultiva?"
+        self.fields["comunidad"].empty_label = "Elija su comunidad"
+
     def clean_telefono(self):
         cel = normalizar_celular(self.cleaned_data["telefono"])
         if Usuario.objects.filter(username=cel).exists():

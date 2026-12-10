@@ -3,9 +3,9 @@
 {% block admin_titulo %}Compradores{% endblock %}
 {% block admin_subtitulo %}Quién compra en el mercado{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'panel:roles' %}">{% icono "atras" %}Volver</a></p>
 <div class="dash">
-  <header class="dash-cab">
+  <header class="dash-cab con-volver">
+    <p class="volver"><a href="{% url 'panel:roles' %}">{% icono "atras" %}Volver</a></p>
     <div class="dash-cab-txt">
       <h1>Compradores</h1>
       <p class="dash-cab-sub">{{ n_activos }} activo{{ n_activos|pluralize }} de {{ compradores|length }}. Se registran solos desde el mercado para publicar pedidos y escribir a los productores.</p>

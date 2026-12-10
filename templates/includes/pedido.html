@@ -13,7 +13,7 @@
   <p class="oferta-precio">{% if p.presupuesto is None %}Presupuesto <strong>a convenir</strong>{% else %}Paga hasta <strong>{{ p.presupuesto_texto }}</strong>{% endif %}</p>
   <p class="oferta-detalle">{{ p.titulo }} · {{ p.get_tipo_comprador_display }} · {{ p.get_logistica_display }}</p>
   <dl class="oferta-datos">
-    <div><dt>{% icono "mapa" %}<span class="visualmente-oculto">Zona</span></dt><dd>{{ p.zona }}</dd></div>
+    <div class="oferta-lugar">{% with l=p.lugar_partes %}<dt>{% icono "mapa" %}<span class="visualmente-oculto">Lo quiere en</span></dt><dd><small>Lo quiere en</small><strong>{{ l.0|default:"Vallegrande" }}</strong>{% if l.1 %}<span>{{ l.1 }}</span>{% endif %}</dd>{% endwith %}</div>
     <div><dt>{% icono "persona" %}<span class="visualmente-oculto">Comprador</span></dt><dd>{{ p.nombre }}</dd></div>
   </dl>
   {% if user.is_authenticated %}

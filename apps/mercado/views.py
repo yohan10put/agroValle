@@ -36,16 +36,25 @@ def _filtrar(ofertas, pedidos, cultivo, texto, zona):
             | Q(productor__first_name__icontains=texto)
             | Q(productor__last_name__icontains=texto)
             | Q(productor__comunidad__nombre__icontains=texto)
+            | Q(comunidad__nombre__icontains=texto)
+            | Q(comunidad__zona__nombre__icontains=texto)
         )
         pedidos = pedidos.filter(
             Q(cultivo__nombre__icontains=texto)
             | Q(titulo__icontains=texto)
             | Q(nombre__icontains=texto)
             | Q(zona__icontains=texto)
+            | Q(municipio__nombre__icontains=texto)
         )
     if zona:
-        ofertas = ofertas.filter(productor__comunidad__nombre__iexact=zona)
-        pedidos = pedidos.filter(zona__iexact=zona)
+        ofertas = ofertas.filter(
+            Q(comunidad__nombre__iexact=zona)
+            | Q(comunidad__zona__nombre__iexact=zona)
+            | Q(comunidad__isnull=True, productor__comunidad__nombre__iexact=zona)
+        )
+        pedidos = pedidos.filter(
+            Q(zona__iexact=zona) | Q(comunidad__nombre__iexact=zona) | Q(municipio__nombre__iexact=zona)
+        )
     return ofertas, pedidos
 
 
@@ -60,7 +69,11 @@ def ofertas(request):
 
     ofertas_qs, pedidos_qs = _filtrar(Oferta.objects.visibles(), Pedido.objects.visibles(), cultivo, texto, zona)
     usuario = request.user
-    zonas = sorted(set(SITIO["mercado"]["zonas"]) | set(Comunidad.disponibles().values_list("nombre", flat=True)))
+    zonas = sorted(
+        set(SITIO["mercado"]["zonas"])
+        | set(Comunidad.disponibles().values_list("nombre", flat=True))
+        | set(Comunidad.disponibles().values_list("zona__nombre", flat=True))
+    )
 
     return render(
         request,
@@ -77,8 +90,12 @@ def ofertas(request):
             "zona": zona,
             "zonas": zonas,
             "hay_filtros": bool(cultivo or texto or zona),
-            "oferta_form": OfertaForm() if _puede_publicar(usuario) else None,
+            "oferta_form": OfertaForm(usuario=usuario) if _puede_publicar(usuario) else None,
             "pedido_form": PedidoForm(usuario=usuario) if _es_comprador(usuario) else None,
+            # «Ver como el público» desde el panel: sin la barra de arriba, se vuelve con «Volver».
+            "vista_panel": request.GET.get("vista") == "panel"
+            and usuario.is_authenticated
+            and usuario.tiene_permiso("mercado"),
         },
     )
 
@@ -103,7 +120,7 @@ def nueva(request):
             "Su cuenta todavía no está verificada. Cuando la universidad la verifique podrá publicar su cosecha.",
         )
         return redirect("productor:ofertas")
-    form = OfertaForm(request.POST or None)
+    form = OfertaForm(request.POST or None, usuario=request.user)
     if request.method == "POST" and form.is_valid():
         oferta = form.save(commit=False)
         oferta.productor = request.user
@@ -166,7 +183,7 @@ def panel_mercado(request):
     tipo = request.GET.get("tipo", "productores")
     if tipo not in TIPOS:
         tipo = "productores"
-    ofertas_qs = Oferta.objects.select_related("cultivo", "productor", "productor__comunidad")
+    ofertas_qs = Oferta.objects.select_related("cultivo", "productor", "productor__comunidad", "comunidad__zona__provincia__departamento")
     pedidos_qs = Pedido.objects.select_related("cultivo", "comprador")
     return render(
         request,

@@ -3,9 +3,9 @@
 {% block admin_titulo %}Productores{% endblock %}
 {% block admin_subtitulo %}Quién siembra en la zona{% endblock %}
 {% block contenido %}
-<p class="volver"><a href="{% url 'panel:roles' %}">{% icono "atras" %}Volver</a></p>
 <div class="dash">
-  <header class="dash-cab">
+  <header class="dash-cab con-volver">
+    <p class="volver"><a href="{% url 'panel:roles' %}">{% icono "atras" %}Volver</a></p>
     <div class="dash-cab-txt">
       <h1>Productores</h1>
       <p class="dash-cab-sub">{{ productores|length }} {% if filtro or zona or q %}encontrado{{ productores|length|pluralize }}{% else %}registrado{{ productores|length|pluralize }}{% endif %}. Toque uno para ver su ficha.</p>

@@ -8,7 +8,8 @@ class OfertaQuerySet(models.QuerySet):
     def visibles(self):
         """Ofertas que ve el público: activas y de productores verificados y activos."""
         return self.filter(activa=True, productor__verificado=True, productor__is_active=True).select_related(
-            "cultivo", "productor", "productor__comunidad"
+            "cultivo", "productor", "productor__comunidad",
+            "comunidad__zona__provincia__departamento", "productor__comunidad__zona__provincia__departamento",
         )
 
 
@@ -33,6 +34,10 @@ class Oferta(models.Model):
     unidad = models.CharField(max_length=10, choices=Unidad.choices, default=Unidad.QUINTAL)
     precio = models.DecimalField(
         "precio referencial (Bs por unidad)", max_digits=9, decimal_places=2, help_text="Se puede conversar con el comprador."
+    )
+    comunidad = models.ForeignKey(
+        "catalogo.Comunidad", on_delete=models.PROTECT, null=True, blank=True, related_name="ofertas",
+        verbose_name="dónde está la cosecha",
     )
     detalle = models.CharField(
         "detalle (opcional)", max_length=140, blank=True, help_text="Variedad, calidad o desde cuándo está disponible."
@@ -69,8 +74,19 @@ class Oferta(models.Model):
         return self.productor.telefono or self.productor.username
 
     @property
+    def lugar(self):
+        """Comunidad de la cosecha (o, en ofertas antiguas, la del productor)."""
+        return self.comunidad or self.productor.comunidad
+
+    @property
+    def lugar_partes(self):
+        from apps.catalogo.lugares import partes_lugar
+
+        return partes_lugar(comunidad=self.lugar)
+
+    @property
     def mensaje_whatsapp(self):
-        comunidad = getattr(self.productor.comunidad, "nombre", "")
+        comunidad = getattr(self.lugar, "nombre", "")
         return (
             f"Hola, vi en AgroValle su oferta de {self.cultivo.nombre.lower()} ({self.cantidad_texto}"
             + (f", {comunidad}" if comunidad else "")
@@ -87,7 +103,9 @@ class Oferta(models.Model):
 
 class PedidoQuerySet(models.QuerySet):
     def visibles(self):
-        return self.filter(activo=True, comprador__is_active=True).select_related("cultivo", "comprador")
+        return self.filter(activo=True, comprador__is_active=True).select_related(
+            "cultivo", "comprador", "municipio__provincia__departamento", "comunidad__zona__provincia__departamento"
+        )
 
 
 class Pedido(models.Model):
@@ -123,7 +141,15 @@ class Pedido(models.Model):
         help_text="Déjelo vacío si es a convenir.",
     )
     nombre = models.CharField("nombre o empresa", max_length=80)
-    zona = models.CharField("zona o comunidad", max_length=60)
+    zona = models.CharField("zona o comunidad", max_length=60)  # texto del lugar (búsquedas y pedidos antiguos)
+    municipio = models.ForeignKey(
+        "catalogo.Zona", on_delete=models.PROTECT, null=True, blank=True, related_name="pedidos",
+        verbose_name="municipio donde lo quiere",
+    )
+    comunidad = models.ForeignKey(
+        "catalogo.Comunidad", on_delete=models.PROTECT, null=True, blank=True, related_name="pedidos",
+        verbose_name="comunidad donde lo quiere", help_text="Vacía = cualquier comunidad del municipio.",
+    )
     tipo_comprador = models.CharField("tipo de comprador", max_length=12, choices=TipoComprador.choices, default=TipoComprador.MAYORISTA)
     logistica = models.CharField(max_length=12, choices=Logistica.choices, default=Logistica.CONVENIR)
     plazo = models.CharField(max_length=10, choices=Plazo.choices, default=Plazo.SEMANA)
@@ -145,6 +171,14 @@ class Pedido(models.Model):
     def cantidad_texto(self):
         unidad = self.unidad if self.cantidad == 1 else Oferta.PLURALES.get(self.unidad, self.unidad)
         return f"{Oferta._numero(self.cantidad)} {unidad}"
+
+    @property
+    def lugar_partes(self):
+        from apps.catalogo.lugares import partes_lugar
+
+        if self.comunidad_id or self.municipio_id:
+            return partes_lugar(comunidad=self.comunidad, municipio=self.municipio)
+        return (self.zona, "")
 
     @property
     def presupuesto_texto(self):

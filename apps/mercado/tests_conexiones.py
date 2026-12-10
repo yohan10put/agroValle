@@ -51,7 +51,8 @@ class ConexionesTests(TestCase):
         self.pedido(comprador=otro, cultivo=maiz)
         self.client.force_login(self.prod)
         self.client.post(reverse("productor:oferta_nueva"),
-                         {"cultivo": self.papa.pk, "cantidad": "30", "unidad": "quintal", "precio": "110"})
+                         {"cultivo": self.papa.pk, "cantidad": "30", "unidad": "quintal", "precio": "110",
+                          "comunidad": self.com.pk})
         self.assertEqual(self.avisos(self.comprador), ["Hay papa disponible: 30 quintales"])
         self.assertEqual(self.avisos(otro), [])                       # busca maíz, no papa
         self.assertEqual(self.avisos(self.agro), ["Juana publicó su cosecha de papa"])
@@ -64,7 +65,7 @@ class ConexionesTests(TestCase):
         self.client.force_login(self.comprador)
         self.client.post(reverse("mercado:pedido_nuevo"), {
             "cultivo": self.papa.pk, "titulo": "Papa", "cantidad": "50", "unidad": "quintal", "presupuesto": "",
-            "nombre": "Acopio Ana", "zona": "Mataral", "tipo_comprador": "acopiador", "logistica": "carretera",
+            "nombre": "Acopio Ana", "lugar": f"c-{self.com.pk}", "tipo_comprador": "acopiador", "logistica": "carretera",
             "plazo": "urgente", "telefono": "76666666",
         })
         self.assertEqual(self.avisos(self.prod), ["Buscan papa: 50 quintales"])

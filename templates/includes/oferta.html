@@ -12,7 +12,7 @@
   <p class="oferta-precio"><strong>{{ o.precio_texto }}</strong> por {{ o.get_unidad_display }} <small>(referencial)</small></p>
   {% if o.detalle %}<p class="oferta-detalle">{{ o.detalle }}</p>{% endif %}
   <dl class="oferta-datos">
-    <div><dt>{% icono "mapa" %}<span class="visualmente-oculto">Comunidad</span></dt><dd>{{ o.productor.comunidad.nombre|default:"Vallegrande" }}</dd></div>
+    <div class="oferta-lugar">{% with l=o.lugar_partes %}<dt>{% icono "mapa" %}<span class="visualmente-oculto">Desde</span></dt><dd><small>Desde</small><strong>{{ l.0|default:"Vallegrande" }}</strong>{% if l.1 %}<span>{{ l.1 }}</span>{% endif %}</dd>{% endwith %}</div>
     <div><dt>{% icono "persona" %}<span class="visualmente-oculto">Productor</span></dt><dd>{{ o.productor.get_full_name|default:o.productor.first_name }}</dd></div>
   </dl>
   {% if user.is_authenticated %}

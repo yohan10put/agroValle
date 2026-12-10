@@ -67,7 +67,7 @@ class OfertasTests(TestCase):
     def test_productor_verificado_publica_y_retira(self):
         self.client.force_login(self.prod)
         r = self.client.post(
-            reverse("productor:oferta_nueva"), {"cultivo": self.papa.pk, "cantidad": "30", "unidad": "quintal", "precio": "110"}
+            reverse("productor:oferta_nueva"), {"cultivo": self.papa.pk, "cantidad": "30", "unidad": "quintal", "precio": "110", "comunidad": self.com.pk}
         )
         self.assertRedirects(r, reverse("productor:ofertas"))
         o = Oferta.objects.get()
@@ -81,7 +81,7 @@ class OfertasTests(TestCase):
         self.prod.save()
         self.client.force_login(self.prod)
         r = self.client.post(
-            reverse("productor:oferta_nueva"), {"cultivo": self.papa.pk, "cantidad": "30", "unidad": "quintal", "precio": "110"}
+            reverse("productor:oferta_nueva"), {"cultivo": self.papa.pk, "cantidad": "30", "unidad": "quintal", "precio": "110", "comunidad": self.com.pk}
         )
         self.assertRedirects(r, reverse("productor:ofertas"))
         self.assertFalse(Oferta.objects.exists())
@@ -95,7 +95,7 @@ class OfertasTests(TestCase):
     def test_cantidad_debe_ser_positiva(self):
         self.client.force_login(self.prod)
         r = self.client.post(
-            reverse("productor:oferta_nueva"), {"cultivo": self.papa.pk, "cantidad": "0", "unidad": "quintal", "precio": "110"}
+            reverse("productor:oferta_nueva"), {"cultivo": self.papa.pk, "cantidad": "0", "unidad": "quintal", "precio": "110", "comunidad": self.com.pk}
         )
         self.assertContains(r, "mayor a cero")
         self.assertFalse(Oferta.objects.exists())
@@ -120,12 +120,14 @@ class RegistroCompradorTests(TestCase):
 
 class PedidosTests(TestCase):
     def setUp(self):
+        self.zona = Zona.objects.create(nombre="Mataral")
+        self.com = Comunidad.objects.create(nombre="Guadalupe", zona=self.zona)
         self.papa = Cultivo.objects.create(nombre="Papa", tipo_inicio="directa", version=1)
         self.comprador = Usuario.objects.create_user("76666666", password="x123456", rol="comprador", first_name="Ana")
 
     def datos(self, **extra):
         d = {"cultivo": self.papa.pk, "titulo": "Papa de primera", "cantidad": "50", "unidad": "quintal",
-             "presupuesto": "", "nombre": "Acopio Ana", "zona": "Mataral", "tipo_comprador": "acopiador",
+             "presupuesto": "", "nombre": "Acopio Ana", "lugar": f"m-{self.zona.pk}", "tipo_comprador": "acopiador",
              "logistica": "carretera", "plazo": "urgente", "telefono": "766 66 666"}
         d.update(extra)
         return d
@@ -184,3 +186,83 @@ class CultivosPublicadosTests(TestCase):
                              {"cultivo": borrador.pk, "cantidad": "5", "unidad": "kg", "precio": "10"})
         self.assertEqual(r.status_code, 200)   # el formulario rechaza el cultivo no publicado
         self.assertFalse(Oferta.objects.exists())
+
+
+class VerComoPublicoTests(TestCase):
+    """«Ver como el público» desde el panel muestra el mercado sin la barra de arriba."""
+
+    def test_sin_barra_y_volver_al_panel(self):
+        from apps.cuentas.models import Usuario
+
+        admin = Usuario.objects.create_user("adm-pub", password="x123456", rol="admin")
+        self.client.force_login(admin)
+        r = self.client.get(reverse("publico:ofertas") + "?tipo=compradores&vista=panel")
+        self.assertNotContains(r, 'class="cabecera"')
+        self.assertContains(r, reverse("panel:mercado") + "?tipo=compradores")
+
+    def test_publico_normal_con_barra(self):
+        r = self.client.get(reverse("publico:ofertas") + "?vista=panel")
+        self.assertContains(r, 'class="cabecera"')
+
+
+class LugarTests(TestCase):
+    """El productor elige dónde está su cosecha y el comprador dónde quiere el producto."""
+
+    def setUp(self):
+        from apps.catalogo.models import Departamento, Provincia
+
+        dep, _ = Departamento.objects.get_or_create(nombre="Santa Cruz")
+        prov, _ = Provincia.objects.get_or_create(nombre="Vallegrande", departamento=dep)
+        self.pucara, _ = Zona.objects.get_or_create(nombre="Pucará", defaults={"provincia": prov})
+        self.vg, _ = Zona.objects.get_or_create(nombre="Vallegrande", defaults={"provincia": prov})
+        self.loma = Comunidad.objects.create(nombre="Loma Alta", zona=self.pucara)
+        self.casa = Comunidad.objects.create(nombre="Guadalupe Test", zona=self.vg)
+        self.papa = Cultivo.objects.create(nombre="Papa", tipo_inicio="directa", version=1)
+        self.prod = Usuario.objects.create_user(
+            "71234567", password="x123456", rol="productor", first_name="Juana", comunidad=self.casa, verificado=True
+        )
+
+    def test_oferta_propone_la_comunidad_del_productor_y_guarda_la_elegida(self):
+        from .forms import OfertaForm
+
+        self.assertEqual(OfertaForm(usuario=self.prod).initial["comunidad"], self.casa.pk)
+        self.client.force_login(self.prod)
+        self.client.post(reverse("productor:oferta_nueva"), {"cultivo": self.papa.pk, "cantidad": "10",
+                                                             "unidad": "quintal", "precio": "100", "comunidad": self.loma.pk})
+        oferta = Oferta.objects.get()
+        self.assertEqual(oferta.comunidad, self.loma)
+        self.assertEqual(oferta.lugar_partes, ("Loma Alta", "Pucará · Prov. Vallegrande · Santa Cruz"))
+        r = self.client.get(reverse("publico:ofertas"))
+        self.assertContains(r, "Loma Alta")
+        self.assertContains(r, 'data-mun="Pucará"')  # la lista para la cascada lleva el municipio
+
+    def test_oferta_sin_lugar_no_se_publica(self):
+        self.client.force_login(self.prod)
+        r = self.client.post(reverse("productor:oferta_nueva"),
+                             {"cultivo": self.papa.pk, "cantidad": "10", "unidad": "quintal", "precio": "100"})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(Oferta.objects.exists())
+
+    def test_pedido_en_un_municipio_o_en_una_comunidad(self):
+        comprador = Usuario.objects.create_user("76666666", password="x123456", rol="comprador", first_name="Ana")
+        self.client.force_login(comprador)
+        base = {"cultivo": self.papa.pk, "titulo": "Papa", "cantidad": "5", "unidad": "quintal", "presupuesto": "",
+                "nombre": "Ana", "tipo_comprador": "acopiador", "logistica": "convenir", "plazo": "mes",
+                "telefono": "76666666"}
+        self.client.post(reverse("mercado:pedido_nuevo"), {**base, "lugar": f"m-{self.pucara.pk}"})
+        self.client.post(reverse("mercado:pedido_nuevo"), {**base, "lugar": f"c-{self.loma.pk}"})
+        en_municipio, en_comunidad = Pedido.objects.order_by("pk")
+        self.assertEqual((en_municipio.municipio, en_municipio.comunidad, en_municipio.zona), (self.pucara, None, "Pucará"))
+        self.assertEqual((en_comunidad.municipio, en_comunidad.comunidad), (self.pucara, self.loma))
+        self.assertEqual(en_municipio.lugar_partes, ("Pucará", "Prov. Vallegrande · Santa Cruz"))
+        # Filtrar por municipio encuentra los dos
+        r = self.client.get(reverse("publico:ofertas") + "?tipo=compradores&zona=Pucará")
+        self.assertEqual(r.context["n_pedidos"], 2)
+        # Un valor inventado no se acepta
+        r = self.client.post(reverse("mercado:pedido_nuevo"), {**base, "lugar": "c-99999"})
+        self.assertEqual(Pedido.objects.count(), 2)
+
+    def test_registro_de_productor_muestra_el_lugar_en_cascada(self):
+        r = self.client.get(reverse("cuentas:registro"))
+        self.assertContains(r, "¿Dónde vive y cultiva?")
+        self.assertContains(r, 'data-dep="Santa Cruz"')

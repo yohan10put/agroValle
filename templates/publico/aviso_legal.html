@@ -3,18 +3,43 @@
 {% block contenido %}
 <p class="volver"><a href="{% url 'publico:inicio' %}">{% icono "atras" %}Volver</a></p>
 <div class="seccion-cab"><span class="eyebrow">{{ sitio.nombre }}</span><h1>Aviso legal</h1></div>
-<div class="tarjeta texto-legal">
-  <p>AgroValle es un servicio sin fines de lucro sostenido por la Carrera de Agropecuaria de la Universidad,
-     para apoyar a los productores de Vallegrande.</p>
-  <h2>Comercialización</h2>
-  <p>La plataforma solo pone en contacto a productores y compradores.
-     La universidad no participa en las ventas, no recibe pagos, no realiza entregas y
-     <strong>no responde por la calidad, cantidad, precio ni cumplimiento</strong> de los acuerdos entre las partes.</p>
-  <h2>Recomendaciones técnicas</h2>
-  <p>El contenido es orientativo y fue revisado por agrónomos de la carrera.
-     Las condiciones de cada parcela pueden variar; ante dudas consulte a su agrónomo.</p>
-  <h2>Datos personales</h2>
-  <p>Su nombre, comunidad y celular se usan solo para el seguimiento técnico
-     y, si usted publica una oferta, para que los compradores registrados puedan contactarlo.</p>
-</div>
+
+<section class="legal">
+  <div class="legal-intro">
+    <span class="legal-intro-ico" aria-hidden="true">{% icono "brote" %}</span>
+    <p><strong>{{ sitio.nombre }} es un servicio sin fines de lucro</strong> sostenido por la Carrera de Agropecuaria de la Universidad,
+       para apoyar a los productores de Vallegrande.</p>
+  </div>
+
+  <div class="legal-grid">
+    <article class="legal-card coral">
+      <span class="legal-ico" aria-hidden="true">{% icono "canasta" %}</span>
+      <h2>Comercialización</h2>
+      <p>La plataforma solo pone en contacto a productores y compradores.</p>
+      <ul class="legal-lista">
+        <li>{% icono "cerrar" %}No participa en las ventas</li>
+        <li>{% icono "cerrar" %}No recibe pagos</li>
+        <li>{% icono "cerrar" %}No realiza entregas</li>
+      </ul>
+      <p class="legal-nota"><strong>No responde por la calidad, cantidad, precio ni cumplimiento</strong> de los acuerdos entre las partes.</p>
+    </article>
+
+    <article class="legal-card teal">
+      <span class="legal-ico" aria-hidden="true">{% icono "hoja" %}</span>
+      <h2>Recomendaciones técnicas</h2>
+      <p>El contenido es <strong>orientativo</strong> y fue revisado por agrónomos de la carrera.</p>
+      <p class="legal-nota">Las condiciones de cada parcela pueden variar: ante dudas, consulte a su agrónomo.</p>
+    </article>
+
+    <article class="legal-card petrol">
+      <span class="legal-ico" aria-hidden="true">{% icono "escudo" %}</span>
+      <h2>Datos personales</h2>
+      <p>Su nombre, comunidad y celular se usan solo para:</p>
+      <ul class="legal-lista si">
+        <li>{% icono "check" %}El seguimiento técnico de sus cultivos</li>
+        <li>{% icono "check" %}Que los compradores registrados lo contacten, si usted publica una oferta</li>
+      </ul>
+    </article>
+  </div>
+</section>
 {% endblock %}
