@@ -5,38 +5,70 @@
   <p class="volver"><a href="{% url 'enfermedades:lista' %}">{% icono "atras" %}Volver</a></p>
   <header class="cab-foto"><h1>Analizar foto de tu planta</h1></header>
 
-  <div class="detector-cols">
-    <div class="detector-principal">
-      <section class="tarjeta detector-cta">
-        <span class="cta-ico" aria-hidden="true">{% icono "camara" %}</span>
-        <h2>¿Notas manchas, hojas dañadas o plagas?</h2>
-        <p>Sube o toma una foto clara de la hoja, tallo, fruto o raíz afectada. El sistema analiza los colores, manchas y textura para compararlos con las enfermedades registradas.</p>
-        <button type="button" class="btn grande" data-abrir-dialogo="dlg-detector">{% icono "lupa" %} Analiza tu foto</button>
-      </section>
-    </div>
+  <form method="post" enctype="multipart/form-data" class="tarjeta diag-pasos" id="form-diagnostico">
+    {% csrf_token %}
+    {% if form.errors %}<div class="aviso error" role="alert">
+      {% for campo in form %}{% for e in campo.errors %}<p>{{ e }}</p>{% endfor %}{% endfor %}
+      {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+    </div>{% endif %}
 
-    <aside class="detector-lateral" aria-label="Ayuda para el análisis">
-      <section class="tarjeta detector-consejos">
-        <h2>Para una buena foto</h2>
-        <ol>
-          <li><b>De cerca y nítida.</b> Acércate hasta que se vean bien las manchas o los bichos.</li>
-          <li><b>Con luz natural.</b> Evita el flash y las sombras fuertes.</li>
-          <li><b>Una sola parte.</b> Que la hoja, el tallo o el fruto ocupe casi toda la foto.</li>
-          <li><b>Si puedes, otra más.</b> Una foto de la planta completa ayuda a confirmar el resultado.</li>
-        </ol>
-      </section>
-      <section class="tarjeta detector-modo">
+    <section class="diag-paso">
+      <span class="diag-num" aria-hidden="true">1</span>
+      <div class="diag-paso-cuerpo">
+        <h2>Toma o sube una foto</h2>
+        <div class="diag-foto-fila">
+          <label class="diag-foto" for="id_foto">
+            {{ form.foto }}
+            <span class="diag-foto-vacia">
+              {% icono "camara" %}
+              <strong>Toca aquí para tomar la foto</strong>
+              <small>o elegir una de tu galería</small>
+            </span>
+            <img id="diag-preview-img" src="" alt="Foto elegida" hidden>
+          </label>
+          <ul class="diag-consejos" aria-label="Consejos para una buena foto">
+            <li>{% icono "check" %} <span><b>De cerca:</b> que se vean bien las manchas o los bichos.</span></li>
+            <li>{% icono "check" %} <span><b>Con luz de día,</b> sin flash.</span></li>
+            <li>{% icono "check" %} <span><b>Una sola parte</b> (hoja, tallo o fruto) llenando la foto.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="diag-paso">
+      <span class="diag-num" aria-hidden="true">2</span>
+      <div class="diag-paso-cuerpo">
+        <h2>¿Qué cultivo es? <small>Si no sabes, déjalo en “No sé”.</small></h2>
+        <div class="diag-chips" role="radiogroup" aria-label="Cultivo">
+          <label><input type="radio" name="cultivo" value="" {% if not form.cultivo.value %}checked{% endif %}><span>🤔 No sé</span></label>
+          {% for c in form.fields.cultivo.queryset %}
+          <label><input type="radio" name="cultivo" value="{{ c.pk }}" {% if form.cultivo.value|stringformat:"s" == c.pk|stringformat:"s" %}checked{% endif %}><span>{{ c|emoji }} {{ c.nombre }}</span></label>
+          {% endfor %}
+        </div>
+        <h3>¿Dónde está el daño?</h3>
+        <div class="diag-chips" role="radiogroup" aria-label="Parte de la planta">
+          {% for val, etq in form.fields.parte_afectada.choices %}
+          <label><input type="radio" name="parte_afectada" value="{{ val }}" {% if form.parte_afectada.value|default:"" == val %}checked{% endif %}><span>{% if val %}{{ etq }}{% else %}🤔 No sé{% endif %}</span></label>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="diag-paso">
+      <span class="diag-num" aria-hidden="true">3</span>
+      <div class="diag-paso-cuerpo">
+        <h2>Analiza tu planta</h2>
+        <label class="diag-nota" for="id_nota">¿Algo más que quieras contar? <small>(opcional)</small></label>
+        {{ form.nota }}
         {% if gemini_disponible %}
-          <span class="etq azul">IA con internet lista</span>
-          <p class="sec">Si marcas la casilla de análisis avanzado, Gemini IA analizará la foto junto con nuestras imágenes de referencia; si no, usa la red neuronal local CLIP (0 tokens).</p>
-        {% else %}
-          <span class="etq gris">Modo local activo</span>
-          <p class="sec">El escáner usa red neuronal visual local CLIP (0 tokens). Para activar Gemini con internet, el administrador debe pegar una clave API de Google AI Studio.
-            {% if user.is_authenticated and user.es_admin %} <a href="{% url 'enfermedades:gestion' %}">Configurar clave aquí</a>{% endif %}</p>
+        <label class="diag-check">{{ form.usar_ia_internet }} <span><b>Revisión más precisa</b> — usa internet y tarda un poco más.</span></label>
         {% endif %}
-      </section>
-    </aside>
-  </div>
+        <button class="btn grande diag-enviar" type="submit">{% icono "lupa" %} Analizar mi planta</button>
+        <p class="sec diag-pie">En segundos verás qué puede tener tu planta y cómo tratarla.
+          {% if not gemini_disponible and user.is_authenticated and user.es_admin %}<a href="{% url 'enfermedades:gestion' %}">Activar la revisión con internet</a>{% endif %}</p>
+      </div>
+    </section>
+  </form>
 
   {% if historial %}
   <h2 class="detector-hist-tit">Tus análisis recientes</h2>
@@ -66,43 +98,19 @@
   </div>
   {% endif %}
 </div>
-<dialog class="dialogo dialogo-form dialogo-detector" id="dlg-detector" aria-labelledby="t-detector">
-  <div class="dlg-cab">
-    <div>
-      <h2 id="t-detector">Analiza tu foto</h2>
-      <p>Sube una foto clara de la parte afectada.</p>
-    </div>
-    <button type="button" class="dlg-cerrar" data-cerrar-dialogo aria-label="Cerrar">{% icono "cerrar" %}</button>
-  </div>
-  <form method="post" enctype="multipart/form-data" class="form detector-form" id="form-diagnostico">
-    {% csrf_token %}
-    {% include "includes/campos.html" %}
-    <img id="diag-preview-img" class="foto-mini" src="" alt="Vista previa de la foto seleccionada" hidden>
-    <div class="botones">
-      <button class="btn" type="submit">{% icono "lupa" %} Analizar imagen</button>
-      <button class="btn sec2" type="button" data-cerrar-dialogo>Cancelar</button>
-    </div>
-  </form>
-</dialog>
 <script>
   (function () {
     var input = document.getElementById("id_foto");
     var img = document.getElementById("diag-preview-img");
-    if (input && img) {
-      // La miniatura queda a la derecha del botón "Seleccionar archivo".
-      var campo = input.closest(".campo");
-      if (campo) { campo.classList.add("foto-con-vista"); campo.appendChild(img); }
-      input.addEventListener("change", function () {
-        var file = input.files && input.files[0];
-        if (!file) { img.hidden = true; return; }
-        img.src = URL.createObjectURL(file);
-        img.hidden = false;
-      });
-    }
-    {% if form.errors or request.GET.cultivo %}
-    var d = document.getElementById("dlg-detector");
-    if (d && d.showModal) d.showModal();
-    {% endif %}
+    if (!input || !img) return;
+    var caja = input.closest(".diag-foto");
+    input.addEventListener("change", function () {
+      var file = input.files && input.files[0];
+      if (!file) { img.hidden = true; caja.classList.remove("con-foto"); return; }
+      img.src = URL.createObjectURL(file);
+      img.hidden = false;
+      caja.classList.add("con-foto");
+    });
   })();
 </script>
 {% endblock %}

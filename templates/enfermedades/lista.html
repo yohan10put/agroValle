@@ -18,7 +18,6 @@
     </select>
     <button class="btn sec2" type="submit">{% icono "lupa" %} Buscar</button>
     <a class="btn" href="{% url 'enfermedades:diagnosticar' %}{% if cultivo_elegido %}?cultivo={{ cultivo_elegido }}{% endif %}">{% icono "lupa" %} Analizar foto</a>
-    {% if hay_filtros %}<a class="mercado-limpiar" href="{% url 'enfermedades:lista' %}">Quitar filtros</a>{% endif %}
   </form>
 
   <nav class="filtros-chip" aria-label="Filtrar por cultivo">
@@ -26,6 +25,7 @@
     {% for c in cultivos %}
     <a href="{% url 'enfermedades:lista' %}?cultivo={{ c.slug }}{% if tipo_elegido %}&tipo={{ tipo_elegido }}{% endif %}{% if texto %}&q={{ texto|urlencode }}{% endif %}" {% if cultivo_elegido == c.slug %}aria-current="true"{% endif %}>{{ c|emoji }} {{ c.nombre }}</a>
     {% endfor %}
+    {% if hay_filtros %}<a class="chip-limpiar" href="{% url 'enfermedades:lista' %}">✕ Quitar filtros</a>{% endif %}
   </nav>
 
   {% if enfermedades %}

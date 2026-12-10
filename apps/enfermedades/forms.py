@@ -83,7 +83,7 @@ class DiagnosticoForm(forms.ModelForm):
             "nota": "Notas",
         }
         widgets = {
-            "foto": forms.ClearableFileInput(attrs={"accept": "image/*", "capture": "environment"}),
+            "foto": forms.ClearableFileInput(attrs={"accept": "image/*"}),
             "nota": forms.TextInput(
                 attrs={"placeholder": "Ej.: manchas café en las hojas"}
             ),
