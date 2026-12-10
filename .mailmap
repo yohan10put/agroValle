@@ -1,0 +1,4 @@
+# Une los nombres con que aparecen los autores en el historial (git log, git shortlog).
+# Formato: Nombre correcto <correo correcto> Nombre en el commit <correo en el commit>
+yohan camaly <yohancamalygrajeda7.com> unknown <su-correo@ejemplo.com>
+lorena <dulialorenanarvaezramirez@gmail.com>

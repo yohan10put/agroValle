@@ -39,7 +39,9 @@ def enviar_push_pendientes(limite=500):
     enviadas = 0
     for nid in ids:
         # Reclamar la notificación de forma atómica (evita envíos dobles).
-        if not Notificacion.objects.filter(pk=nid, push=Notificacion.Push.PENDIENTE).update(push=Notificacion.Push.ENVIANDO):
+        if not Notificacion.objects.filter(pk=nid, push=Notificacion.Push.PENDIENTE).update(
+            push=Notificacion.Push.ENVIANDO
+        ):
             continue
         n = Notificacion.objects.get(pk=nid)
         subs = list(SuscripcionPush.objects.filter(usuario_id=n.usuario_id))

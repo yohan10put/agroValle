@@ -15,7 +15,7 @@ from apps.catalogo.models import Cultivo
 from apps.cuentas.models import Usuario
 
 from .analisis import analizar_imagen_planta
-from .models import AnalisisImagen, ConfiguracionIA, Enfermedad, ImagenEnfermedad
+from .models import AnalisisImagen, ConfiguracionIA, Enfermedad
 
 
 def _imagen_prueba(fondo=(65, 135, 55), mancha=None):
@@ -153,7 +153,11 @@ class CargaEnfermedadesTests(TestCase):
         call_command("cargar_enfermedades", stdout=io.StringIO())
         self.assertEqual(Enfermedad.objects.count(), 36)
         self.assertTrue(Enfermedad.objects.filter(slug="gusano-cogollero-maiz", tipo="plaga").exists())
-        self.assertFalse(Enfermedad.objects.filter(slug__in=("antracnosis-pepino", "podredumbre-blanca-esclerotinia-zanahoria")).exists())
+        self.assertFalse(
+            Enfermedad.objects.filter(
+                slug__in=("antracnosis-pepino", "podredumbre-blanca-esclerotinia-zanahoria")
+            ).exists()
+        )
         for e in Enfermedad.objects.all():
             refs = e.referencias_visuales()
             self.assertGreaterEqual(len(refs), 1, f"Faltan fotos en carpeta para {e.slug}")
@@ -296,7 +300,9 @@ class AnalisisImagenTests(TestCase):
             restante = enf.imagenes.first()
             self.client.force_login(self.prod)
             self.assertEqual(
-                self.client.get(reverse("enfermedades:editar_foto", args=[enf.pk]), {"origen": "galeria", "ref": str(restante.pk)}).status_code,
+                self.client.get(
+                    reverse("enfermedades:editar_foto", args=[enf.pk]), {"origen": "galeria", "ref": str(restante.pk)}
+                ).status_code,
                 403,
             )
 
@@ -304,7 +310,12 @@ class AnalisisImagenTests(TestCase):
             reemplazo = _imagen_prueba(fondo=(180, 110, 60), mancha=(90, 40, 20))
             r_ed = self.client.post(
                 reverse("enfermedades:editar_foto", args=[enf.pk]),
-                {"origen": "galeria", "ref": str(restante.pk), "etiqueta": "Tubérculo con costras", "imagen": reemplazo},
+                {
+                    "origen": "galeria",
+                    "ref": str(restante.pk),
+                    "etiqueta": "Tubérculo con costras",
+                    "imagen": reemplazo,
+                },
             )
             self.assertRedirects(r_ed, reverse("enfermedades:detalle", args=[enf.slug]))
             restante.refresh_from_db()
@@ -353,11 +364,12 @@ class AnalisisImagenTests(TestCase):
             self.assertEqual(r.status_code, 403)
 
             self.client.force_login(admin)
-            self.client.post(reverse("enfermedades:gestion"), {"accion": "clave_gemini", "clave_gemini": "AIza-test-123"})
+            self.client.post(
+                reverse("enfermedades:gestion"), {"accion": "clave_gemini", "clave_gemini": "AIza-test-123"}
+            )
             self.assertEqual(ConfiguracionIA.clave_activa(), "AIza-test-123")
 
             # Con usar_ia_internet=True llama a Gemini y devuelve su resultado estructurado
-            maiz = Cultivo.objects.get(nombre="Maíz")
             roya = Enfermedad.objects.get(slug="roya-comun-maiz")
 
             class RespFalsa:
@@ -368,13 +380,20 @@ class AnalisisImagenTests(TestCase):
 
                 def json(self):
                     return {
-                        "candidates": [{
-                            "content": {
-                                "parts": [{
-                                    "text": f'{{"estado_salud":"enferma","resumen":"Roya en hoja de maíz","candidatos":[{{"id":{roya.pk},"porcentaje":91,"razon":"Pústulas marrón-rojizas en hoja de maíz"}}]}}'
-                                }]
+                        "candidates": [
+                            {
+                                "content": {
+                                    "parts": [
+                                        {
+                                            "text": f'{{"estado_salud":"enferma","resumen":"Roya en hoja de '
+                                                    'maíz","candidatos":'
+                                                    f'[{{"id":{roya.pk},"porcentaje":91,"razon":"Pústulas '
+                                                    f'marrón-rojizas en hoja de maíz"}}]}}'
+                                        }
+                                    ]
+                                }
                             }
-                        }]
+                        ]
                     }
 
             self.client.force_login(self.prod)
@@ -412,7 +431,9 @@ class AnalisisImagenTests(TestCase):
             # 2. Modo Gemini IA devolviendo no_planta no debe caer en fallback local
             admin = Usuario.objects.create_user("admin_np", password="x123456", rol="admin")
             self.client.force_login(admin)
-            self.client.post(reverse("enfermedades:gestion"), {"accion": "clave_gemini", "clave_gemini": "AIza-test-123"})
+            self.client.post(
+                reverse("enfermedades:gestion"), {"accion": "clave_gemini", "clave_gemini": "AIza-test-123"}
+            )
 
             class RespNoPlanta:
                 status_code = 200
@@ -422,13 +443,18 @@ class AnalisisImagenTests(TestCase):
 
                 def json(self):
                     return {
-                        "candidates": [{
-                            "content": {
-                                "parts": [{
-                                    "text": '{"estado_salud":"no_planta","resumen":"Se observa un retrato humano, no un cultivo agrícola.","candidatos":[]}'
-                                }]
+                        "candidates": [
+                            {
+                                "content": {
+                                    "parts": [
+                                        {
+                                            "text": '{"estado_salud":"no_planta","resumen":"Se observa un retrato '
+                                                    'humano, no un cultivo agrícola.","candidatos":[]}'
+                                        }
+                                    ]
+                                }
                             }
-                        }]
+                        ]
                     }
 
             self.client.force_login(self.prod)

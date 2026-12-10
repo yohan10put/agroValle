@@ -49,9 +49,30 @@ PLANES = {
         "descripcion": "Cultivo principal de los valles. Ciclo de unos 4 a 5 meses según la variedad.",
         "variedades": ["Desirée", "Waych'a", "Alpha"],
         "actividades": [
-            (1, -15, "Preparación del suelo (arado y rastra)", 7, "", "Incorporar materia orgánica bien descompuesta."),
-            (1, -2, "Selección y desinfección de la semilla", 3, "Tubérculo-semilla brotado", "Usar semilla sana, de 40 a 60 g, con brotes cortos y fuertes."),
-            (1, 0, "Siembra con fertilización de fondo", 3, "Semilla, abono orgánico, fertilizante de fondo", "Colocar el fertilizante al fondo del surco, sin contacto directo con la semilla."),
+            (
+                1,
+                -15,
+                "Preparación del suelo (arado y rastra)",
+                7,
+                "",
+                "Incorporar materia orgánica bien descompuesta.",
+            ),
+            (
+                1,
+                -2,
+                "Selección y desinfección de la semilla",
+                3,
+                "Tubérculo-semilla brotado",
+                "Usar semilla sana, de 40 a 60 g, con brotes cortos y fuertes.",
+            ),
+            (
+                1,
+                0,
+                "Siembra con fertilización de fondo",
+                3,
+                "Semilla, abono orgánico, fertilizante de fondo",
+                "Colocar el fertilizante al fondo del surco, sin contacto directo con la semilla.",
+            ),
             (2, 25, "Revisar emergencia y fallas", 5, "", "Anotar el porcentaje de plantas que nacieron."),
             (3, 35, "Deshierbe", 5, "", ""),
             (3, 45, "Primer aporque", 5, "", "Aporcar con suelo húmedo, cubriendo bien la base de los tallos."),
@@ -59,8 +80,22 @@ PLANES = {
             (4, 10, "Riego de establecimiento (si no llueve)", 4, "", "Riego ligero; evitar encharcamiento."),
             (4, 45, "Fertilización complementaria (con el aporque)", 5, "Fertilizante nitrogenado", ""),
             (4, 65, "Riego en floración y llenado", 5, "", "Es la etapa en que la papa más necesita agua."),
-            (5, 40, "Monitoreo de plagas (gorgojo de los Andes, polilla)", 5, "", "Revisar 10 plantas al azar y anotar lo que ve. Consulte con foto si hay daño."),
-            (5, 60, "Monitoreo de tizón tardío", 5, "", "Más riesgo con días nublados y lluviosos. Manchas oscuras en hojas: consultar."),
+            (
+                5,
+                40,
+                "Monitoreo de plagas (gorgojo de los Andes, polilla)",
+                5,
+                "",
+                "Revisar 10 plantas al azar y anotar lo que ve. Consulte con foto si hay daño.",
+            ),
+            (
+                5,
+                60,
+                "Monitoreo de tizón tardío",
+                5,
+                "",
+                "Más riesgo con días nublados y lluviosos. Manchas oscuras en hojas: consultar.",
+            ),
             (6, 125, "Corte del follaje", 7, "", "Ayuda a que la piel del tubérculo se endurezca."),
             (6, 140, "Cosecha", 10, "", "Cosechar con suelo seco; no dejar los tubérculos al sol."),
             (7, 142, "Selección y clasificación por tamaño", 5, "", "Separar la semilla para el próximo ciclo."),
@@ -74,14 +109,35 @@ PLANES = {
         "variedades": ["Amarillo duro", "Choclero", "Blanco"],
         "actividades": [
             (1, -15, "Preparación del suelo", 7, "", ""),
-            (1, 0, "Siembra con fertilización de fondo", 3, "Semilla, fertilizante de fondo", "2 a 3 semillas por golpe."),
+            (
+                1,
+                0,
+                "Siembra con fertilización de fondo",
+                3,
+                "Semilla, fertilizante de fondo",
+                "2 a 3 semillas por golpe.",
+            ),
             (2, 12, "Revisar emergencia y resembrar fallas", 4, "Semilla", ""),
             (3, 25, "Raleo", 4, "", "Dejar las plantas más vigorosas."),
             (3, 30, "Deshierbe", 5, "", ""),
             (3, 40, "Aporque", 5, "", ""),
             (4, 40, "Fertilización nitrogenada (con el aporque)", 5, "Urea u otro nitrogenado", ""),
-            (4, 70, "Riego en floración (si no llueve)", 5, "", "La falta de agua en floración baja mucho el rendimiento."),
-            (5, 20, "Monitoreo de gusano cogollero", 4, "", "Revisar el cogollo de 20 plantas; consultar si hay daño."),
+            (
+                4,
+                70,
+                "Riego en floración (si no llueve)",
+                5,
+                "",
+                "La falta de agua en floración baja mucho el rendimiento.",
+            ),
+            (
+                5,
+                20,
+                "Monitoreo de gusano cogollero",
+                4,
+                "",
+                "Revisar el cogollo de 20 plantas; consultar si hay daño.",
+            ),
             (5, 60, "Monitoreo de plagas y enfermedades", 5, "", ""),
             (6, 110, "Cosecha de choclo (si es para choclo)", 10, "", ""),
             (6, 150, "Cosecha de grano", 10, "", "Cuando la chala esté seca y el grano duro."),
@@ -100,7 +156,14 @@ PLANES = {
             (2, 7, "Revisar emergencia", 3, "", ""),
             (3, 15, "Raleo", 3, "", ""),
             (3, 20, "Deshierbe", 4, "", ""),
-            (3, 25, "Tutorado (espalderas)", 4, "Estacas, alambre o pita", "Guiar las guías hacia arriba mejora la calidad del fruto."),
+            (
+                3,
+                25,
+                "Tutorado (espalderas)",
+                4,
+                "Estacas, alambre o pita",
+                "Guiar las guías hacia arriba mejora la calidad del fruto.",
+            ),
             (4, 5, "Riego frecuente", 2, "", "Riego regular; evitar mojar las hojas."),
             (4, 25, "Fertilización complementaria", 4, "Fertilizante", ""),
             (5, 30, "Monitoreo de oídio y mildiu", 4, "", "Polvo blanco o manchas amarillas en hojas: consultar."),
@@ -115,8 +178,22 @@ PLANES = {
         "descripcion": "Necesita suelo suelto y bien mullido. Ciclo de unos 3 a 4 meses.",
         "variedades": ["Chantenay", "Nantes"],
         "actividades": [
-            (1, -10, "Preparación del suelo (bien mullido)", 5, "", "Sin terrones ni piedras para que la raíz crezca recta."),
-            (1, 0, "Siembra con fertilización de fondo", 3, "Semilla, abono orgánico", "No usar estiércol fresco: deforma las raíces."),
+            (
+                1,
+                -10,
+                "Preparación del suelo (bien mullido)",
+                5,
+                "",
+                "Sin terrones ni piedras para que la raíz crezca recta.",
+            ),
+            (
+                1,
+                0,
+                "Siembra con fertilización de fondo",
+                3,
+                "Semilla, abono orgánico",
+                "No usar estiércol fresco: deforma las raíces.",
+            ),
             (2, 12, "Revisar emergencia", 5, "", ""),
             (3, 25, "Primer raleo", 4, "", ""),
             (3, 30, "Deshierbe", 5, "", ""),
@@ -136,8 +213,22 @@ PLANES = {
         "variedades": ["California Wonder"],
         "actividades": [
             (1, -10, "Preparación del suelo y surcos", 5, "", ""),
-            (1, -3, "Endurecer los plantines", 3, "Plantines", "Si hizo almácigo propio, reducir el riego unos días antes."),
-            (1, 0, "Trasplante con fertilización de fondo", 3, "Plantines, abono, fertilizante de fondo", "Trasplantar en la tarde o en días nublados y regar enseguida."),
+            (
+                1,
+                -3,
+                "Endurecer los plantines",
+                3,
+                "Plantines",
+                "Si hizo almácigo propio, reducir el riego unos días antes.",
+            ),
+            (
+                1,
+                0,
+                "Trasplante con fertilización de fondo",
+                3,
+                "Plantines, abono, fertilizante de fondo",
+                "Trasplantar en la tarde o en días nublados y regar enseguida.",
+            ),
             (2, 7, "Revisar prendimiento y replantar fallas", 3, "Plantines de reserva", ""),
             (3, 20, "Deshierbe", 5, "", ""),
             (3, 30, "Aporque", 5, "", ""),
@@ -155,12 +246,20 @@ PLANES = {
     "Tomate": {
         "tipo": "trasplante",
         "detalle": "Plantín comprado o almácigo propio",
-        "descripcion": "Se inicia con plantines. Requiere tutorado y podas. Ciclo de unos 4 meses desde el trasplante.",
+        "descripcion": "Se inicia con plantines. Requiere tutorado y podas. Ciclo de unos 4 meses desde el "
+        "trasplante.",
         "variedades": ["Río Grande", "Santa Cruz Kada"],
         "actividades": [
             (1, -10, "Preparación del suelo y surcos", 5, "", ""),
             (1, -3, "Endurecer los plantines", 3, "Plantines", ""),
-            (1, 0, "Trasplante con fertilización de fondo", 3, "Plantines, abono, fertilizante de fondo", "Trasplantar en la tarde y regar enseguida."),
+            (
+                1,
+                0,
+                "Trasplante con fertilización de fondo",
+                3,
+                "Plantines, abono, fertilizante de fondo",
+                "Trasplantar en la tarde y regar enseguida.",
+            ),
             (2, 7, "Revisar prendimiento y replantar fallas", 3, "Plantines de reserva", ""),
             (3, 20, "Tutorado", 4, "Estacas, alambre y pita", ""),
             (3, 25, "Deshierbe y aporque", 5, "", ""),
@@ -182,7 +281,9 @@ class Command(BaseCommand):
     help = "Carga zonas, comunidades y los 6 cultivos con etapas base (borrador de ejemplo)."
 
     def add_arguments(self, parser):
-        parser.add_argument("--demo", action="store_true", help="Crea usuarios de prueba (admin, agrónomo, productor).")
+        parser.add_argument(
+            "--demo", action="store_true", help="Crea usuarios de prueba (admin, agrónomo, productor)."
+        )
         parser.add_argument("--sin-publicar", action="store_true", help="Deja los cultivos en borrador.")
 
     @transaction.atomic
@@ -203,7 +304,11 @@ class Command(BaseCommand):
         for nombre, datos in PLANES.items():
             cultivo, creado = Cultivo.objects.get_or_create(
                 nombre=nombre,
-                defaults={"tipo_inicio": datos["tipo"], "detalle_inicio": datos["detalle"], "descripcion": datos["descripcion"]},
+                defaults={
+                    "tipo_inicio": datos["tipo"],
+                    "detalle_inicio": datos["detalle"],
+                    "descripcion": datos["descripcion"],
+                },
             )
             if cultivo.rendimiento_ref_kg_ha is None:
                 cultivo.rendimiento_ref_kg_ha = RENDIMIENTO_REF.get(nombre)
@@ -211,7 +316,9 @@ class Command(BaseCommand):
             if not creado:
                 self.stdout.write(f"  {nombre}: ya existe, no se modifica su plan.")
                 continue
-            etapas = {i: Etapa.objects.create(cultivo=cultivo, orden=i, nombre=n) for i, n in enumerate(ETAPAS_BASE, 1)}
+            etapas = {
+                i: Etapa.objects.create(cultivo=cultivo, orden=i, nombre=n) for i, n in enumerate(ETAPAS_BASE, 1)
+            }
             for orden, (et, dia, act, ventana, insumos, reco) in enumerate(datos["actividades"], 1):
                 Actividad.objects.create(
                     etapa=etapas[et],

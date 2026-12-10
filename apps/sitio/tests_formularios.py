@@ -110,6 +110,28 @@ def _repetido(c):
 CASOS = {"vacío": _vacio, "absurdo": _absurdo, "negativo": _negativo, "repetido": _repetido}
 
 
+def _enlaces_internos(url, links):
+    """Direcciones del mismo sitio a las que lleva la página (con su ?consulta)."""
+    internos = []
+    for href in links:
+        destino = urlparse(urljoin(url, href))
+        if destino.netloc in ("", "testserver") and destino.path.startswith("/"):
+            internos.append(destino.path + (f"?{destino.query}" if destino.query else ""))
+    return internos
+
+
+def _agregar_formularios_post(url, forms, formularios):
+    """Guarda los formularios POST que piden datos al usuario (sin repetir acción y campos)."""
+    for f in forms:
+        campos = [c for c in f["campos"] if c["name"] != "csrfmiddlewaretoken"]
+        datos = [c for c in campos if c["type"] not in ("hidden",)]
+        if f["method"] != "post" or not datos:
+            continue  # botones sueltos (eliminar, activar...) no reciben datos del usuario
+        accion = urlparse(urljoin(url, f["action"] or url)).path
+        clave = (accion, tuple(sorted(c["name"] for c in campos)))
+        formularios.setdefault(clave, (accion, campos))
+
+
 @override_settings(DEBUG_PROPAGATE_EXCEPTIONS=False)
 class FormulariosRobustosTests(TestCase):
     @classmethod
@@ -146,18 +168,8 @@ class FormulariosRobustosTests(TestCase):
                 continue
             p = _Formularios()
             p.feed(r.content.decode())
-            for href in p.links:
-                destino = urlparse(urljoin(url, href))
-                if destino.netloc in ("", "testserver") and destino.path.startswith("/"):
-                    pendientes.append(destino.path + (f"?{destino.query}" if destino.query else ""))
-            for f in p.forms:
-                campos = [c for c in f["campos"] if c["name"] != "csrfmiddlewaretoken"]
-                datos = [c for c in campos if c["type"] not in ("hidden",)]
-                if f["method"] != "post" or not datos:
-                    continue  # botones sueltos (eliminar, activar...) no reciben datos del usuario
-                accion = urlparse(urljoin(url, f["action"] or url)).path
-                clave = (accion, tuple(sorted(c["name"] for c in campos)))
-                formularios.setdefault(clave, (accion, campos))
+            pendientes.extend(_enlaces_internos(url, p.links))
+            _agregar_formularios_post(url, p.forms, formularios)
         return formularios
 
     def enviar_todo(self, formularios):
@@ -183,8 +195,22 @@ class FormulariosRobustosTests(TestCase):
         fallos, total = [], 0
         recorridos = [
             (None, ["/", "/cuentas/registro/", "/cuentas/entrar/", "/ofertas/"]),
-            ("71234567", ["/mi/", "/mi/parcelas/", "/mi/cultivos/", "/consultas/", "/consultas/nueva/", "/alertas/", "/mercado/"]),
-            ("agronomo", ["/agronomo/", "/agronomo/cultivos/", "/agronomo/cultivos/nuevo/", "/consultas/", "/alertas/nueva/"]),
+            (
+                "71234567",
+                [
+                    "/mi/",
+                    "/mi/parcelas/",
+                    "/mi/cultivos/",
+                    "/consultas/",
+                    "/consultas/nueva/",
+                    "/alertas/",
+                    "/mercado/",
+                ],
+            ),
+            (
+                "agronomo",
+                ["/agronomo/", "/agronomo/cultivos/", "/agronomo/cultivos/nuevo/", "/consultas/", "/alertas/nueva/"],
+            ),
             ("admin", ["/panel/", "/panel/zonas/", "/panel/agronomos/nuevo/", "/panel/textos/", "/alertas/nueva/"]),
         ]
         compradores = Usuario.objects.filter(rol="comprador")

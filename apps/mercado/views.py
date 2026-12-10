@@ -183,7 +183,9 @@ def panel_mercado(request):
     tipo = request.GET.get("tipo", "productores")
     if tipo not in TIPOS:
         tipo = "productores"
-    ofertas_qs = Oferta.objects.select_related("cultivo", "productor", "productor__comunidad", "comunidad__zona__provincia__departamento")
+    ofertas_qs = Oferta.objects.select_related(
+        "cultivo", "productor", "productor__comunidad", "comunidad__zona__provincia__departamento"
+    )
     pedidos_qs = Pedido.objects.select_related("cultivo", "comprador")
     return render(
         request,

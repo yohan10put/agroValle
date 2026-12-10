@@ -7,15 +7,22 @@ FOTO = forms.ClearableFileInput(attrs={"accept": "image/*", "capture": "environm
 
 class NuevaConsultaForm(forms.Form):
     ciclo = forms.ModelChoiceField(label="¿Sobre qué cultivo?", queryset=CicloCultivo.objects.none(), required=False)
-    asunto = forms.CharField(label="Asunto", max_length=120, widget=forms.TextInput(attrs={"placeholder": "Ej.: Manchas en las hojas"}))
-    texto = forms.CharField(
-        label="Cuéntenos qué pasa", widget=forms.Textarea(attrs={"rows": 4, "placeholder": "¿Qué ve? ¿Desde cuándo? ¿Cuántas plantas?"})
+    asunto = forms.CharField(
+        label="Asunto", max_length=120, widget=forms.TextInput(attrs={"placeholder": "Ej.: Manchas en las hojas"})
     )
-    foto = forms.ImageField(label="Foto", required=False, widget=FOTO, help_text="Una foto de cerca ayuda mucho al agrónomo.")
+    texto = forms.CharField(
+        label="Cuéntenos qué pasa",
+        widget=forms.Textarea(attrs={"rows": 4, "placeholder": "¿Qué ve? ¿Desde cuándo? ¿Cuántas plantas?"}),
+    )
+    foto = forms.ImageField(
+        label="Foto", required=False, widget=FOTO, help_text="Una foto de cerca ayuda mucho al agrónomo."
+    )
 
     def __init__(self, *args, productor, **kwargs):
         super().__init__(*args, **kwargs)
-        qs = CicloCultivo.objects.filter(productor=productor, estado=CicloCultivo.Estado.ACTIVO).select_related("cultivo", "parcela")
+        qs = CicloCultivo.objects.filter(productor=productor, estado=CicloCultivo.Estado.ACTIVO).select_related(
+            "cultivo", "parcela"
+        )
         self.fields["ciclo"].queryset = qs
         self.fields["ciclo"].empty_label = "Otro tema / general"
         self.fields["ciclo"].label_from_instance = lambda c: f"{c.cultivo} – {c.parcela.nombre}"

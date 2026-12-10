@@ -64,7 +64,9 @@ SECRET_KEY = os.environ.get(
 if not SECRET_KEY:
     raise RuntimeError("Defina DJANGO_SECRET_KEY en producción.")
 
-ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
+ALLOWED_HOSTS = [
+    h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()
+]
 if DEBUG:
     # Desarrollo: acepta cualquier subdominio de localhost (admin.localhost, productor.localhost, ...).
     # Cada nombre guarda su propia sesión, así se pueden tener varias cuentas abiertas a la vez
@@ -138,9 +140,13 @@ if not os.environ.get("DATABASE_URL"):
 DATABASES = {"default": dj_database_url.config(conn_max_age=600)}
 
 AUTH_USER_MODEL = "cuentas.Usuario"
+# Reglas de contraseña recomendadas por Django; los formularios de cuentas las aplican
+# con ContrasenaSeguraMixin (apps/cuentas/forms.py).
 AUTH_PASSWORD_VALIDATORS = [
-    # Productores del campo: contraseñas cortas pero no triviales.
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 6}},
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 LOGIN_URL = "cuentas:login"
 LOGIN_REDIRECT_URL = "cuentas:inicio"
@@ -181,7 +187,9 @@ if not DEBUG:
     # Activar cuando el certificado HTTPS ya funcione en el dominio.
     if os.environ.get("DJANGO_HTTPS") == "1":
         SECURE_SSL_REDIRECT = True
-        SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+        SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365
+        SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+        SECURE_HSTS_PRELOAD = True
 
 from django.contrib.messages import constants as _msg  # noqa: E402
 

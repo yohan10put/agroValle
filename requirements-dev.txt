@@ -1,0 +1,6 @@
+# Herramientas para revisar la calidad del código (no se instalan en producción).
+-r requirements.txt
+flake8==7.5.0
+pep8-naming==0.15.1
+coverage==7.18.0
+radon==6.0.1

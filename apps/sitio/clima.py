@@ -68,13 +68,13 @@ def _consultar_modelo(modelo):
 def combinar(lecturas):
     """Promedia temperatura y humedad; el estado es el que más modelos repiten
     (si todos difieren, el del primer modelo de la lista)."""
-    codigos = [int(l["weather_code"]) for l in lecturas if l.get("weather_code") is not None]
+    codigos = [int(lectura["weather_code"]) for lectura in lecturas if lectura.get("weather_code") is not None]
     conteo = Counter(codigos)
     codigo = max(codigos, key=lambda c: (conteo[c], -codigos.index(c))) if codigos else None
     return {
         "lugar": SITIO["clima"]["lugar"],
-        "temperatura": round(sum(l["temperature_2m"] for l in lecturas) / len(lecturas)),
-        "humedad": round(sum(l["relative_humidity_2m"] for l in lecturas) / len(lecturas)),
+        "temperatura": round(sum(lectura["temperature_2m"] for lectura in lecturas) / len(lecturas)),
+        "humedad": round(sum(lectura["relative_humidity_2m"] for lectura in lecturas) / len(lecturas)),
         "estado": ESTADOS.get(codigo, ""),
         "modelos": len(lecturas),
     }

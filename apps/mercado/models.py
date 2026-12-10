@@ -27,13 +27,19 @@ class Oferta(models.Model):
     PLURALES = {"quintal": "quintales", "arroba": "arrobas", "kg": "kg", "caja": "cajas", "red": "redes"}
 
     productor = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="ofertas", limit_choices_to={"rol": "productor"}
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="ofertas",
+        limit_choices_to={"rol": "productor"},
     )
     cultivo = models.ForeignKey("catalogo.Cultivo", on_delete=models.PROTECT, related_name="ofertas")
     cantidad = models.DecimalField(max_digits=9, decimal_places=1)
     unidad = models.CharField(max_length=10, choices=Unidad.choices, default=Unidad.QUINTAL)
     precio = models.DecimalField(
-        "precio referencial (Bs por unidad)", max_digits=9, decimal_places=2, help_text="Se puede conversar con el comprador."
+        "precio referencial (Bs por unidad)",
+        max_digits=9,
+        decimal_places=2,
+        help_text="Se puede conversar con el comprador.",
     )
     comunidad = models.ForeignKey(
         "catalogo.Comunidad", on_delete=models.PROTECT, null=True, blank=True, related_name="ofertas",
@@ -150,7 +156,9 @@ class Pedido(models.Model):
         "catalogo.Comunidad", on_delete=models.PROTECT, null=True, blank=True, related_name="pedidos",
         verbose_name="comunidad donde lo quiere", help_text="Vacía = cualquier comunidad del municipio.",
     )
-    tipo_comprador = models.CharField("tipo de comprador", max_length=12, choices=TipoComprador.choices, default=TipoComprador.MAYORISTA)
+    tipo_comprador = models.CharField(
+        "tipo de comprador", max_length=12, choices=TipoComprador.choices, default=TipoComprador.MAYORISTA
+    )
     logistica = models.CharField(max_length=12, choices=Logistica.choices, default=Logistica.CONVENIR)
     plazo = models.CharField(max_length=10, choices=Plazo.choices, default=Plazo.SEMANA)
     telefono = models.CharField("celular (WhatsApp)", max_length=20)

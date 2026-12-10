@@ -26,6 +26,14 @@ class RegistroTests(TestCase):
         self.assertFalse(u.verificado)
         self.assertEqual(u.parcelas.count(), 1)
 
+    def test_contrasena_debil_se_rechaza(self):
+        for clave in ("123456", "12345678", "password", "71234567a"):
+            r = self.client.post(reverse("cuentas:registro"), self.datos(password=clave))
+            self.assertEqual(r.status_code, 200, clave)
+            self.assertFalse(Usuario.objects.filter(username="71234567").exists(), clave)
+        r = self.client.post(reverse("cuentas:registro"), self.datos(password="123"))
+        self.assertContains(r, "8 caracteres")
+
     def test_celular_invalido_o_repetido(self):
         r = self.client.post(reverse("cuentas:registro"), self.datos(telefono="12345"))
         self.assertContains(r, "8 dígitos")
@@ -87,7 +95,9 @@ class RevisionTests(TestCase):
         self.c.estado = "revision"
         self.c.save()
         self.client.force_login(self.admin)
-        self.client.post(reverse("panel:revisar", args=[self.c.pk]), {"accion": "devolver", "comentario": "Falta dosis"})
+        self.client.post(
+            reverse("panel:revisar", args=[self.c.pk]), {"accion": "devolver", "comentario": "Falta dosis"}
+        )
         self.c.refresh_from_db()
         self.assertEqual((self.c.estado, self.c.comentario_revision), ("borrador", "Falta dosis"))
 
@@ -96,7 +106,9 @@ class RevisionTests(TestCase):
         self.client.force_login(self.agro)
         self.client.post(reverse("agronomo:enviar_revision", args=[self.c.pk]))
         self.client.force_login(self.admin)
-        self.client.post(reverse("panel:revisar", args=[self.c.pk]), {"accion": "devolver", "comentario": "Falta dosis"})
+        self.client.post(
+            reverse("panel:revisar", args=[self.c.pk]), {"accion": "devolver", "comentario": "Falta dosis"}
+        )
         n = self.agro.notificaciones.get()
         self.assertIn("Papa", n.titulo)
         self.assertEqual(n.texto, "Falta dosis")
@@ -160,7 +172,9 @@ class ZonasComunidadesTests(TestCase):
         r = self.client.post(reverse("panel:zonas"), {"nueva-nombre": "Norte"})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(Zona.objects.filter(nombre="Norte").count(), 1)
-        r = self.client.post(reverse("panel:zona", args=[self.zona.pk]), {"com-nombre": "El Pajonal", "com-zona": self.zona.pk})
+        r = self.client.post(
+            reverse("panel:zona", args=[self.zona.pk]), {"com-nombre": "El Pajonal", "com-zona": self.zona.pk}
+        )
         self.assertEqual(r.status_code, 200)
         self.assertEqual(Comunidad.objects.filter(nombre="El Pajonal").count(), 1)
 
@@ -168,7 +182,9 @@ class ZonasComunidadesTests(TestCase):
         self.client.post(reverse("panel:zona", args=[self.zona.pk]), {"nombre": "Zona Norte", "agronomo": ""})
         self.zona.refresh_from_db()
         self.assertEqual(self.zona.nombre, "Zona Norte")
-        r = self.client.post(reverse("panel:comunidad", args=[self.com.pk]), {"nombre": "Pajonal", "zona": self.zona.pk})
+        r = self.client.post(
+            reverse("panel:comunidad", args=[self.com.pk]), {"nombre": "Pajonal", "zona": self.zona.pk}
+        )
         self.assertRedirects(r, reverse("panel:zona", args=[self.zona.pk]))
         self.com.refresh_from_db()
         self.assertEqual(self.com.nombre, "Pajonal")
@@ -345,11 +361,15 @@ class FotoPerfilTests(TestCase):
 
 class NombrePerfilTests(TestCase):
     def setUp(self):
-        self.u = Usuario.objects.create_user("admnom", password="x", rol=Usuario.Rol.ADMIN, first_name="Ana", last_name="Rojas")
+        self.u = Usuario.objects.create_user(
+            "admnom", password="x", rol=Usuario.Rol.ADMIN, first_name="Ana", last_name="Rojas"
+        )
         self.client.force_login(self.u)
 
     def test_cambia_nombre_y_apellido_sin_tocar_el_usuario(self):
-        r = self.client.post(reverse("cuentas:perfil"), {"accion": "datos", "first_name": "  María  José ", "last_name": "Pérez"})
+        r = self.client.post(
+            reverse("cuentas:perfil"), {"accion": "datos", "first_name": "  María  José ", "last_name": "Pérez"}
+        )
         self.assertRedirects(r, reverse("cuentas:perfil"))
         self.u.refresh_from_db()
         self.assertEqual((self.u.first_name, self.u.last_name, self.u.username), ("María José", "Pérez", "admnom"))
@@ -373,7 +393,9 @@ class RolesYPermisosTests(TestCase):
         self.client.force_login(self.admin)
 
     def _crear_rol(self, nombre="Contador", tipo="admin", permisos=("reportes",)):
-        r = self.client.post(reverse("panel:rol_nuevo"), {"nombre": nombre, "descripcion": "", "tipo": tipo, "permisos": list(permisos)})
+        r = self.client.post(
+            reverse("panel:rol_nuevo"), {"nombre": nombre, "descripcion": "", "tipo": tipo, "permisos": list(permisos)}
+        )
         rol = self.RolUsuario.objects.get(nombre=nombre)
         self.assertRedirects(r, reverse("panel:rol", args=[rol.pk]))
         return rol
@@ -409,7 +431,15 @@ class RolesYPermisosTests(TestCase):
         self.client.force_login(conta)
         self.assertEqual(self.client.get(reverse("panel:inicio")).status_code, 200)
         self.assertEqual(self.client.get(reverse("panel:reportes")).status_code, 200)
-        for nombre in ("panel:productores", "panel:roles", "panel:zonas", "panel:agronomos", "panel:mercado", "consultas:lista", "agronomo:cultivos"):
+        for nombre in (
+            "panel:productores",
+            "panel:roles",
+            "panel:zonas",
+            "panel:agronomos",
+            "panel:mercado",
+            "consultas:lista",
+            "agronomo:cultivos",
+        ):
             self.assertEqual(self.client.get(reverse(nombre)).status_code, 403, nombre)
         menu = [i["texto"] for i in self.client.get(reverse("panel:inicio")).context["admin_menu_items"]]
         self.assertIn("Reportes", menu)
@@ -419,7 +449,10 @@ class RolesYPermisosTests(TestCase):
     def test_quitar_un_permiso_corta_el_acceso(self):
         rol = self._crear_rol(permisos=("reportes", "zonas"))
         u = Usuario.objects.create_user("z1", password="x", rol="admin", rol_asignado=rol)
-        self.client.post(reverse("panel:rol_editar", args=[rol.pk]), {"nombre": rol.nombre, "descripcion": "", "tipo": "admin", "permisos": ["reportes"]})
+        self.client.post(
+            reverse("panel:rol_editar", args=[rol.pk]),
+            {"nombre": rol.nombre, "descripcion": "", "tipo": "admin", "permisos": ["reportes"]},
+        )
         self.client.force_login(u)
         self.assertEqual(self.client.get(reverse("panel:zonas")).status_code, 403)
 
@@ -434,7 +467,10 @@ class RolesYPermisosTests(TestCase):
 
     def test_administrador_de_sistema_no_cambia(self):
         adm = self.RolUsuario.de_sistema("admin")
-        self.client.post(reverse("panel:rol_editar", args=[adm.pk]), {"nombre": "Otro", "descripcion": "Nueva", "tipo": "productor", "permisos": []})
+        self.client.post(
+            reverse("panel:rol_editar", args=[adm.pk]),
+            {"nombre": "Otro", "descripcion": "Nueva", "tipo": "productor", "permisos": []},
+        )
         adm.refresh_from_db()
         self.assertEqual((adm.nombre, adm.tipo, adm.descripcion), ("Administrador", "admin", "Nueva"))
         self.assertEqual(self.admin.permisos, adm.permisos_efectivos)
@@ -501,7 +537,14 @@ class RolesYPermisosTests(TestCase):
         self.assertContains(r, "showModal")
         r = self.client.post(
             reverse("panel:agronomo_nuevo"),
-            {"first_name": "Luis", "last_name": "Paz", "username": "lpaz", "telefono": "", "email": "", "password": "secreta1"},
+            {
+                "first_name": "Luis",
+                "last_name": "Paz",
+                "username": "lpaz",
+                "telefono": "",
+                "email": "",
+                "password": "secreta1",
+            },
         )
         self.assertRedirects(r, reverse("panel:agronomos"))
         self.assertTrue(Usuario.objects.filter(username="lpaz", rol=Usuario.Rol.AGRONOMO).exists())
@@ -517,7 +560,17 @@ class RolesYPermisosTests(TestCase):
         self.assertContains(r, f"dlg-editar-{a.pk}")
         self.assertContains(r, "showModal")
         # Corrige el nombre sin tocar la contraseña.
-        r = self.client.post(url, {p + "first_name": "Ana María", p + "last_name": "Rojas", p + "username": "ana", p + "telefono": "71111111", p + "email": "", p + "password": ""})
+        r = self.client.post(
+            url,
+            {
+                p + "first_name": "Ana María",
+                p + "last_name": "Rojas",
+                p + "username": "ana",
+                p + "telefono": "71111111",
+                p + "email": "",
+                p + "password": "",
+            },
+        )
         self.assertRedirects(r, reverse("panel:agronomos"))
         a.refresh_from_db()
         self.assertEqual(a.first_name, "Ana María")
@@ -532,11 +585,18 @@ class TerritorioTests(ZonasComunidadesTests):
         r = self.client.post(reverse("panel:zonas"), {"accion": "departamento", "dep-nombre": "Chuquisaca"})
         dep = Departamento.objects.get(nombre="Chuquisaca")
         self.assertRedirects(r, reverse("panel:zonas") + f"#dep-{dep.pk}", fetch_redirect_response=False)
-        self.client.post(reverse("panel:zonas"), {"accion": "provincia", "prov-departamento": dep.pk, "prov-nombre": "Oropeza"})
+        self.client.post(
+            reverse("panel:zonas"), {"accion": "provincia", "prov-departamento": dep.pk, "prov-nombre": "Oropeza"}
+        )
         prov = Provincia.objects.get(nombre="Oropeza", departamento=dep)
         r = self.client.post(
             reverse("panel:zonas"),
-            {"accion": "municipio", "nueva-provincia": prov.pk, "nueva-nombre": "Sucre", "nueva-agronomo": self.agro.pk},
+            {
+                "accion": "municipio",
+                "nueva-provincia": prov.pk,
+                "nueva-nombre": "Sucre",
+                "nueva-agronomo": self.agro.pk,
+            },
         )
         sucre = Zona.objects.get(nombre="Sucre")
         self.assertRedirects(r, reverse("panel:zona", args=[sucre.pk]))
@@ -553,7 +613,9 @@ class TerritorioTests(ZonasComunidadesTests):
     def test_provincia_repetida_en_el_mismo_departamento(self):
         dep, _ = Departamento.objects.get_or_create(nombre="Santa Cruz")
         Provincia.objects.get_or_create(departamento=dep, nombre="Vallegrande")
-        r = self.client.post(reverse("panel:zonas"), {"accion": "provincia", "prov-departamento": dep.pk, "prov-nombre": "Vallegrande"})
+        r = self.client.post(
+            reverse("panel:zonas"), {"accion": "provincia", "prov-departamento": dep.pk, "prov-nombre": "Vallegrande"}
+        )
         self.assertEqual(r.status_code, 200)
         self.assertEqual(Provincia.objects.filter(nombre="Vallegrande").count(), 1)
 
@@ -574,7 +636,10 @@ class TerritorioTests(ZonasComunidadesTests):
     def test_renombrar_provincia(self):
         dep, _ = Departamento.objects.get_or_create(nombre="Santa Cruz")
         prov = Provincia.objects.create(departamento=dep, nombre="Valle")
-        self.client.post(reverse("panel:provincia", args=[prov.pk]), {"accion": "editar", "prov-nombre": "Valle Alto", "prov-departamento": dep.pk})
+        self.client.post(
+            reverse("panel:provincia", args=[prov.pk]),
+            {"accion": "editar", "prov-nombre": "Valle Alto", "prov-departamento": dep.pk},
+        )
         prov.refresh_from_db()
         self.assertEqual(prov.nombre, "Valle Alto")
 
@@ -585,7 +650,10 @@ class TerritorioTests(ZonasComunidadesTests):
 
     def test_crear_municipio_desde_la_provincia(self):
         prov = Provincia.objects.get(nombre="Vallegrande")
-        r = self.client.post(reverse("panel:provincia", args=[prov.pk]), {"accion": "municipio", "nueva-nombre": "Nuevo", "nueva-agronomo": ""})
+        r = self.client.post(
+            reverse("panel:provincia", args=[prov.pk]),
+            {"accion": "municipio", "nueva-nombre": "Nuevo", "nueva-agronomo": ""},
+        )
         z = Zona.objects.get(nombre="Nuevo")
         self.assertRedirects(r, reverse("panel:zona", args=[z.pk]))
         self.assertEqual(z.provincia, prov)
@@ -599,6 +667,28 @@ class MunicipioUbicadoTests(ZonasComunidadesTests):
         self.zona.save()
         r = self.client.get(reverse("panel:zona", args=[self.zona.pk]))
         self.assertNotContains(r, 'name="provincia"')
-        self.client.post(reverse("panel:zona", args=[self.zona.pk]), {"nombre": "Norte", "agronomo": "", "provincia": otra.pk})
+        self.client.post(
+            reverse("panel:zona", args=[self.zona.pk]), {"nombre": "Norte", "agronomo": "", "provincia": otra.pk}
+        )
         self.zona.refresh_from_db()
         self.assertEqual(self.zona.provincia, prov)
+
+
+class PaginaErrorTests(TestCase):
+    """La página de error tiene salida (Volver / Ir al inicio) y textos naturales."""
+
+    def test_pagina_inexistente_ofrece_salida(self):
+        r = self.client.get("/no-existe-esta-pagina/")
+        self.assertContains(r, "Error 404", status_code=404)
+        self.assertContains(r, "Ir al inicio", status_code=404)
+        self.assertContains(r, ">Volver<", status_code=404)
+
+    def test_persona_borrada_con_texto_natural(self):
+        from django.http import Http404
+
+        from .errores import motivo_de_excepcion
+
+        self.assertEqual(
+            motivo_de_excepcion(Http404("No Usuario matches the given query.")),
+            "Esta persona no existe o fue borrada.",
+        )

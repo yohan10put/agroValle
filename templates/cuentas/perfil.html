@@ -23,7 +23,7 @@
       <label class="perfil-elegir" for="{{ form.foto.id_for_label }}">
         {% icono "camara" %}<span id="perfil-nombre-archivo">{% if user.foto %}Elegir otra foto{% else %}Elegir una foto{% endif %}</span>
       </label>
-      <p class="ayuda">{{ form.foto.help_text }}</p>
+      <p class="ayuda" id="{{ form.foto.auto_id }}_helptext">{{ form.foto.help_text }}</p>
       <div class="botones">
         <button class="btn" type="submit" id="perfil-guardar" disabled>Guardar foto</button>
         {% if user.foto %}<button class="btn sec2" type="submit" name="accion" value="quitar" formnovalidate>Quitar foto</button>{% endif %}

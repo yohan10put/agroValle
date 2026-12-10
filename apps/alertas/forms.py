@@ -38,7 +38,9 @@ class AlertaForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.usuario = usuario
         self.fields["titulo"].max_length = self.TITULO_MAX
-        self.fields["titulo"].widget.attrs.update(maxlength=self.TITULO_MAX, placeholder="Ej.: Helada fuerte esta madrugada")
+        self.fields["titulo"].widget.attrs.update(
+            maxlength=self.TITULO_MAX, placeholder="Ej.: Helada fuerte esta madrugada"
+        )
         self.fields["titulo"].validators.append(MaxLengthValidator(self.TITULO_MAX))
         self.fields["mensaje"].widget.attrs["maxlength"] = self.MENSAJE_MAX
         self.fields["mensaje"].validators.append(MaxLengthValidator(self.MENSAJE_MAX))
@@ -49,7 +51,11 @@ class AlertaForm(forms.ModelForm):
         if not usuario.es_admin:
             tipos = tipos.exclude(slug=Alerta.Tipo.FERIA)
         self.tipos = list(tipos)
-        self.fields["tipo"].choices = [("", "Elija un tipo")] + [(t.slug, str(t)) for t in self.tipos] + [(NUEVO_TIPO, "➕ Crear un tipo nuevo…")]
+        self.fields["tipo"].choices = (
+            [("", "Elija un tipo")]
+            + [(t.slug, str(t)) for t in self.tipos]
+            + [(NUEVO_TIPO, "➕ Crear un tipo nuevo…")]
+        )
         self.tipo_nuevo = None
         self.fields["cultivos"].queryset = Cultivo.objects.filter(activo=True)
         self.fields["zonas"].queryset = Zona.objects.filter(activa=True)
@@ -73,7 +79,10 @@ class AlertaForm(forms.ModelForm):
             self.add_error("nuevo_tipo_emoji", "Elija un ícono (emoji), no letras ni números.")
         else:
             base = slugify(nombre)[:40]
-            igual = TipoAlerta.objects.filter(slug=base).first() or TipoAlerta.objects.filter(nombre__iexact=nombre).first()
+            igual = (
+                TipoAlerta.objects.filter(slug=base).first()
+                or TipoAlerta.objects.filter(nombre__iexact=nombre).first()
+            )
             if igual and igual.slug == Alerta.Tipo.FERIA and not self.usuario.es_admin:
                 self.add_error("nuevo_tipo_nombre", "Ese tipo no está disponible para su perfil.")
             elif igual:  # ya existe: se usa ese en vez de repetirlo

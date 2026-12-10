@@ -26,8 +26,8 @@ def oferta_publicada(oferta):
 
     cultivo = oferta.cultivo
     comunidad = getattr(oferta.productor.comunidad, "nombre", "Vallegrande")
-    Usuario = get_user_model()
-    compradores = Usuario.objects.filter(
+    modelo_usuario = get_user_model()
+    compradores = modelo_usuario.objects.filter(
         is_active=True,
         pk__in=Pedido.objects.visibles().filter(cultivo=cultivo).values("comprador_id"),
     ).exclude(pk=oferta.productor_id)
@@ -35,7 +35,8 @@ def oferta_publicada(oferta):
     n = notificar(
         compradores,
         f"Hay {cultivo.nombre.lower()} disponible: {oferta.cantidad_texto}",
-        f"{oferta.productor} ({comunidad}) ofrece {oferta.cantidad_texto} a {oferta.precio_texto} por {oferta.get_unidad_display()}.",
+        f"{oferta.productor} ({comunidad}) ofrece {oferta.cantidad_texto} a {oferta.precio_texto} por "
+        f"{oferta.get_unidad_display()}.",
         url=url,
     )
     agronomo = oferta.productor.agronomo
@@ -51,9 +52,9 @@ def oferta_publicada(oferta):
 
 def pedido_publicado(pedido):
     cultivo = pedido.cultivo
-    Usuario = get_user_model()
+    modelo_usuario = get_user_model()
     productores = (
-        Usuario.objects.filter(rol="productor", verificado=True, is_active=True, ciclos__cultivo=cultivo)
+        modelo_usuario.objects.filter(rol="productor", verificado=True, is_active=True, ciclos__cultivo=cultivo)
         .exclude(pk=pedido.comprador_id)
         .distinct()
     )

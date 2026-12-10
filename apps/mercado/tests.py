@@ -67,7 +67,14 @@ class OfertasTests(TestCase):
     def test_productor_verificado_publica_y_retira(self):
         self.client.force_login(self.prod)
         r = self.client.post(
-            reverse("productor:oferta_nueva"), {"cultivo": self.papa.pk, "cantidad": "30", "unidad": "quintal", "precio": "110", "comunidad": self.com.pk}
+            reverse("productor:oferta_nueva"),
+            {
+                "cultivo": self.papa.pk,
+                "cantidad": "30",
+                "unidad": "quintal",
+                "precio": "110",
+                "comunidad": self.com.pk,
+            },
         )
         self.assertRedirects(r, reverse("productor:ofertas"))
         o = Oferta.objects.get()
@@ -81,7 +88,14 @@ class OfertasTests(TestCase):
         self.prod.save()
         self.client.force_login(self.prod)
         r = self.client.post(
-            reverse("productor:oferta_nueva"), {"cultivo": self.papa.pk, "cantidad": "30", "unidad": "quintal", "precio": "110", "comunidad": self.com.pk}
+            reverse("productor:oferta_nueva"),
+            {
+                "cultivo": self.papa.pk,
+                "cantidad": "30",
+                "unidad": "quintal",
+                "precio": "110",
+                "comunidad": self.com.pk,
+            },
         )
         self.assertRedirects(r, reverse("productor:ofertas"))
         self.assertFalse(Oferta.objects.exists())
@@ -95,7 +109,8 @@ class OfertasTests(TestCase):
     def test_cantidad_debe_ser_positiva(self):
         self.client.force_login(self.prod)
         r = self.client.post(
-            reverse("productor:oferta_nueva"), {"cultivo": self.papa.pk, "cantidad": "0", "unidad": "quintal", "precio": "110", "comunidad": self.com.pk}
+            reverse("productor:oferta_nueva"),
+            {"cultivo": self.papa.pk, "cantidad": "0", "unidad": "quintal", "precio": "110", "comunidad": self.com.pk},
         )
         self.assertContains(r, "mayor a cero")
         self.assertFalse(Oferta.objects.exists())
@@ -227,8 +242,16 @@ class LugarTests(TestCase):
 
         self.assertEqual(OfertaForm(usuario=self.prod).initial["comunidad"], self.casa.pk)
         self.client.force_login(self.prod)
-        self.client.post(reverse("productor:oferta_nueva"), {"cultivo": self.papa.pk, "cantidad": "10",
-                                                             "unidad": "quintal", "precio": "100", "comunidad": self.loma.pk})
+        self.client.post(
+            reverse("productor:oferta_nueva"),
+            {
+                "cultivo": self.papa.pk,
+                "cantidad": "10",
+                "unidad": "quintal",
+                "precio": "100",
+                "comunidad": self.loma.pk,
+            },
+        )
         oferta = Oferta.objects.get()
         self.assertEqual(oferta.comunidad, self.loma)
         self.assertEqual(oferta.lugar_partes, ("Loma Alta", "Pucará · Prov. Vallegrande · Santa Cruz"))
@@ -252,7 +275,9 @@ class LugarTests(TestCase):
         self.client.post(reverse("mercado:pedido_nuevo"), {**base, "lugar": f"m-{self.pucara.pk}"})
         self.client.post(reverse("mercado:pedido_nuevo"), {**base, "lugar": f"c-{self.loma.pk}"})
         en_municipio, en_comunidad = Pedido.objects.order_by("pk")
-        self.assertEqual((en_municipio.municipio, en_municipio.comunidad, en_municipio.zona), (self.pucara, None, "Pucará"))
+        self.assertEqual(
+            (en_municipio.municipio, en_municipio.comunidad, en_municipio.zona), (self.pucara, None, "Pucará")
+        )
         self.assertEqual((en_comunidad.municipio, en_comunidad.comunidad), (self.pucara, self.loma))
         self.assertEqual(en_municipio.lugar_partes, ("Pucará", "Prov. Vallegrande · Santa Cruz"))
         # Filtrar por municipio encuentra los dos
