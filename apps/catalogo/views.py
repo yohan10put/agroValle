@@ -133,7 +133,11 @@ def cultivo_nuevo(request):
                 orden += 1
                 e.orden = orden
                 e.save()
-        messages.success(request, f"Cultivo {c} creado con {orden} etapa{'s' if orden != 1 else ''}. Ahora puede agregar las actividades de cada etapa.")
+        messages.success(
+            request,
+            f"Cultivo {c} creado con {orden} etapa{'s' if orden != 1 else ''}. Ahora puede agregar las actividades de "
+            "cada etapa.",
+        )
         return redirect("agronomo:cultivo", pk=c.pk)
     return render(request, "agronomo/cultivo_nuevo.html", {"form": form, "etapas": etapas})
 
@@ -244,7 +248,9 @@ def etapas(request, pk):
         e.save()
         cultivo.marcar_editado()
         if accion == "terminar":
-            messages.success(request, f"Etapa «{e.nombre}» guardada. El cultivo tiene {cultivo.etapas.count()} etapas.")
+            messages.success(
+                request, f"Etapa «{e.nombre}» guardada. El cultivo tiene {cultivo.etapas.count()} etapas."
+            )
             return redirect("agronomo:cultivo", pk=pk)
         if editando:
             messages.success(request, f"Etapa «{e.nombre}» actualizada.")
@@ -429,7 +435,8 @@ def revisar(request, pk):
             n = notificar_plan_nuevo(cultivo)
             messages.success(
                 request,
-                f"{cultivo} publicado (versión {cultivo.version}). Se avisó a {n} productor{'es' if n != 1 else ''} con cultivos en curso.",
+                f"{cultivo} publicado (versión {cultivo.version}). Se avisó a {n} productor{'es' if n != 1 else ''} "
+                "con cultivos en curso.",
             )
         else:
             cultivo.estado = Cultivo.Estado.BORRADOR

@@ -24,7 +24,9 @@ class Provincia(models.Model):
 
     class Meta:
         ordering = ["departamento__nombre", "nombre"]
-        constraints = [models.UniqueConstraint(fields=["departamento", "nombre"], name="provincia_unica_por_departamento")]
+        constraints = [
+            models.UniqueConstraint(fields=["departamento", "nombre"], name="provincia_unica_por_departamento")
+        ]
 
     def __str__(self):
         return self.nombre
@@ -51,7 +53,8 @@ class Zona(models.Model):
         help_text="Los productores nuevos de esta zona se asignan a este agrónomo.",
     )
     activa = models.BooleanField(
-        db_default=True, help_text="Una zona inactiva y sus comunidades no se ofrecen en registros, parcelas ni avisos."
+        db_default=True,
+        help_text="Una zona inactiva y sus comunidades no se ofrecen en registros, parcelas ni avisos.",
     )
 
     class Meta:
@@ -65,7 +68,9 @@ class Zona(models.Model):
 class Comunidad(models.Model):
     nombre = models.CharField(max_length=80)
     zona = models.ForeignKey(Zona, on_delete=models.PROTECT, related_name="comunidades")
-    activa = models.BooleanField(db_default=True, help_text="Una comunidad inactiva no se ofrece en registros ni parcelas.")
+    activa = models.BooleanField(
+        db_default=True, help_text="Una comunidad inactiva no se ofrece en registros ni parcelas."
+    )
 
     class Meta:
         ordering = ["zona__nombre", "nombre"]
@@ -234,7 +239,8 @@ class Etapa(models.Model):
         "días extra si se atrasa",
         null=True,
         blank=True,
-        help_text="Cuántos días más puede durar si la helada, la sequía, plagas u otros factores retrasan el desarrollo.",
+        help_text="Cuántos días más puede durar si la helada, la sequía, plagas u otros factores retrasan el "
+                  "desarrollo.",
     )
 
     class Meta:

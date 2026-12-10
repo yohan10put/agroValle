@@ -85,7 +85,8 @@ class Alerta(models.Model):
         "catalogo.Cultivo",
         blank=True,
         related_name="alertas",
-        help_text="Si no marca ninguno, va a todos los cultivos. Si marca varios, llega a quien tenga cualquiera en curso.",
+        help_text="Si no marca ninguno, va a todos los cultivos. Si marca varios, llega a quien tenga cualquiera en "
+                  "curso.",
     )
     vigente_hasta = models.DateField(default=en_una_semana)
     autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")

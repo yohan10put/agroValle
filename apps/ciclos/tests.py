@@ -129,7 +129,16 @@ class EtapasConstructorTests(Base):
                 "imagen": SimpleUploadedFile("s.png", gif, content_type="image/png"),
             })
             self.assertRedirects(r, self.url + "#nueva-etapa", fetch_redirect_response=False)
-            r = self.client.post(self.url, {"nombre": "Floración", "descripcion": "", "duracion_dias": "30", "margen_dias": "10", "accion": "terminar"})
+            r = self.client.post(
+                self.url,
+                {
+                    "nombre": "Floración",
+                    "descripcion": "",
+                    "duracion_dias": "30",
+                    "margen_dias": "10",
+                    "accion": "terminar",
+                },
+            )
             self.assertRedirects(r, reverse("agronomo:cultivo", args=[self.c.pk]), fetch_redirect_response=False)
             etapas = list(self.c.etapas.all())
             self.assertEqual([(e.orden, e.nombre) for e in etapas], [(1, "Siembra"), (2, "Floración")])
@@ -140,13 +149,22 @@ class EtapasConstructorTests(Base):
         e1 = Etapa.objects.create(cultivo=self.c, orden=1, nombre="Siembra")
         Etapa.objects.create(cultivo=self.c, orden=2, nombre="Cosecha")
         self.assertContains(self.client.get(self.url + f"?editar={e1.pk}"), "Editar etapa")
-        self.client.post(self.url, {"editar": e1.pk, "nombre": "Siembra directa", "descripcion": "x", "duracion_dias": "20", "accion": "otra"})
+        self.client.post(
+            self.url,
+            {
+                "editar": e1.pk,
+                "nombre": "Siembra directa",
+                "descripcion": "x",
+                "duracion_dias": "20",
+                "accion": "otra",
+            },
+        )
         e1.refresh_from_db()
         self.assertEqual((e1.orden, e1.nombre), (1, "Siembra directa"))
         self.assertEqual(self.c.etapas.count(), 2)
 
     def test_subir_y_bajar(self):
-        a = Etapa.objects.create(cultivo=self.c, orden=1, nombre="A")
+        Etapa.objects.create(cultivo=self.c, orden=1, nombre="A")
         b = Etapa.objects.create(cultivo=self.c, orden=2, nombre="B")
         self.client.post(self.url, {"accion": "subir", "etapa": b.pk})
         self.assertEqual(list(self.c.etapas.values_list("nombre", flat=True)), ["B", "A"])
@@ -188,6 +206,14 @@ class EtapaVerEditarTests(Base):
         self.assertContains(r, "Sembrar")
         self.assertContains(r, "etapa 1 de 2")
         self.assertContains(r, reverse("agronomo:etapa_ver", args=[self.c.pk, self.e2.pk]))
+
+    def test_etapa_sin_duracion_avisa_que_falta(self):
+        r = self.client.get(reverse("agronomo:etapa_editar", args=[self.c.pk, self.e2.pk]))
+        self.assertContains(r, "Falta la duración de esta etapa")
+        self.e2.duracion_dias = 20
+        self.e2.save()
+        r = self.client.get(reverse("agronomo:etapa_editar", args=[self.c.pk, self.e2.pk]))
+        self.assertNotContains(r, "Falta la duración de esta etapa")
 
     def test_editar_etapa_vuelve_a_verla(self):
         url = reverse("agronomo:etapa_editar", args=[self.c.pk, self.e2.pk])
@@ -311,7 +337,8 @@ class CultivoNuevoTests(Base):
     def test_editar_conserva_su_nombre(self):
         self.client.force_login(self.agro)
         r = self.client.post(
-            reverse("agronomo:cultivo_editar", args=[self.cultivo.pk]), {"nombre": "Prueba", "tipo_inicio": "trasplante"}
+            reverse("agronomo:cultivo_editar", args=[self.cultivo.pk]),
+            {"nombre": "Prueba", "tipo_inicio": "trasplante"},
         )
         self.assertEqual(r.status_code, 302)
 
@@ -408,8 +435,16 @@ class RecorridoPantallasTests(TestCase):
         papa = Cultivo.objects.get(nombre="Papa")
         prod = Usuario.objects.get(username="71234567")
 
-        for url in ["/", f"/cultivos/{papa.slug}/", "/ofertas/", "/aviso-legal/", "/cuentas/entrar/", "/cuentas/registro/",
-                    "/manifest.webmanifest", "/sw.js"]:
+        for url in [
+            "/",
+            f"/cultivos/{papa.slug}/",
+            "/ofertas/",
+            "/aviso-legal/",
+            "/cuentas/entrar/",
+            "/cuentas/registro/",
+            "/manifest.webmanifest",
+            "/sw.js",
+        ]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
         self.client.force_login(prod)
@@ -417,10 +452,22 @@ class RecorridoPantallasTests(TestCase):
                          {"parcela": prod.parcelas.first().pk, "superficie_ha": "1", "fecha_inicio": "2026-08-01"})
         ciclo = prod.ciclos.get()
         reg = ciclo.registros.first()
-        for url in ["/mi/", "/mi/parcelas/", "/mi/parcelas/nueva/", "/mi/cultivos/", f"/mi/cultivos/{papa.slug}/empezar/",
-                    f"/mi/ciclos/{ciclo.pk}/", f"/mi/ciclos/{ciclo.pk}/actividad/{reg.pk}/",
-                    f"/mi/ciclos/{ciclo.pk}/cosecha/", "/mi/historial/", "/consultas/", "/consultas/nueva/",
-                    f"/consultas/nueva/?registro={reg.pk}", "/alertas/", "/avisos/"]:
+        for url in [
+            "/mi/",
+            "/mi/parcelas/",
+            "/mi/parcelas/nueva/",
+            "/mi/cultivos/",
+            f"/mi/cultivos/{papa.slug}/empezar/",
+            f"/mi/ciclos/{ciclo.pk}/",
+            f"/mi/ciclos/{ciclo.pk}/actividad/{reg.pk}/",
+            f"/mi/ciclos/{ciclo.pk}/cosecha/",
+            "/mi/historial/",
+            "/consultas/",
+            "/consultas/nueva/",
+            f"/consultas/nueva/?registro={reg.pk}",
+            "/alertas/",
+            "/avisos/",
+        ]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
         paginas = self.client.get("/mi/sin-conexion/paginas.json").json()["urls"]
         self.assertIn(f"/mi/ciclos/{ciclo.pk}/actividad/{reg.pk}/", paginas)

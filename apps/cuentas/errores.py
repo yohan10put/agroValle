@@ -10,6 +10,8 @@ from django.core.exceptions import BadRequest, PermissionDenied, SuspiciousOpera
 from django.http import Http404, HttpResponse
 from django.template.loader import render_to_string
 
+from config.contenido_sitio import SITIO
+
 MOTIVOS = {
     400: "La solicitud no es válida. Revise la dirección o vuelva a intentarlo.",
     403: "No tiene permiso para ver esta página.",
@@ -21,6 +23,11 @@ MOTIVOS = {
 MOTIVO_CSRF = "El formulario venció o se abrió en otra pestaña. Recargue la página e intente de nuevo."
 MOTIVO_CARPETA = "Está intentando abrir una carpeta. Solo se pueden abrir archivos con su nombre completo."
 MOTIVO_ARCHIVO = "El archivo que busca no existe o fue borrado."
+
+# Textos naturales para los registros más comunes; el resto usa el nombre del modelo.
+NO_EXISTE_MODELO = {
+    "usuario": "Esta persona no existe o fue borrada.",
+}
 
 _NO_COINCIDE = re.compile(r"^No (\w+) matches the given query\.?$")
 
@@ -45,7 +52,7 @@ def motivo_de_excepcion(exc):
         if m:
             nombre = _nombre_modelo(m.group(1))
             if nombre:
-                return f"Lo que busca ({nombre}) no existe o fue borrado."
+                return NO_EXISTE_MODELO.get(nombre.lower(), f"Lo que busca ({nombre}) no existe o fue borrado.")
             return MOTIVOS[404]
         # Mensajes escritos en las vistas, p. ej. Http404("Foto no encontrada.").
         if texto and not texto.startswith("{"):
@@ -59,7 +66,10 @@ def motivo_de_excepcion(exc):
 
 
 def respuesta_error(codigo, motivo=""):
-    html = render_to_string("error.html", {"codigo": codigo, "motivo": motivo or MOTIVOS.get(codigo, "")})
+    html = render_to_string(
+        "error.html",
+        {"codigo": codigo, "motivo": motivo or MOTIVOS.get(codigo, ""), "nombre_sitio": SITIO["nombre"]},
+    )
     respuesta = HttpResponse(html, status=codigo)
     respuesta._pagina_error_simple = True
     return respuesta

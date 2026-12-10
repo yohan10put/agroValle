@@ -8,7 +8,13 @@ class CultivoForm(forms.ModelForm):
     class Meta:
         model = Cultivo
         fields = [
-            "nombre", "nombre_cientifico", "tipo_inicio", "detalle_inicio", "descripcion", "imagen", "rendimiento_ref_kg_ha",
+            "nombre",
+            "nombre_cientifico",
+            "tipo_inicio",
+            "detalle_inicio",
+            "descripcion",
+            "imagen",
+            "rendimiento_ref_kg_ha",
         ]
         widgets = {"descripcion": forms.Textarea(attrs={"rows": 4})}
 
@@ -28,13 +34,19 @@ class CultivoForm(forms.ModelForm):
             existente = otros.filter(slug=slug).first()
         if existente:
             estado = "" if existente.activo else " (está desactivado)"
-            raise forms.ValidationError(f"Ya existe el cultivo «{existente.nombre}»{estado}. Ábralo desde la lista para editarlo.")
+            raise forms.ValidationError(
+                f"Ya existe el cultivo «{existente.nombre}»{estado}. Ábralo desde la lista para editarlo."
+            )
         return nombre
 
 
 DIAS_ETAPA = {
-    "duracion_dias": forms.NumberInput(attrs={"min": 1, "max": 730, "step": 1, "inputmode": "numeric", "placeholder": "Ej.: 30"}),
-    "margen_dias": forms.NumberInput(attrs={"min": 0, "max": 365, "step": 1, "inputmode": "numeric", "placeholder": "Ej.: 10"}),
+    "duracion_dias": forms.NumberInput(
+        attrs={"min": 1, "max": 730, "step": 1, "inputmode": "numeric", "placeholder": "Ej.: 30"}
+    ),
+    "margen_dias": forms.NumberInput(
+        attrs={"min": 0, "max": 365, "step": 1, "inputmode": "numeric", "placeholder": "Ej.: 10"}
+    ),
 }
 
 
@@ -49,6 +61,12 @@ class DiasEtapaMixin:
         self.fields["duracion_dias"].widget.attrs.update(min=1, max=730)
         self.fields["margen_dias"].widget.attrs.update(min=0, max=365)
         self.fields["duracion_dias"].help_text = "En condiciones normales."
+        instancia = getattr(self, "instance", None)
+        if instancia is not None and instancia.pk and instancia.duracion_dias is None:
+            # Etapas cargadas antes de exigir la duración: avisar en vez de que parezca que "no guarda".
+            self.fields["duracion_dias"].help_text = (
+                "Falta la duración de esta etapa: escriba cuántos días dura en condiciones normales."
+            )
         self.fields["margen_dias"].max_value = 365
         self.fields["margen_dias"].help_text = "Si la helada, la sequía, plagas u otros factores la retrasan."
 

@@ -1,11 +1,34 @@
 import re
 
 from django import forms
+from django.contrib.auth import password_validation
 from django.contrib.auth.forms import AuthenticationForm
 
 from apps.catalogo.models import Comunidad, Departamento, Provincia, Zona
 
 from .models import PERMISOS, RolUsuario, Usuario
+
+AYUDA_CONTRASENA = "Mínimo 8 caracteres. Que no sea solo números ni se parezca a su nombre o celular."
+
+
+class ContrasenaSeguraMixin:
+    """Aplica a la contraseña las reglas de AUTH_PASSWORD_VALIDATORS (config/settings.py)."""
+
+    def clean_password(self):
+        password = self.cleaned_data.get("password")
+        if not password:
+            return password
+        datos = self.cleaned_data
+        base = getattr(self, "instance", None)
+        # Usuario sin guardar, solo para comparar la contraseña con sus datos.
+        usuario = Usuario(
+            username=datos.get("username") or datos.get("telefono") or getattr(base, "username", ""),
+            first_name=datos.get("first_name") or getattr(base, "first_name", ""),
+            last_name=datos.get("last_name") or getattr(base, "last_name", ""),
+            email=datos.get("email") or getattr(base, "email", ""),
+        )
+        password_validation.validate_password(password, usuario)
+        return password
 
 
 def normalizar_celular(valor):
@@ -31,7 +54,7 @@ class EntrarForm(AuthenticationForm):
             return valor  # agrónomos y admin usan nombre de usuario
 
 
-class RegistroProductorForm(forms.Form):
+class RegistroProductorForm(ContrasenaSeguraMixin, forms.Form):
     """Sirve para el autoregistro y para el registro que hace el agrónomo en campo."""
 
     first_name = forms.CharField(label="Nombre", max_length=60)
@@ -39,7 +62,7 @@ class RegistroProductorForm(forms.Form):
     telefono = forms.CharField(label="Celular (WhatsApp)", widget=forms.TextInput(attrs={"inputmode": "tel"}))
     comunidad = forms.ModelChoiceField(label="Comunidad", queryset=Comunidad.disponibles())
     password = forms.CharField(
-        label="Contraseña", min_length=6, widget=forms.PasswordInput, help_text="Mínimo 6 caracteres."
+        label="Contraseña", widget=forms.PasswordInput, help_text=AYUDA_CONTRASENA
     )
     # Parcela inicial opcional (agiliza el registro en campo)
     parcela_nombre = forms.CharField(label="Nombre de la parcela", required=False, max_length=80)
@@ -87,13 +110,16 @@ class RegistroProductorForm(forms.Form):
         u.save()
         if d.get("parcela_nombre"):
             Parcela.objects.create(
-                productor=u, nombre=d["parcela_nombre"], comunidad=d["comunidad"], superficie_ha=d["parcela_superficie"]
+                productor=u,
+                nombre=d["parcela_nombre"],
+                comunidad=d["comunidad"],
+                superficie_ha=d["parcela_superficie"],
             )
         return u
 
 
-class AgronomoForm(forms.ModelForm):
-    password = forms.CharField(label="Contraseña inicial", min_length=6, widget=forms.PasswordInput)
+class AgronomoForm(ContrasenaSeguraMixin, forms.ModelForm):
+    password = forms.CharField(label="Contraseña inicial", widget=forms.PasswordInput, help_text=AYUDA_CONTRASENA)
 
     class Meta:
         model = Usuario
@@ -116,15 +142,14 @@ class AgronomoForm(forms.ModelForm):
         return u
 
 
-class AgronomoEditarForm(forms.ModelForm):
+class AgronomoEditarForm(ContrasenaSeguraMixin, forms.ModelForm):
     """Corregir los datos de un agrónomo. La contraseña solo cambia si se escribe una nueva."""
 
     password = forms.CharField(
         label="Nueva contraseña",
-        min_length=6,
         required=False,
         widget=forms.PasswordInput,
-        help_text="Déjela vacía para mantener la actual.",
+        help_text="Déjela vacía para mantener la actual. " + AYUDA_CONTRASENA,
     )
 
     class Meta:
@@ -199,14 +224,14 @@ class ProvinciaForm(forms.ModelForm):
         self.fields["departamento"].empty_label = None
 
 
-class RegistroCompradorForm(forms.Form):
+class RegistroCompradorForm(ContrasenaSeguraMixin, forms.Form):
     """Registro simple del comprador: solo para ver el contacto de los productores."""
 
     first_name = forms.CharField(label="Nombre", max_length=60)
     last_name = forms.CharField(label="Apellidos", max_length=80, required=False)
     telefono = forms.CharField(label="Celular (WhatsApp)", widget=forms.TextInput(attrs={"inputmode": "tel"}))
     password = forms.CharField(
-        label="Contraseña", min_length=6, widget=forms.PasswordInput, help_text="Mínimo 6 caracteres."
+        label="Contraseña", widget=forms.PasswordInput, help_text=AYUDA_CONTRASENA
     )
 
     def clean_telefono(self):
@@ -353,10 +378,10 @@ class RolForm(forms.ModelForm):
         return datos
 
 
-class CuentaConRolForm(forms.ModelForm):
+class CuentaConRolForm(ContrasenaSeguraMixin, forms.ModelForm):
     """Crear la cuenta de una persona directamente con un rol."""
 
-    password = forms.CharField(label="Contraseña inicial", min_length=6, widget=forms.PasswordInput)
+    password = forms.CharField(label="Contraseña inicial", widget=forms.PasswordInput, help_text=AYUDA_CONTRASENA)
 
     class Meta:
         model = Usuario

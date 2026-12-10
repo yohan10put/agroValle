@@ -66,10 +66,12 @@ ENFERMEDADES = [
             "reduciendo el porcentaje de brotación en la siguiente siembra."
         ),
         "como_combatir": (
-            "• Seleccionar y desinfectar la semilla antes de sembrar; descartar todo tubérculo con cortes o pudrición.\n"
+            "• Seleccionar y desinfectar la semilla antes de sembrar; descartar todo tubérculo con cortes o "
+            "pudrición.\n"
             "• Evitar golpes y heridas al momento de la cosecha y el embolsado.\n"
             "• Rotar la parcela con maíz u otros cultivos no solanáceos durante 2 a 3 años.\n"
-            "• Curar la piel cortando el follaje 10–15 días antes de cosechar y almacenar en lugar fresco, oscuro y ventilado."
+            "• Curar la piel cortando el follaje 10–15 días antes de cosechar y almacenar en lugar fresco, oscuro y "
+            "ventilado."
         ),
     },
     {
@@ -114,7 +116,8 @@ ENFERMEDADES = [
             "baja calidad de semilla para el ciclo siguiente."
         ),
         "como_combatir": (
-            "• Plantar tubérculo-semilla sano o tratado, y esperar suelo tibio (evitar siembra muy profunda en suelo frío).\n"
+            "• Plantar tubérculo-semilla sano o tratado, y esperar suelo tibio (evitar siembra muy profunda en suelo "
+            "frío).\n"
             "• Rotar con maíz, trigo o avena por al menos 2–3 años.\n"
             "• Cosechar sin demora una vez cortado el follaje para evitar que se formen más costras negras."
         ),
@@ -145,7 +148,8 @@ ENFERMEDADES = [
             "• Podar y retirar las hojas bajas envejecidas o manchadas para mejorar la aireación.\n"
             "• Tutorar las plantas adecuadamente y regar por surco o goteo sin mojar el follaje.\n"
             "• Mantener buena nutrición (potasio y calcio equilibrados) y rotar cultivos.\n"
-            "• Aplicar fungicidas preventivos (cúpricos u otros indicados por el agrónomo) tras lluvias o alta humedad."
+            "• Aplicar fungicidas preventivos (cúpricos u otros indicados por el agrónomo) tras lluvias o alta "
+            "humedad."
         ),
     },
     {
@@ -168,7 +172,8 @@ ENFERMEDADES = [
         ),
         "como_combatir": (
             "• Usar plantines sanos de almácigos limpios y evitar suelos con antecedentes de marchitez.\n"
-            "• Arrancar inmediatamente las plantas enfermas con tierra adherida y retirarlas del lote (no compostar).\n"
+            "• Arrancar inmediatamente las plantas enfermas con tierra adherida y retirarlas del lote (no "
+            "compostar).\n"
             "• Desinfectar tijeras y cuchillas de poda entre plantas o surcos con alcohol o lavandina diluida.\n"
             "• Mejorar el drenaje evitando encharcamientos y rotar con maíz o leguminosas durante al menos 3 años."
         ),
@@ -216,7 +221,8 @@ ENFERMEDADES = [
             "para la venta en el mercado."
         ),
         "como_combatir": (
-            "• Mantener riegos regulares y parejos: los cambios bruscos entre sequía y riego abundante impiden que el calcio llegue al fruto.\n"
+            "• Mantener riegos regulares y parejos: los cambios bruscos entre sequía y riego abundante impiden que "
+            "el calcio llegue al fruto.\n"
             "• Evitar exceso de nitrógeno amoniacal o potasio sin calcio suficiente en el suelo.\n"
             "• Aplicar calcio foliar en los primeros racimos en crecimiento según recomendación del agrónomo."
         ),
@@ -236,15 +242,18 @@ ENFERMEDADES = [
         "perfil_visual": {"oscuro": 0.65, "amarillo": 0.15, "blanco": 0.10, "oxido": 0.65, "textura": 0.70},
         "descripcion": (
             "Lesiones circulares hundidas en frutos verdes o maduros que crecen formando anillos concéntricos. "
-            "Con humedad alta aparecen masas húmedas de esporas de color anaranjado o salmón en el centro de la mancha."
+            "Con humedad alta aparecen masas húmedas de esporas de color anaranjado o salmón en el centro de la "
+            "mancha."
         ),
         "como_afecta": (
-            "Pudre los frutos directamente en la planta y continúa desarrollándose después de la cosecha en las cajas, "
+            "Pudre los frutos directamente en la planta y continúa desarrollándose después de la cosecha en las "
+            "cajas, "
             "provocando rechazo de compradores y pérdida directa de producción comercial."
         ),
         "como_combatir": (
             "• Recolectar y sacar de la parcela todos los frutos caídos o con manchas desde el primer brote.\n"
-            "• Evitar el riego por aspersión y la salpicadura de tierra sobre los frutos bajos mediante tutorado o mulch.\n"
+            "• Evitar el riego por aspersión y la salpicadura de tierra sobre los frutos bajos mediante tutorado o "
+            "mulch.\n"
             "• Utilizar semilla sana o desinfectada y rotar con cultivos no solanáceos.\n"
             "• En época de lluvias, consultar al agrónomo para aplicaciones preventivas antes del cuajado y llenado."
         ),
@@ -270,9 +279,11 @@ ENFERMEDADES = [
         "como_combatir": (
             "• No tiene cura una vez infectada la planta; la prevención es controlar los insectos transmisores.\n"
             "• Proteger los almácigos con malla antiáfidos y revisar los plantines antes del trasplante.\n"
-            "• Instalar trampas pegajosas amarillas y controlar pulgones/mosca blanca desde el inicio con jabón potásico "
+            "• Instalar trampas pegajosas amarillas y controlar pulgones/mosca blanca desde el inicio con jabón "
+            "potásico "
             "o tratamiento indicado por el agrónomo.\n"
-            "• Eliminar malezas en los bordes del cultivo y arrancar plantas con síntomas tempranos para cortar el contagio."
+            "• Eliminar malezas en los bordes del cultivo y arrancar plantas con síntomas tempranos para cortar el "
+            "contagio."
         ),
     },
     {
@@ -295,7 +306,8 @@ ENFERMEDADES = [
         ),
         "como_combatir": (
             "• Usar semilla certificada o desinfectada y plantines sanos.\n"
-            "• No trabajar ni cosechar dentro del cultivo cuando el follaje está mojado para no esparcir la bacteria.\n"
+            "• No trabajar ni cosechar dentro del cultivo cuando el follaje está mojado para no esparcir la "
+            "bacteria.\n"
             "• Evitar el riego por aspersión y eliminar rastrojos al finalizar el ciclo.\n"
             "• Consultar al agrónomo para tratamientos preventivos a base de cobre en etapas críticas."
         ),
@@ -311,7 +323,8 @@ ENFERMEDADES = [
         "perfil_visual": {"oscuro": 0.75, "amarillo": 0.35, "blanco": 0.15, "oxido": 0.20, "textura": 0.45},
         "descripcion": (
             "Marchitez súbita de toda la planta sin que las hojas se pongan amarillas al principio (quedan colgadas "
-            "como si faltara agua). Al revisar la base del tallo junto al suelo se observa un anillo negro o café oscuro "
+            "como si faltara agua). Al revisar la base del tallo junto al suelo se observa un anillo negro o café "
+            "oscuro "
             "hundido que pudre la corteza y las raíces."
         ),
         "como_afecta": (
@@ -322,7 +335,8 @@ ENFERMEDADES = [
             "• Plantar sobre camellones o lomos altos para que el agua no toque directamente el cuello del tallo.\n"
             "• Controlar la lámina de riego evitando encharcamientos en partes bajas.\n"
             "• Arrancar plantas afectadas y no pasar agua de surcos enfermos a surcos sanos.\n"
-            "• Rotar con cultivos no susceptibles (maíz, cebolla) y consultar al agrónomo para protección preventiva en riego."
+            "• Rotar con cultivos no susceptibles (maíz, cebolla) y consultar al agrónomo para protección preventiva "
+            "en riego."
         ),
     },
 
@@ -347,7 +361,8 @@ ENFERMEDADES = [
             "aumenta tras granizadas, sequías seguidas de lluvia o heridas causadas por insectos."
         ),
         "como_combatir": (
-            "• Cortar y retirar las agallas en bolsa cerrada antes de que se abran y suelten el polvo negro al suelo.\n"
+            "• Cortar y retirar las agallas en bolsa cerrada antes de que se abran y suelten el polvo negro al "
+            "suelo.\n"
             "• Controlar a tiempo al gusano cogollero y evitar golpear las plantas al aporcar.\n"
             "• Mantener fertilización balanceada sin exceso de nitrógeno.\n"
             "• Rotar cultivos y utilizar variedades adaptadas a la zona con buena cobertura de chala."
@@ -411,15 +426,18 @@ ENFERMEDADES = [
         "perfil_visual": {"oscuro": 0.30, "amarillo": 0.35, "blanco": 0.70, "oxido": 0.45, "textura": 0.60},
         "descripcion": (
             "Moho algodonoso blanco a rosado que cubre grupos de granos, principalmente en la punta de la mazorca "
-            "o alrededor de galerías dejadas por gusano mazorquero o aves. Los granos afectados presentan líneas blancas."
+            "o alrededor de galerías dejadas por gusano mazorquero o aves. Los granos afectados presentan líneas "
+            "blancas."
         ),
         "como_afecta": (
             "Pudre granos en campo y en troje, baja la germinación si se usa como semilla y puede generar "
             "micotoxinas dañinas para animales y consumo."
         ),
         "como_combatir": (
-            "• Controlar plagas de la mazorca (gusano elotero) y usar variedades con buena cobertura de chala en la punta.\n"
-            "• Cosechar a tiempo sin dejar mazorcas expuestas a lluvias tardías y secar bien el grano antes de almacenar.\n"
+            "• Controlar plagas de la mazorca (gusano elotero) y usar variedades con buena cobertura de chala en la "
+            "punta.\n"
+            "• Cosechar a tiempo sin dejar mazorcas expuestas a lluvias tardías y secar bien el grano antes de "
+            "almacenar.\n"
             "• Separar y descartar mazorcas con moho rosado durante el desgrane."
         ),
     },
@@ -462,7 +480,8 @@ ENFERMEDADES = [
         "perfil_visual": {"oscuro": 0.35, "amarillo": 0.85, "blanco": 0.20, "oxido": 0.20, "textura": 0.80},
         "descripcion": (
             "Manchas amarillas angulares en la cara superior de la hoja, claramente limitadas por las nervaduras "
-            "(como un tablero irregular). Por debajo de la hoja aparece una vellosidad gris o violácea en mañanas húmedas."
+            "(como un tablero irregular). Por debajo de la hoja aparece una vellosidad gris o violácea en mañanas "
+            "húmedas."
         ),
         "como_afecta": (
             "Avanza con mucha rapidez en tiempo húmedo o con rocío nocturno, quemando las hojas del centro "
@@ -508,7 +527,8 @@ ENFERMEDADES = [
         "perfil_visual": {"oscuro": 0.25, "amarillo": 0.45, "blanco": 0.70, "oxido": 0.10, "textura": 0.55},
         "descripcion": (
             "Diminutos insectos blancos alados en el envés de las hojas que vuelan en nube al mover la guía. "
-            "Sus ninfas chupan savia y dejan melaza pegajosa sobre hojas y frutos donde crece negrilla oscura (fumagina)."
+            "Sus ninfas chupan savia y dejan melaza pegajosa sobre hojas y frutos donde crece negrilla oscura "
+            "(fumagina)."
         ),
         "como_afecta": (
             "Explosiva en épocas secas de los valles de Mairana y Saipina; debilita el cultivo, mancha frutos "
@@ -517,7 +537,8 @@ ENFERMEDADES = [
         "como_combatir": (
             "• Instalar trampas pegajosas amarillas desde la emergencia para monitoreo y captura temprana.\n"
             "• Eliminar malezas hospederas alrededor del lote y restos de cultivos viejos.\n"
-            "• Aplicar jabón potásico o aceites agrícolas en el envés, o rotar insecticidas selectivos según el agrónomo."
+            "• Aplicar jabón potásico o aceites agrícolas en el envés, o rotar insecticidas selectivos según el "
+            "agrónomo."
         ),
     },
     {
@@ -609,12 +630,14 @@ ENFERMEDADES = [
             "Las hojas afectadas pierden brillo, se tornan amarillas o violáceas y luego se secan."
         ),
         "como_afecta": (
-            "Reduce el vigor del follaje en la etapa de engorde de la raíz, bajando el tamaño y dulzor de la zanahoria."
+            "Reduce el vigor del follaje en la etapa de engorde de la raíz, bajando el tamaño y dulzor de la "
+            "zanahoria."
         ),
         "como_combatir": (
             "• Evitar estrés por falta de agua y exceso de nitrógeno.\n"
             "• Mantener buena densidad sin amontonar plantas tras el raleo.\n"
-            "• Al observar las primeras manchas blancas en hojas viejas, consultar al agrónomo para control preventivo."
+            "• Al observar las primeras manchas blancas en hojas viejas, consultar al agrónomo para control "
+            "preventivo."
         ),
     },
     {
@@ -653,7 +676,8 @@ ENFERMEDADES = [
             "de la planta. Salen de noche y cortan plántulas recién emergidas o roen la corona de la raíz."
         ),
         "como_afecta": (
-            "Causa raleos irregulares y muerte de hileras completas de plántulas en germinación, obligando a resembrar."
+            "Causa raleos irregulares y muerte de hileras completas de plántulas en germinación, obligando a "
+            "resembrar."
         ),
         "como_combatir": (
             "• Preparar bien el suelo con antelación para exponer larvas al sol y eliminar malezas 2 semanas antes.\n"
@@ -683,9 +707,12 @@ ENFERMEDADES = [
             "rendimiento entre 30 % y 60 % si no se controla antes de que cierre el cogollo."
         ),
         "como_combatir": (
-            "• Revisar 20 plantas por parcela cada 4 días desde la emergencia buscando raspaduras o excremento fresco.\n"
-            "• Actuar cuando el 15–20 % de plantas tengan daño fresco en cogollo, aplicando temprano en la mañana directo al cogollo.\n"
-            "• Usar control biológico (Bacillus thuringiensis, Trichogramma o extractos de neem) o insecticida recomendado rotando ingredientes activos.\n"
+            "• Revisar 20 plantas por parcela cada 4 días desde la emergencia buscando raspaduras o excremento "
+            "fresco.\n"
+            "• Actuar cuando el 15–20 % de plantas tengan daño fresco en cogollo, aplicando temprano en la mañana "
+            "directo al cogollo.\n"
+            "• Usar control biológico (Bacillus thuringiensis, Trichogramma o extractos de neem) o insecticida "
+            "recomendado rotando ingredientes activos.\n"
             "• Mantener el terreno libre de malezas gramíneas hospederas."
         ),
     },
@@ -699,15 +726,18 @@ ENFERMEDADES = [
         "parte_afectada": Enfermedad.Parte.FRUTO,
         "perfil_visual": {"oscuro": 0.40, "amarillo": 0.65, "blanco": 0.15, "oxido": 0.40, "textura": 0.70},
         "descripcion": (
-            "Larva robusta de tonos amarillo, verde o marrón con franjas laterales claras que ingresa por los cabellos "
+            "Larva robusta de tonos amarillo, verde o marrón con franjas laterales claras que ingresa por los "
+            "cabellos "
             "(estigmas) de la mazorca y devora los granos lechosos de la punta dejando excremento granuloso."
         ),
         "como_afecta": (
-            "Afecta directamente la venta de choclo fresco y abre la entrada a pudrición rosada por Fusarium en la punta."
+            "Afecta directamente la venta de choclo fresco y abre la entrada a pudrición rosada por Fusarium en la "
+            "punta."
         ),
         "como_combatir": (
             "• Usar variedades con chala larga y apretada que cubra bien la punta de la mazorca.\n"
-            "• Vigilar cuando los cabellos estén recién emitidos; aplicar aceite mineral o Bacillus thuringiensis dirigido a los estigmas si hay postura.\n"
+            "• Vigilar cuando los cabellos estén recién emitidos; aplicar aceite mineral o Bacillus thuringiensis "
+            "dirigido a los estigmas si hay postura.\n"
             "• Cosechar a tiempo y eliminar rastrojos tras el ciclo."
         ),
     },
@@ -721,16 +751,19 @@ ENFERMEDADES = [
         "parte_afectada": Enfermedad.Parte.RAIZ,
         "perfil_visual": {"oscuro": 0.55, "amarillo": 0.25, "blanco": 0.45, "oxido": 0.55, "textura": 0.75},
         "descripcion": (
-            "Los adultos son escarabajos gris-marrones nocturnos que muerden bordes de hojas bajas en forma de media luna; "
+            "Los adultos son escarabajos gris-marrones nocturnos que muerden bordes de hojas bajas en forma de media "
+            "luna; "
             "el daño grave lo hacen las larvas blancas sin patas que perforan túneles tortuosos dentro del tubérculo."
         ),
         "como_afecta": (
-            "Inutiliza la papa para mesa y semilla en Vallegrande y zonas altas de Comarapa, y facilita pudriciones en troje."
+            "Inutiliza la papa para mesa y semilla en Vallegrande y zonas altas de Comarapa, y facilita pudriciones "
+            "en troje."
         ),
         "como_combatir": (
             "• Usar semilla completamente sana y realizar aporque alto y firme para impedir que bajen larvas.\n"
             "• Instalar zanjas o barreras plásticas en bordes de lotes nuevos cercanos a rastrojos viejos.\n"
-            "• Aplicar hongos entomopatógenos (Beauveria) al aporque y no dejar papa olvidada ni descartes en el campo."
+            "• Aplicar hongos entomopatógenos (Beauveria) al aporque y no dejar papa olvidada ni descartes en el "
+            "campo."
         ),
     },
     {
@@ -747,12 +780,15 @@ ENFERMEDADES = [
             "llenas de aserrín oscuro bajo la piel y ojos de los tubérculos tanto antes de cosechar como en almacén."
         ),
         "como_afecta": (
-            "Destruye tubérculos guardados en semanas en épocas secas y cálidas, pudriendo semillas y sacos almacenados."
+            "Destruye tubérculos guardados en semanas en épocas secas y cálidas, pudriendo semillas y sacos "
+            "almacenados."
         ),
         "como_combatir": (
-            "• Mantener el suelo húmedo y con aporque alto sin grietas para que la polilla no alcance los tubérculos.\n"
+            "• Mantener el suelo húmedo y con aporque alto sin grietas para que la polilla no alcance los "
+            "tubérculos.\n"
             "• No dejar papa cosechada expuesta en el campo durante la noche sin tapar.\n"
-            "• Almacenar semilla tratada con baculovirus o polvo inerte/cal agrícola en ambiente ventilado y usar trampas de feromona."
+            "• Almacenar semilla tratada con baculovirus o polvo inerte/cal agrícola en ambiente ventilado y usar "
+            "trampas de feromona."
         ),
     },
     {
@@ -774,7 +810,8 @@ ENFERMEDADES = [
         ),
         "como_combatir": (
             "• Mantener buena humedad inicial del suelo y eliminar malezas solanáceas en los bordes.\n"
-            "• Vigilar en los primeros 35 días tras la emergencia; si hay muchas hojas acribilladas, consultar al agrónomo."
+            "• Vigilar en los primeros 35 días tras la emergencia; si hay muchas hojas acribilladas, consultar al "
+            "agrónomo."
         ),
     },
     {
@@ -788,13 +825,15 @@ ENFERMEDADES = [
         "perfil_visual": {"oscuro": 0.55, "amarillo": 0.35, "blanco": 0.25, "oxido": 0.30, "textura": 0.85},
         "descripcion": (
             "Plaga clave de Comarapa y Mairana. La larva verde-rosada excava galerías transparentes anchas en hojas "
-            "(con excremento negro en el borde), perfora brotes apicales y hace agujeros con aserrín en frutos verdes y maduros."
+            "(con excremento negro en el borde), perfora brotes apicales y hace agujeros con aserrín en frutos "
+            "verdes y maduros."
         ),
         "como_afecta": (
             "Puede perder del 50 % al 100 % de los frutos comerciales si no se corta el ciclo reproductivo a tiempo."
         ),
         "como_combatir": (
-            "• Instalar trampas con feromona sexual de Tuta absoluta (agua con jabón o delta) para detectar vuelos y capturar machos.\n"
+            "• Instalar trampas con feromona sexual de Tuta absoluta (agua con jabón o delta) para detectar vuelos y "
+            "capturar machos.\n"
             "• Deshojar y retirar fuera de la parcela en bolsa cerrada las hojas muy minadas y frutos perforados.\n"
             "• Rotar ingredientes activos junto con Bacillus thuringiensis para evitar resistencia en la zona."
         ),
@@ -813,10 +852,12 @@ ENFERMEDADES = [
             "Cubren hojas con melaza brillante y negrilla, y causan maduración irregular o amarilla en frutos."
         ),
         "como_afecta": (
-            "Su gravedad principal en los Valles Cruceños es transmitir virus que encrespan brotes y paralizan el cuajado."
+            "Su gravedad principal en los Valles Cruceños es transmitir virus que encrespan brotes y paralizan el "
+            "cuajado."
         ),
         "como_combatir": (
-            "• Proteger almácigos con malla fina antiáfidos y colocar trampas pegajosas amarillas desde el trasplante.\n"
+            "• Proteger almácigos con malla fina antiáfidos y colocar trampas pegajosas amarillas desde el "
+            "trasplante.\n"
             "• Eliminar inmediatamente plantas virosas tempranas y rastrojos viejos al terminar la cosecha.\n"
             "• Alternar jabón potásico/aceites con insecticidas sistémicos o biorracionales indicados por el agrónomo."
         ),
@@ -831,11 +872,13 @@ ENFERMEDADES = [
         "parte_afectada": Enfermedad.Parte.HOJA,
         "perfil_visual": {"oscuro": 0.10, "amarillo": 0.50, "blanco": 0.85, "oxido": 0.10, "textura": 0.60},
         "descripcion": (
-            "Manchas amarillas difusas en la cara superior de la hoja que se corresponden con un polvillo blanco harinoso "
+            "Manchas amarillas difusas en la cara superior de la hoja que se corresponden con un polvillo blanco "
+            "harinoso "
             "en la cara inferior (envés) o en ambas caras. Las hojas terminan secándose."
         ),
         "como_afecta": (
-            "Muy frecuente en invernaderos y parcelas secas con rocío matutino en Mairana y Comarapa; defolia prematuramente y reduce calibre."
+            "Muy frecuente en invernaderos y parcelas secas con rocío matutino en Mairana y Comarapa; defolia "
+            "prematuramente y reduce calibre."
         ),
         "como_combatir": (
             "• Evitar exceso de nitrógeno y mantener buena ventilación mediante desbrote y deshoje inferior.\n"
@@ -852,15 +895,18 @@ ENFERMEDADES = [
         "parte_afectada": Enfermedad.Parte.HOJA,
         "perfil_visual": {"oscuro": 0.25, "amarillo": 0.45, "blanco": 0.25, "oxido": 0.15, "textura": 0.65},
         "descripcion": (
-            "Colonias apretadas de insectos blandos verdes o oscuros bajo los brotes tiernos, botones florales y envés de hojas, "
+            "Colonias apretadas de insectos blandos verdes o oscuros bajo los brotes tiernos, botones florales y "
+            "envés de hojas, "
             "acompañados de hojas abarquilladas hacia abajo, pieles blancas mudadas y melaza pegajosa."
         ),
         "como_afecta": (
-            "Deforma brotes y flores y es el principal vector de virus (CMV, PVY) que arruinan lotes enteros de pimentón."
+            "Deforma brotes y flores y es el principal vector de virus (CMV, PVY) que arruinan lotes enteros de "
+            "pimentón."
         ),
         "como_combatir": (
             "• Revisar semanalmente los cogollos y usar trampas amarillas alrededor de almácigos y surcos.\n"
-            "• Conservar enemigos naturales (mariquitas, crisopas) aplicando jabón potásico antes de usar químicos fuertes."
+            "• Conservar enemigos naturales (mariquitas, crisopas) aplicando jabón potásico antes de usar químicos "
+            "fuertes."
         ),
     },
     {
@@ -877,11 +923,13 @@ ENFERMEDADES = [
             "aspecto tostado o bronceado. Con lupa en el envés se ven ácaros diminutos rojizos y telarañas finas."
         ),
         "como_afecta": (
-            "Se dispara en épocas secas y calurosas en Mairana y Saipina, deteniendo la floración y causando caída de hojas."
+            "Se dispara en épocas secas y calurosas en Mairana y Saipina, deteniendo la floración y causando caída "
+            "de hojas."
         ),
         "como_combatir": (
             "• Evitar el estrés hídrico y el polvo en caminos cercanos al cultivo.\n"
-            "• Revisar los focos iniciales en bordes; consultar al agrónomo para acaricidas específicos o azufre mojable en rotación."
+            "• Revisar los focos iniciales en bordes; consultar al agrónomo para acaricidas específicos o azufre "
+            "mojable en rotación."
         ),
     },
 ]
@@ -898,7 +946,9 @@ class Command(BaseCommand):
         for datos in ENFERMEDADES:
             cultivo = cultivos.get(datos["cultivo"])
             if not cultivo:
-                self.stdout.write(self.style.WARNING(f"  Omitida {datos['nombre']}: no existe cultivo {datos['cultivo']}"))
+                self.stdout.write(
+                    self.style.WARNING(f"  Omitida {datos['nombre']}: no existe cultivo {datos['cultivo']}")
+                )
                 continue
             campos = {
                 "slug": datos["slug"],
@@ -920,7 +970,11 @@ class Command(BaseCommand):
             if creado:
                 creadas += 1
             else:
-                obj.slug = datos["slug"] if not Enfermedad.objects.exclude(pk=obj.pk).filter(slug=datos["slug"]).exists() else obj.slug
+                obj.slug = (
+                    datos["slug"]
+                    if not Enfermedad.objects.exclude(pk=obj.pk).filter(slug=datos["slug"]).exists()
+                    else obj.slug
+                )
                 obj.nombre_cientifico = datos["nombre_cientifico"]
                 obj.tipo = datos["tipo"]
                 obj.gravedad = datos["gravedad"]
@@ -933,6 +987,7 @@ class Command(BaseCommand):
                 actualizadas += 1
         self.stdout.write(
             self.style.SUCCESS(
-                f"Enfermedades cargadas: {creadas} nuevas, {actualizadas} actualizadas, {eliminadas} retiradas (total: {Enfermedad.objects.count()})."
+                f"Enfermedades cargadas: {creadas} nuevas, {actualizadas} actualizadas, {eliminadas} retiradas "
+                f"(total: {Enfermedad.objects.count()})."
             )
         )

@@ -158,7 +158,6 @@ def panel(request):
     from apps.enfermedades.models import AnalisisImagen
     from apps.mercado.models import Oferta
 
-    hoy = timezone.localdate()
     productores = Usuario.objects.filter(rol=Usuario.Rol.PRODUCTOR)
     activos = CicloCultivo.objects.filter(estado=CicloCultivo.Estado.ACTIVO)
     por_cultivo = list(
@@ -309,7 +308,9 @@ def productores(request):
     elif filtro == "sin_agronomo":
         qs = qs.filter(agronomo__isnull=True)
     if buscar:
-        qs = qs.filter(Q(first_name__icontains=buscar) | Q(last_name__icontains=buscar) | Q(username__icontains=buscar))
+        qs = qs.filter(
+            Q(first_name__icontains=buscar) | Q(last_name__icontains=buscar) | Q(username__icontains=buscar)
+        )
     contexto = {
         "productores": qs.order_by("verificado", "first_name")[:200],
         "zonas": Zona.objects.all(),
@@ -375,7 +376,9 @@ def zonas(request):
         n_municipios=Count("municipios", distinct=True),
         n_comunidades=Count("municipios__comunidades", distinct=True),
         n_productores=Count(
-            "municipios__comunidades__usuarios", filter=Q(municipios__comunidades__usuarios__rol="productor"), distinct=True
+            "municipios__comunidades__usuarios",
+            filter=Q(municipios__comunidades__usuarios__rol="productor"),
+            distinct=True,
         ),
     ).order_by("-n_municipios", "nombre")
     departamentos = Departamento.objects.prefetch_related(Prefetch("provincias", queryset=provincias))
@@ -396,7 +399,9 @@ def zonas(request):
             form_prov = ProvinciaForm(request.POST, prefix="prov")
             if form_prov.is_valid():
                 p = form_prov.save()
-                messages.success(request, f"Provincia «{p}» agregada a {p.departamento}. Ahora agregue sus municipios.")
+                messages.success(
+                    request, f"Provincia «{p}» agregada a {p.departamento}. Ahora agregue sus municipios."
+                )
                 return redirect("panel:provincia", pk=p.pk)
             abierto, abierto_id = "prov", request.POST.get("prov-departamento", "")
         else:
@@ -510,10 +515,16 @@ def zona_editar(request, pk):
         if form.is_valid():
             zona = form.save()
             if form.cleaned_data["aplicar_existentes"]:
-                n = Usuario.objects.filter(rol=Usuario.Rol.PRODUCTOR, comunidad__zona=zona).update(agronomo=zona.agronomo)
-                messages.success(request, f"Municipio actualizado y {n} productores asignados a {zona.agronomo or 'nadie'}.")
+                n = Usuario.objects.filter(rol=Usuario.Rol.PRODUCTOR, comunidad__zona=zona).update(
+                    agronomo=zona.agronomo
+                )
+                messages.success(
+                    request, f"Municipio actualizado y {n} productores asignados a {zona.agronomo or 'nadie'}."
+                )
             else:
-                messages.success(request, "Municipio actualizado. Los productores nuevos se asignarán automáticamente.")
+                messages.success(
+                    request, "Municipio actualizado. Los productores nuevos se asignarán automáticamente."
+                )
             return redirect("panel:zona", pk=zona.pk)
     comunidades = zona.comunidades.annotate(
         n_productores=Count("usuarios", filter=PRODUCTORES, distinct=True), n_parcelas=Count("parcelas", distinct=True)

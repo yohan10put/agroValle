@@ -1,0 +1,49 @@
+# Integración continua: en cada push y Pull Request revisa el estilo (PEP 8),
+# la configuración de Django y corre todas las pruebas contra PostgreSQL.
+name: Calidad
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: agrovalle
+          POSTGRES_PASSWORD: agrovalle
+          POSTGRES_DB: agrovalle
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U agrovalle"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://agrovalle:agrovalle@localhost:5432/agrovalle
+      CLIMA_ACTIVO: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+      - name: Estilo PEP 8 (flake8)
+        run: python -m flake8
+      - name: Migraciones al día
+        run: python manage.py makemigrations --check --dry-run
+      - name: Configuración segura de producción
+        env:
+          DJANGO_DEBUG: "0"
+          DJANGO_HTTPS: "1"
+          DJANGO_ALLOWED_HOSTS: agrovalle.ejemplo.bo
+          DJANGO_SECRET_KEY: ci-${{ github.run_id }}-clave-larga-solo-para-revisar-la-configuracion-de-django
+        run: python manage.py check --deploy --fail-level WARNING
+      - name: Pruebas con cobertura
+        run: |
+          python -m coverage run --source=apps,config manage.py test --noinput
+          python -m coverage report --omit="*/migrations/*,*/tests*,config/asgi.py,config/wsgi.py" --fail-under=85

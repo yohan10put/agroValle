@@ -40,7 +40,9 @@ class Consulta(models.Model):
         return usuario.es_agronomo and self.agronomo_id in (None, usuario.pk)
 
     def es_del_agronomo(self, usuario):
-        return (usuario.es_admin and usuario.tiene_permiso("consultas")) or (usuario.es_agronomo and self.agronomo_id in (None, usuario.pk))
+        return (usuario.es_admin and usuario.tiene_permiso("consultas")) or (
+            usuario.es_agronomo and self.agronomo_id in (None, usuario.pk)
+        )
 
 
 class Mensaje(models.Model):

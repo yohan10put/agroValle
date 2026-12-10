@@ -108,7 +108,9 @@ def lista(request):
     alertas = alertas_visibles(u)
     anteriores = None
     if not u.es_productor:
-        anteriores = Alerta.objects.filter(vigente_hasta__lt=timezone.localdate()).prefetch_related("zonas", "cultivos")[:30]
+        anteriores = Alerta.objects.filter(vigente_hasta__lt=timezone.localdate()).prefetch_related(
+            "zonas", "cultivos"
+        )[:30]
     return render(
         request,
         "alertas/lista.html",
@@ -131,28 +133,26 @@ def _ids(request, nombre):
     return [int(v) for v in request.GET.getlist(nombre) if v.isdigit()]
 
 
-@rol_requerido("agronomo", permiso="alertas")
-def nueva(request):
-    # Desde una consulta («Crear alerta de este brote») llegan la zona y el cultivo ya marcados.
+def _inicial_desde_consulta(request):
+    """Desde una consulta («Crear alerta de este brote») llegan la zona y el cultivo ya marcados."""
     inicial = {}
     if request.method == "GET":
         for campo, clave in (("zonas", "zona"), ("cultivos", "cultivo")):
             ids = [v for v in request.GET.getlist(clave) if v.isdigit()]
             if ids:
                 inicial[campo] = ids
-    form = AlertaForm(request.POST or None, request.FILES or None, usuario=request.user, initial=inicial)
-    if request.method == "POST" and form.is_valid():
-        alerta = form.save(commit=False)
-        alerta.autor = request.user
-        alerta.save()
-        form.save_m2m()
-        n = publicar_alerta(alerta)
-        messages.success(request, f"Alerta enviada a {n} productor{'es' if n != 1 else ''}.")
-        return redirect("alertas:detalle", pk=alerta.pk)
+    return inicial
+
+
+def _zonas_con_productores(form):
     activos = Q(comunidades__usuarios__rol=Usuario.Rol.PRODUCTOR, comunidades__usuarios__is_active=True)
-    zonas = form.fields["zonas"].queryset.annotate(
+    return form.fields["zonas"].queryset.annotate(
         n_productores=Count("comunidades__usuarios", filter=activos)
     ).order_by("nombre")
+
+
+def _plantillas_permitidas(form, usuario):
+    """Plantillas activas que el usuario puede usar y sus datos para llenar el formulario."""
     plantillas = PlantillaAlerta.objects.filter(activa=True).prefetch_related("zonas", "cultivos")
     plantillas_datos = [
         {
@@ -166,9 +166,26 @@ def nueva(request):
             "cultivos": [c.pk for c in p.cultivos.all()],
         }
         for p in plantillas
-        if request.user.es_admin or p.tipo in dict(form.fields["tipo"].choices)
+        if usuario.es_admin or p.tipo in dict(form.fields["tipo"].choices)
     ]
     ids = {d["id"] for d in plantillas_datos}
+    return [p for p in plantillas if p.pk in ids], plantillas_datos
+
+
+@rol_requerido("agronomo", permiso="alertas")
+def nueva(request):
+    form = AlertaForm(
+        request.POST or None, request.FILES or None, usuario=request.user, initial=_inicial_desde_consulta(request)
+    )
+    if request.method == "POST" and form.is_valid():
+        alerta = form.save(commit=False)
+        alerta.autor = request.user
+        alerta.save()
+        form.save_m2m()
+        n = publicar_alerta(alerta)
+        messages.success(request, f"Alerta enviada a {n} productor{'es' if n != 1 else ''}.")
+        return redirect("alertas:detalle", pk=alerta.pk)
+    plantillas, plantillas_datos = _plantillas_permitidas(form, request.user)
 
     def elegidos(campo):
         return {str(v) for v in (form[campo].value() or [])}
@@ -180,11 +197,11 @@ def nueva(request):
         "tipos": tipos,
         "tipo_elegido": form["tipo"].value() or Alerta.Tipo.OTRO,
         "emojis_tipo": EMOJIS_TIPO,
-        "zonas": zonas,
+        "zonas": _zonas_con_productores(form),
         "zonas_elegidas": elegidos("zonas"),
         "cultivos": form.fields["cultivos"].queryset,
         "cultivos_elegidos": elegidos("cultivos"),
-        "plantillas": [p for p in plantillas if p.pk in ids],
+        "plantillas": plantillas,
         "plantillas_datos": plantillas_datos,
         "n_total": productores_para().count(),
         "hoy": timezone.localdate(),

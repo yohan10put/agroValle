@@ -16,6 +16,9 @@ Repositorio: https://github.com/yohan10put/agroValle
    git config --global user.email "tu-correo@gmail.com"
    ```
 
+   Revisa que quedó bien con `git config user.name`: si no sale tu nombre, tus commits
+   aparecen como "unknown" y no se sabe quién hizo cada cambio.
+
 5. Descarga el proyecto:
 
    ```powershell
@@ -30,6 +33,7 @@ Repositorio: https://github.com/yohan10put/agroValle
    python -m venv .venv
    .venv\Scripts\Activate.ps1
    pip install -r requirements.txt
+   pip install -r requirements-dev.txt
    copy .env.example .env
    ```
 
@@ -55,7 +59,30 @@ git push -u origin mi-cambio
 
 La primera vez que hagas `push`, Windows abrirá una ventana para iniciar sesión en GitHub.
 
-## 4. Unir tus cambios al proyecto (Pull Request)
+## 4. Antes de pedir el Pull Request (Definición de Terminado)
+
+Un cambio está **terminado** cuando cumple todo esto:
+
+1. Hace lo que pide la historia de usuario y sus criterios de aceptación.
+2. Tiene pruebas automáticas para lo nuevo o lo que se corrigió.
+3. Pasa la revisión de estilo PEP 8 (sin avisos):
+
+   ```powershell
+   python -m flake8
+   ```
+
+4. Pasan todas las pruebas y no faltan migraciones:
+
+   ```powershell
+   python manage.py makemigrations --check --dry-run
+   python manage.py test
+   ```
+
+5. En GitHub, la revisión automática **Calidad** del Pull Request sale en verde
+   (repite los pasos 3 y 4, revisa la configuración de producción y exige al menos 85 % de cobertura).
+6. Otro integrante del equipo revisó el código y lo aprobó.
+
+## 5. Unir tus cambios al proyecto (Pull Request)
 
 1. Entra a https://github.com/yohan10put/agroValle — aparecerá un botón **Compare & pull request**.
 2. Escribe qué cambiaste y pulsa **Create pull request**.
@@ -70,6 +97,7 @@ La primera vez que hagas `push`, Windows abrirá una ventana para iniciar sesió
 ## Reglas del equipo
 
 - No trabajen directamente en `main`: siempre en una rama y con Pull Request.
+- No unan un Pull Request si la revisión **Calidad** está en rojo.
 - Hagan `git pull` en `main` antes de empezar algo nuevo, para evitar conflictos.
 - Si dos personas cambian la misma parte de un archivo, Git avisará de un *conflicto*:
   abran el archivo, dejen la versión correcta, borren las marcas `<<<<<<<`, `=======`, `>>>>>>>`

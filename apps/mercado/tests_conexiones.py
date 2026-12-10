@@ -63,11 +63,22 @@ class ConexionesTests(TestCase):
                                     fecha_inicio=timezone.localdate(), plan={}, version_plan=1)
         sin_papa = Usuario.objects.create_user("72222222", password="x123456", rol="productor", verificado=True)
         self.client.force_login(self.comprador)
-        self.client.post(reverse("mercado:pedido_nuevo"), {
-            "cultivo": self.papa.pk, "titulo": "Papa", "cantidad": "50", "unidad": "quintal", "presupuesto": "",
-            "nombre": "Acopio Ana", "lugar": f"c-{self.com.pk}", "tipo_comprador": "acopiador", "logistica": "carretera",
-            "plazo": "urgente", "telefono": "76666666",
-        })
+        self.client.post(
+            reverse("mercado:pedido_nuevo"),
+            {
+                "cultivo": self.papa.pk,
+                "titulo": "Papa",
+                "cantidad": "50",
+                "unidad": "quintal",
+                "presupuesto": "",
+                "nombre": "Acopio Ana",
+                "lugar": f"c-{self.com.pk}",
+                "tipo_comprador": "acopiador",
+                "logistica": "carretera",
+                "plazo": "urgente",
+                "telefono": "76666666",
+            },
+        )
         self.assertEqual(self.avisos(self.prod), ["Buscan papa: 50 quintales"])
         self.assertEqual(self.avisos(sin_papa), [])
 
@@ -124,7 +135,7 @@ class ConexionesTests(TestCase):
         self.assertNotContains(r, "Cosecha en el mercado")
 
     def test_menus_llevan_al_mercado(self):
-        casos = [(self.prod, reverse("productor:ofertas")), 
+        casos = [(self.prod, reverse("productor:ofertas")),
                  (self.admin, reverse("panel:mercado")), (self.comprador, reverse("mercado:mis_pedidos"))]
         for usuario, url in casos:
             self.client.force_login(usuario)

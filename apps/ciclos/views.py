@@ -20,7 +20,9 @@ from .models import CicloCultivo, Parcela, RegistroActividad, hoy
 
 
 def _ciclo_visible(request, pk):
-    ciclo = get_object_or_404(CicloCultivo.objects.select_related("cultivo", "parcela", "productor", "variedad"), pk=pk)
+    ciclo = get_object_or_404(
+        CicloCultivo.objects.select_related("cultivo", "parcela", "productor", "variedad"), pk=pk
+    )
     if not puede_ver_productor(request.user, ciclo.productor):
         raise PermissionDenied
     return ciclo
@@ -130,7 +132,9 @@ def empezar(request, slug):
             ciclo.generar_calendario()
         messages.success(request, f"¡Listo! Su calendario de {cultivo} está preparado.")
         return redirect("productor:ciclo", pk=ciclo.pk)
-    return render(request, "productor/empezar.html", {"cultivo": cultivo, "plan": cultivo.plan_publicado, "form": form})
+    return render(
+        request, "productor/empezar.html", {"cultivo": cultivo, "plan": cultivo.plan_publicado, "form": form}
+    )
 
 
 @rol_requerido("productor", "agronomo")

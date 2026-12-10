@@ -41,7 +41,12 @@ def lista(request):
     qs = consultas_de(request.user)
     if not request.user.es_productor:
         qs = qs.annotate(
-            prioridad=Case(When(estado="abierta", then=Value(0)), When(estado="respondida", then=Value(1)), default=Value(2), output_field=IntegerField())
+            prioridad=Case(
+                When(estado="abierta", then=Value(0)),
+                When(estado="respondida", then=Value(1)),
+                default=Value(2),
+                output_field=IntegerField(),
+            )
         ).order_by("prioridad", "-actualizada")
     return render(request, "consultas/lista.html", {"consultas": qs[:100]})
 
@@ -64,7 +69,9 @@ def nueva(request):
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         if request.POST.get("registro"):
-            registro = RegistroActividad.objects.filter(pk=request.POST["registro"], ciclo__productor=request.user).first()
+            registro = RegistroActividad.objects.filter(
+                pk=request.POST["registro"], ciclo__productor=request.user
+            ).first()
         with transaction.atomic():
             c = Consulta.objects.create(
                 productor=request.user,
@@ -78,7 +85,9 @@ def nueva(request):
                 destinatarios = [c.agronomo]
             else:
                 destinatarios = Usuario.objects.filter(rol=Usuario.Rol.AGRONOMO, is_active=True)
-            notificar(destinatarios, f"Consulta de {request.user}: {c.asunto}", d["texto"][:200], f"/consultas/{c.pk}/")
+            notificar(
+                destinatarios, f"Consulta de {request.user}: {c.asunto}", d["texto"][:200], f"/consultas/{c.pk}/"
+            )
         messages.success(request, "Consulta enviada. Le avisaremos cuando el agrónomo responda.")
         return redirect("consultas:detalle", pk=c.pk)
     return render(request, "consultas/nueva.html", {"form": form, "registro": registro})
@@ -86,7 +95,9 @@ def nueva(request):
 
 @login_required
 def detalle(request, pk):
-    c = get_object_or_404(Consulta.objects.select_related("productor__comunidad", "agronomo", "ciclo__cultivo", "registro"), pk=pk)
+    c = get_object_or_404(
+        Consulta.objects.select_related("productor__comunidad", "agronomo", "ciclo__cultivo", "registro"), pk=pk
+    )
     if not c.puede_ver(request.user):
         raise PermissionDenied
     es_productor = request.user.pk == c.productor_id
@@ -98,16 +109,31 @@ def detalle(request, pk):
 
     if request.method == "POST" and c.estado != Consulta.Estado.CERRADA and form.is_valid():
         with transaction.atomic():
-            Mensaje.objects.create(consulta=c, autor=request.user, texto=form.cleaned_data["texto"], foto=form.cleaned_data.get("foto") or "")
+            Mensaje.objects.create(
+                consulta=c,
+                autor=request.user,
+                texto=form.cleaned_data["texto"],
+                foto=form.cleaned_data.get("foto") or "",
+            )
             if es_productor:
                 c.estado = Consulta.Estado.ABIERTA
                 destinatarios = [c.agronomo] if c.agronomo else []
-                notificar(destinatarios, f"{c.productor} agregó un mensaje: {c.asunto}", form.cleaned_data["texto"][:200], f"/consultas/{c.pk}/")
+                notificar(
+                    destinatarios,
+                    f"{c.productor} agregó un mensaje: {c.asunto}",
+                    form.cleaned_data["texto"][:200],
+                    f"/consultas/{c.pk}/",
+                )
             else:
                 c.estado = Consulta.Estado.RESPONDIDA
                 if c.agronomo_id is None and request.user.es_agronomo:
                     c.agronomo = request.user  # quien responde primero la toma
-                notificar([c.productor], f"El agrónomo respondió: {c.asunto}", form.cleaned_data["texto"][:200], f"/consultas/{c.pk}/")
+                notificar(
+                    [c.productor],
+                    f"El agrónomo respondió: {c.asunto}",
+                    form.cleaned_data["texto"][:200],
+                    f"/consultas/{c.pk}/",
+                )
             c.save()
         messages.success(request, "Mensaje enviado.")
         return redirect("consultas:detalle", pk=pk)

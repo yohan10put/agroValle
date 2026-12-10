@@ -139,7 +139,11 @@ urlpatterns = [
     path("consultas/", include((consultas_urls, "consultas"))),
     path("", include((alertas_urls, "alertas"))),
     path("admin/", admin.site.urls),
-    path("manifest.webmanifest", TemplateView.as_view(template_name="manifest.webmanifest", content_type="application/manifest+json"), name="manifest"),
+    path(
+        "manifest.webmanifest",
+        TemplateView.as_view(template_name="manifest.webmanifest", content_type="application/manifest+json"),
+        name="manifest",
+    ),
     path("sw.js", TemplateView.as_view(template_name="sw.js", content_type="application/javascript"), name="sw"),
 ]
 

@@ -47,13 +47,21 @@ def roles(request):
     if u.tiene_permiso("productores"):
         pendientes_tipo["productor"] = [
             (n_sin_verificar, "por verificar", reverse("panel:productores") + "?filtro=sin_verificar"),
-            (productores.filter(agronomo__isnull=True).count(), "sin agrónomo", reverse("panel:productores") + "?filtro=sin_agronomo"),
+            (
+                productores.filter(agronomo__isnull=True).count(),
+                "sin agrónomo",
+                reverse("panel:productores") + "?filtro=sin_agronomo",
+            ),
         ]
     if u.tiene_permiso("revision"):
         from apps.catalogo.models import Cultivo
 
         pendientes_tipo["agronomo"] = [
-            (Cultivo.objects.filter(estado=Cultivo.Estado.REVISION).count(), "cultivos en revisión", reverse("panel:revision")),
+            (
+                Cultivo.objects.filter(estado=Cultivo.Estado.REVISION).count(),
+                "cultivos en revisión",
+                reverse("panel:revision"),
+            ),
         ]
     for r in lista:
         r.n_personas = personas_del_rol(r).filter(is_active=True).count()

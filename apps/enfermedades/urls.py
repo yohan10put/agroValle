@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, views_fotos
 
 app_name = "enfermedades"
 
@@ -12,11 +12,11 @@ urlpatterns = [
     path("gestion/", views.gestion, name="gestion"),
     path("gestion/nueva/", views.crear, name="nueva"),
     path("gestion/<int:pk>/editar/", views.editar, name="editar"),
-    path("gestion/<int:pk>/foto/editar/", views.editar_foto, name="editar_foto"),
-    path("gestion/<int:pk>/foto/eliminar/", views.eliminar_foto, name="eliminar_foto"),
-    path("gestion/<int:pk>/foto/portada/", views.portada_foto, name="portada_foto"),
-    path("gestion/<int:pk>/imagenes/", views.agregar_imagenes, name="agregar_imagenes"),
-    path("gestion/imagen/<int:img_id>/eliminar/", views.eliminar_imagen, name="eliminar_imagen"),
+    path("gestion/<int:pk>/foto/editar/", views_fotos.editar_foto, name="editar_foto"),
+    path("gestion/<int:pk>/foto/eliminar/", views_fotos.eliminar_foto, name="eliminar_foto"),
+    path("gestion/<int:pk>/foto/portada/", views_fotos.portada_foto, name="portada_foto"),
+    path("gestion/<int:pk>/imagenes/", views_fotos.agregar_imagenes, name="agregar_imagenes"),
+    path("gestion/imagen/<int:img_id>/eliminar/", views_fotos.eliminar_imagen, name="eliminar_imagen"),
     path("gestion/<int:pk>/estado/", views.estado, name="estado"),
     path("gestion/<int:pk>/eliminar/", views.eliminar, name="eliminar"),
     path("<slug:slug>/", views.detalle, name="detalle"),
