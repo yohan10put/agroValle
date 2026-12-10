@@ -5397,3 +5397,56 @@ a.cd-btn-fotos { text-decoration: none; }
 .cd-accion.cerrar .cd-accion-ico { background: var(--status-teal); color: #fff; }
 @media (max-width: 480px) { .cd-acciones { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .cd-cab-btns form { display: none; } .cd-nombre { white-space: normal; font-size: 1rem; line-height: 1.2; } .cd-volver { width: 34px; height: 34px; } }
+
+/* Enfermedades: formulario nueva / editar en bloques con vista previa de fotos */
+.ef { max-width: 1120px; }
+.ef-cab h1 { margin: 0; }
+.ef-cab .sec { margin: 4px 0 0; font-size: var(--t-sm); }
+.ef-form { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--e-4); align-items: start; margin-top: var(--e-4); }
+.ef-ancho { grid-column: 1 / -1; }
+.ef-principal, .ef-lateral { display: grid; gap: var(--e-4); }
+.ef-lateral { position: sticky; top: 92px; }
+.ef-bloque { display: grid; gap: var(--e-3); padding: var(--e-4); }
+.ef-bloque .campo { margin: 0; }
+.ef-bloque h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1rem; color: var(--brand-petrol); }
+.ef-bloque h2 svg { width: 18px; height: 18px; color: var(--status-teal); }
+.ef-num { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--brand-petrol); color: #fff; font-size: 13px; }
+.ef-fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-3); }
+.ef-fila3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e-3); }
+.ef-bloque textarea { min-height: 92px; }
+
+.ef-foto { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; border: 2px dashed var(--border-hover); border-radius: 16px; background: var(--bg-canvas); overflow: hidden; cursor: pointer; transition: border-color var(--dur-1), background var(--dur-1); }
+.ef-foto:hover, .ef-foto.arrastrando { border-color: var(--status-teal); background: var(--status-teal-soft); }
+.ef-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ef-foto img[hidden] { display: none; }
+.ef-foto-vacio { display: grid; justify-items: center; gap: 4px; color: var(--text-secondary); text-align: center; }
+.ef-foto-vacio svg { width: 34px; height: 34px; color: var(--status-teal); }
+.ef-foto-vacio strong { color: var(--brand-petrol); }
+.ef-foto-vacio small { font-size: var(--t-xs); }
+.ef-foto-cambiar { display: none; position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); align-items: center; gap: 6px; padding: 6px 14px; border-radius: var(--r-pill); background: rgb(15 41 66 / .85); color: #fff; font-size: var(--t-xs); font-weight: 700; white-space: nowrap; }
+.ef-foto-cambiar svg { width: 14px; height: 14px; }
+.ef-foto.con-foto { border-style: solid; border-color: var(--border-subtle); }
+.ef-foto.con-foto .ef-foto-vacio { display: none; }
+.ef-foto.con-foto .ef-foto-cambiar { display: inline-flex; }
+.ef-foto + input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ef-zona { padding: 12px 14px; }
+.ef-lateral .fp-lista { grid-template-columns: repeat(3, 1fr); }
+
+.ef-activa { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg-canvas); cursor: pointer; }
+.ef-activa input { width: 20px; height: 20px; flex: none; accent-color: var(--status-teal); }
+.ef-activa span { display: grid; gap: 1px; }
+.ef-activa strong { font-size: var(--t-sm); color: var(--brand-petrol); }
+.ef-activa small { font-size: var(--t-xs); color: var(--text-secondary); }
+
+@media (max-width: 980px) {
+  .ef-form { grid-template-columns: 1fr; }
+  .ef-lateral { position: static; }
+}
+@media (max-width: 640px) {
+  .ef-fila2, .ef-fila3 { grid-template-columns: 1fr; }
+  .ef-bloque { padding: var(--e-3); }
+}
+.ef-form.form { max-width: none; }
+.ef-bloque > .ayuda { margin: 0; font-size: var(--t-xs); color: var(--text-secondary); }
+.ef-form input[type=file] { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; border: 0 !important; overflow: hidden; clip-path: inset(50%); opacity: 0; }
+.ef-bloque { position: relative; }

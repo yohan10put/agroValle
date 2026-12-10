@@ -41,10 +41,10 @@ class Enfermedad(models.Model):
         BAJA = "baja", "Baja"
 
     class Parte(models.TextChoices):
-        HOJA = "hoja", "Hojas / Follaje"
-        TALLO = "tallo", "Tallo / Cuello"
-        FRUTO = "fruto", "Fruto / Mazorca"
-        RAIZ = "raiz", "Raíz / Tubérculo"
+        HOJA = "hoja", "Hojas"
+        TALLO = "tallo", "Tallo"
+        FRUTO = "fruto", "Fruto"
+        RAIZ = "raiz", "Raíz"
         GENERAL = "general", "Toda la planta"
 
     cultivo = models.ForeignKey("catalogo.Cultivo", on_delete=models.PROTECT, related_name="enfermedades")

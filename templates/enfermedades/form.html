@@ -1,25 +1,79 @@
 {% extends "base.html" %}{% load agro static %}
 {% block titulo %}{{ titulo }}{% endblock %}
 {% block contenido %}
-<div class="form-pagina">
+<div class="ef">
   <p class="volver"><a href="{% url volver %}">{% icono "atras" %}Volver</a></p>
-  <h1>{{ titulo }}</h1>
-  {% if e and e.imagen_url %}
-  <div class="tarjeta enf-preview">
-    <small class="sec">Imagen principal actual</small>
-    <img src="{{ e.imagen_url }}" alt="{{ e.nombre }}" class="foto-reg mt-2">
-  </div>
-  {% endif %}
-  <form method="post" enctype="multipart/form-data" class="form tarjeta" hx-boost="false" data-ventana-form>
+  <header class="ef-cab">
+    <h1>{{ titulo }}</h1>
+    <p class="sec">Ficha que verán productores y agrónomos, y que usa el escáner para comparar fotos.</p>
+  </header>
+
+  <form method="post" enctype="multipart/form-data" class="form ef-form" hx-boost="false" data-ventana-form>
     {% csrf_token %}
-    {% include "includes/campos.html" %}
-    <div class="campo">
-      <label for="id_galeria">Fotos adicionales de referencia (puedes elegir varias)</label>
-      <input type="file" id="id_galeria" name="galeria" accept="image/*" multiple data-fotos-previa>
-      <ul class="fp-lista" data-fotos-lista></ul>
-      <small class="ayuda">Cuantas más fotos reales cargues (distintos ángulos o etapas), más precisa será la comparación del escáner.</small>
+    {% if form.errors %}<div class="aviso error resumen-errores ef-ancho" role="alert" tabindex="-1" data-resumen-errores>
+      <strong>Revise {% if form.errors|length == 1 %}el dato marcado{% else %}los datos marcados{% endif %} para poder guardar:</strong>
+      <ul>
+        {% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}
+        {% for campo in form.visible_fields %}{% if campo.errors %}<li><a href="#{{ campo.id_for_label }}" data-ir-a-error>{{ campo.label }}</a>: {{ campo.errors.0 }}</li>{% endif %}{% endfor %}
+      </ul>
+    </div>{% endif %}
+
+    <div class="ef-principal">
+      <section class="tarjeta ef-bloque">
+        <h2><span class="ef-num">1</span>Identificación</h2>
+        {% include "includes/campo.html" with campo=form.cultivo %}
+        <div class="ef-fila2">
+          {% include "includes/campo.html" with campo=form.nombre %}
+          {% include "includes/campo.html" with campo=form.nombre_cientifico %}
+        </div>
+      </section>
+
+      <section class="tarjeta ef-bloque">
+        <h2><span class="ef-num">2</span>Clasificación</h2>
+        <div class="ef-fila3">
+          {% include "includes/campo.html" with campo=form.tipo %}
+          {% include "includes/campo.html" with campo=form.gravedad %}
+          {% include "includes/campo.html" with campo=form.parte_afectada %}
+        </div>
+      </section>
+
+      <section class="tarjeta ef-bloque">
+        <h2><span class="ef-num">3</span>Ficha técnica</h2>
+        {% include "includes/campo.html" with campo=form.descripcion %}
+        {% include "includes/campo.html" with campo=form.como_afecta %}
+        {% include "includes/campo.html" with campo=form.como_combatir %}
+      </section>
     </div>
-    <button class="btn bloque grande" type="submit">Guardar</button>
+
+    <aside class="ef-lateral">
+      <section class="tarjeta ef-bloque">
+        <h2>{% icono "camara" %}Foto principal</h2>
+        <label for="{{ form.imagen.id_for_label }}" class="ef-foto{% if e and e.imagen_url %} con-foto{% endif %}" data-fotos-zona>
+          <img src="{% if e and e.imagen_url %}{{ e.imagen_url }}{% endif %}" alt="Vista previa de la foto principal" data-foto-unica-img{% if not e or not e.imagen_url %} hidden{% endif %}>
+          <span class="ef-foto-vacio">{% icono "camara" %}<strong>Elegir foto</strong><small>o arrástrela aquí</small></span>
+          <span class="ef-foto-cambiar">{% icono "camara" %}Cambiar foto</span>
+        </label>
+        {{ form.imagen }}
+        <div class="ayuda">{{ form.imagen.help_text }}</div>
+        {% if form.imagen.errors %}<div class="err">{% for er in form.imagen.errors %}<p>{{ er }}</p>{% endfor %}</div>{% endif %}
+      </section>
+
+      <section class="tarjeta ef-bloque">
+        <h2>{% icono "camara" %}Fotos de referencia</h2>
+        <label for="id_galeria" class="gal-zona ef-zona" data-fotos-zona>
+          <span class="gal-zona-ico" aria-hidden="true">{% icono "mas" %}</span>
+          <span class="gal-zona-txt"><strong>Agregar fotos</strong><small>Puede elegir varias</small></span>
+        </label>
+        <input type="file" id="id_galeria" name="galeria" accept="image/*" multiple data-fotos-previa class="visualmente-oculto">
+        <ul class="fp-lista" data-fotos-lista></ul>
+        <small class="ayuda">Cuantas más fotos reales (distintos ángulos o etapas), más precisa será la comparación del escáner.</small>
+      </section>
+
+      <section class="tarjeta ef-bloque ef-guardar">
+        <label class="ef-activa">{{ form.activa }}<span><strong>Ficha activa</strong><small>Visible en el catálogo y en el escáner</small></span></label>
+        <button class="btn bloque grande" type="submit">Guardar</button>
+      </section>
+    </aside>
   </form>
 
   {% if e and galeria %}
@@ -27,5 +81,5 @@
   {% include "enfermedades/_galeria.html" with es_tecnico=True volver_clave="editar" %}
   {% endif %}
 </div>
-<script src="{% static 'js/fotos-previa.js' %}?v=1"></script>
+<script src="{% static 'js/fotos-previa.js' %}?v=2"></script>
 {% endblock %}

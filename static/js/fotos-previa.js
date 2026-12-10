@@ -56,7 +56,22 @@
     pintar(input);
   }
 
+  // Foto única (input[data-foto-unica]): muestra la imagen elegida en [data-foto-unica-img]
+  function pintarUnica(input) {
+    var label = document.querySelector('label[for="' + input.id + '"]');
+    var img = label && label.querySelector("[data-foto-unica-img]");
+    if (!img) return;
+    var f = input.files && input.files[0];
+    if (!f || !/^image\//.test(f.type)) return;
+    if (input._url) URL.revokeObjectURL(input._url);
+    input._url = URL.createObjectURL(f);
+    img.src = input._url;
+    img.hidden = false;
+    label.classList.add("con-foto");
+  }
+
   document.addEventListener("change", function (e) {
+    if (e.target.matches && e.target.matches("input[type=file][data-foto-unica]")) pintarUnica(e.target);
     if (e.target.matches && e.target.matches("input[type=file][data-fotos-previa]")) pintar(e.target);
   });
 

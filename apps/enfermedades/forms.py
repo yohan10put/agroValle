@@ -23,6 +23,7 @@ class EnfermedadForm(forms.ModelForm):
         ]
         widgets = {
             "nombre": forms.TextInput(attrs={"placeholder": "Ej.: Tizón tardío"}),
+            "imagen": forms.FileInput(attrs={"accept": "image/*", "data-foto-unica": ""}),
             "nombre_cientifico": forms.TextInput(attrs={"placeholder": "Ej.: Phytophthora infestans"}),
             "descripcion": forms.Textarea(
                 attrs={"rows": 3, "placeholder": "Manchas, coloración o síntomas visibles en hojas, tallo o fruto."}

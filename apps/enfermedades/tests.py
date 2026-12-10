@@ -107,7 +107,7 @@ class EnfermedadesTests(TestCase):
                 "nombre_cientifico": "Streptomyces scabies",
                 "tipo": "bacteria",
                 "gravedad": "baja",
-                "parte_afectada": "raiz",
+                "parte_afectada": "hoja",
                 "descripcion": "Lesiones corchosas en la piel.",
                 "como_afecta": "Afea la presentación del tubérculo.",
                 "como_combatir": "Mantener humedad uniforme en tuberización.",
@@ -125,13 +125,19 @@ class EnfermedadesTests(TestCase):
                 "nombre": "sarna común",
                 "tipo": "bacteria",
                 "gravedad": "baja",
-                "parte_afectada": "raiz",
+                "parte_afectada": "hoja",
                 "descripcion": "x",
                 "como_afecta": "y",
                 "como_combatir": "z",
             },
         )
         self.assertContains(r, "Ya existe una enfermedad")
+        # Parte afectada: todas las opciones, con nombres cortos (sin «/ …»).
+        r = self.client.get(reverse("enfermedades:nueva"))
+        self.assertContains(r, '<option value="hoja" selected>Hojas</option>', html=True)
+        self.assertContains(r, '<option value="raiz">Raíz</option>', html=True)
+        for viejo in ("Follaje", "Cuello", "Mazorca", "Tubérculo"):
+            self.assertNotContains(r, viejo)
 
         self.client.post(reverse("enfermedades:estado", args=[nueva.pk]))
         nueva.refresh_from_db()
