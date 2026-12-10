@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import CicloCultivo, Parcela, RegistroActividad
+from .models import CicloCultivo, GastoActividad, Parcela, RegistroActividad
 
 
 @admin.register(Parcela)
@@ -21,3 +21,9 @@ class CicloAdmin(admin.ModelAdmin):
     list_display = ["cultivo", "productor", "parcela", "fecha_inicio", "estado", "version_plan"]
     list_filter = ["estado", "cultivo"]
     inlines = [RegistroInline]
+
+
+@admin.register(GastoActividad)
+class GastoActividadAdmin(admin.ModelAdmin):
+    list_display = ["concepto", "cantidad", "costo_unitario", "registro"]
+    search_fields = ["concepto", "registro__nombre"]

@@ -356,12 +356,34 @@ class VistasTests(Base):
         with mock.patch("apps.ciclos.forms.hoy", return_value=date(2026, 9, 10)):
             r = self.client.post(
                 reverse("productor:actividad", args=[ciclo.pk, reg.pk]),
-                {"fecha_real": "2026-09-05", "observacion": "Bien", "gasto_bs": "120"},
+                {
+                    "fecha_real": "2026-09-05",
+                    "observacion": "Bien",
+                    "gasto_concepto": ["Peones", "Semilla", ""],
+                    "gasto_cantidad": ["3", "1,5", ""],
+                    "gasto_costo": ["80", "20", ""],
+                },
             )
         self.assertEqual(r.status_code, 302)
         reg.refresh_from_db()
         self.assertEqual(reg.fecha_real, date(2026, 9, 5))
+        # Gastos con su motivo; el total queda en gasto_bs (3 × 80 + 1,5 × 20).
+        self.assertEqual([(g.concepto, g.total) for g in reg.gastos.all()], [("Peones", 240), ("Semilla", 30)])
+        self.assertEqual(reg.gasto_bs, 270)
         self.assertEqual(ciclo.registros.get(nombre="Deshierbe").fecha_programada, date(2026, 9, 25))
+
+    def test_gasto_sin_motivo_no_se_guarda(self):
+        c = self.nuevo_ciclo()
+        reg = c.registros.get(nombre="Sembrar")
+        self.client.force_login(self.prod)
+        with mock.patch("apps.ciclos.forms.hoy", return_value=date(2026, 9, 10)):
+            r = self.client.post(
+                reverse("productor:actividad", args=[c.pk, reg.pk]),
+                {"fecha_real": "2026-09-01", "gasto_concepto": [""], "gasto_cantidad": ["2"], "gasto_costo": ["50"]},
+            )
+        self.assertContains(r, "escriba en qué gastó")
+        reg.refresh_from_db()
+        self.assertIsNone(reg.fecha_real)
 
     def test_mensaje_confirmada_vs_corregida(self):
         c = self.nuevo_ciclo()
@@ -397,6 +419,10 @@ class VistasTests(Base):
         self.assertContains(r, reverse("productor:actividad", args=[c.pk, primera.pk]))
         self.assertContains(r, "Guardar y seguir")
         self.assertContains(r, "Tareas de la etapa")
+        self.assertContains(r, 'id="dlg-hecha"')
+        self.assertContains(r, 'id="dlg-gastos"')
+        self.assertContains(r, "Agregar gasto")
+        self.assertContains(r, "Registrar cosecha")
         self.assertContains(r, 'id="dlg-etapa"')
         self.assertContains(r, "Cómo hacerla")
         # Al guardar vuelve al ciclo y ya toca la siguiente.

@@ -298,3 +298,24 @@ class RegistroActividad(models.Model):
         if self.fecha_programada <= fecha:
             return "toca"
         return "pendiente"
+
+
+class GastoActividad(models.Model):
+    """Un gasto de una actividad, con su motivo: «Peones · 3 × 80 Bs»."""
+
+    registro = models.ForeignKey(RegistroActividad, on_delete=models.CASCADE, related_name="gastos")
+    concepto = models.CharField("¿en qué gastó?", max_length=80)
+    cantidad = models.DecimalField(max_digits=8, decimal_places=2, default=1)
+    costo_unitario = models.DecimalField("costo por unidad (Bs)", max_digits=10, decimal_places=2)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "gasto de actividad"
+        verbose_name_plural = "gastos de actividades"
+
+    def __str__(self):
+        return f"{self.concepto}: {self.total} Bs"
+
+    @property
+    def total(self):
+        return self.cantidad * self.costo_unitario

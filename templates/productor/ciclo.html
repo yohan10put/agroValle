@@ -1,8 +1,18 @@
-{% extends "base.html" %}{% load agro humanize %}
+{% extends "base.html" %}{% load agro humanize static %}
 {% block titulo %}{{ ciclo.cultivo }}{% endblock %}
 {% block contenido %}
 {# Calendario del cultivo: solo la línea de avance y la actividad que toca ahora. #}
 <div class="cx">
+{% if es_dueno and ciclo.estado == 'activo' %}
+<nav class="cx-accesos" aria-label="Opciones del cultivo">
+  <a href="{% url 'productor:cosecha' ciclo.pk %}">{% icono "canasta" %}Registrar cosecha</a>
+  <a href="{% url 'consultas:nueva' %}?ciclo={{ ciclo.pk }}">{% icono "chat" %}Consultar al agrónomo</a>
+  <a href="{% url 'enfermedades:diagnosticar' %}?cultivo={{ ciclo.cultivo.slug }}">{% icono "lupa" %}Analizar foto de {{ ciclo.cultivo|lower }}</a>
+  <form method="post" action="{% url 'productor:cancelar' ciclo.pk %}" data-confirmar="¿Cancelar este ciclo?" data-confirmar-detalle="Úselo si se perdió el cultivo. El ciclo deja de estar en curso y pasa a su historial." data-confirmar-boton="Sí, cancelar ciclo" data-confirmar-peligro>
+    {% csrf_token %}<button class="peligro" type="submit">{% icono "cerrar" %}Cancelar ciclo</button>
+  </form>
+</nav>
+{% endif %}
 <section class="cx-tarjeta" aria-label="Avance del cultivo">
   <header class="cx-cab">
     <a class="cx-volver" href="{% if es_dueno %}{% url 'productor:inicio' %}{% else %}{% url 'agronomo:productor' ciclo.productor_id %}{% endif %}" aria-label="Volver" title="Volver">{% icono "atras" %}</a>
@@ -31,23 +41,22 @@
   <button type="button" class="cx-etapa-btn" data-abrir-dialogo="dlg-etapa">{% icono "lista" %}Tareas de la etapa <b>{{ etapa_actual.hechas }}/{{ etapa_actual.total }}</b></button>
   {% endif %}
   {% if actual %}
-  {# La actividad que toca: se despliega ahí mismo con su ficha y el formulario. #}
-  <details class="cx-act-det {{ actual.estado_hoy }}" id="act-actual"{% if form_actual.errors %} open{% endif %}>
+  {# La actividad que toca: su guía se despliega aquí; confirmar y gastos van en ventanas. #}
+  <div class="cx-act-caja {{ actual.estado_hoy }}">
+  <details class="cx-act-det {{ actual.estado_hoy }}" id="act-actual">
     <summary class="cx-act {{ actual.estado_hoy }}">
       <span class="cx-act-ico" aria-hidden="true">{% if actual.estado_hoy == 'atrasada' %}!{% else %}{% icono "calendario" %}{% endif %}</span>
       <span class="cx-act-txt">
         <small>Lo que toca ahora{% if etapa_actual %} · {{ etapa_actual.nombre }}{% endif %}</small>
         <strong>{{ actual.nombre }}</strong>
-        {% if actual.estado_hoy == 'atrasada' %}<em class="rojo">Atrasada {{ actual.n_dias_atraso }} día{{ actual.n_dias_atraso|pluralize }}</em>
-        {% else %}<em>Programada: {{ actual.fecha_programada|date:"l d/m"|capfirst }}</em>{% endif %}
+        {% if actual.estado_hoy == 'atrasada' %}<em class="rojo">Atrasada {{ actual.n_dias_atraso }} día{{ actual.n_dias_atraso|pluralize }} · plazo hasta el {{ actual.fecha_limite|date:"d/m" }}</em>
+        {% else %}<em>{{ actual.fecha_programada|date:"l d \d\e F"|capfirst }} · plazo hasta el {{ actual.fecha_limite|date:"d/m" }}</em>{% endif %}
       </span>
-      <span class="cx-act-btn"><span class="cx-abrir">{% if form_actual %}{% icono "check" %}Confirmar{% else %}Ver detalle{% endif %}</span><span class="cx-cerrar">Ocultar</span>{% icono "flecha" %}</span>
+      <span class="cx-act-ver"><span class="cx-abrir">Ver cómo hacerla</span><span class="cx-cerrar">Ocultar</span>{% icono "flecha" %}</span>
     </summary>
 
     <div class="cx-act-cuerpo">
       <div class="cx-guia">
-        <p class="cx-cuando">{% icono "calendario" %}<span><b>{{ actual.fecha_programada|date:"l d \d\e F"|capfirst }}</b> · tiene plazo hasta el {{ actual.fecha_limite|date:"d/m" }}</span></p>
-
         <section class="cx-como">
           <h4>{% icono "lista" %}Cómo hacerla</h4>
           {% if act_pasos %}
@@ -57,31 +66,83 @@
           <a class="cx-como-btn" href="{% url 'consultas:nueva' %}?registro={{ actual.pk }}">{% icono "chat" %}Preguntar al agrónomo cómo hacerla</a>
           {% endif %}
         </section>
-
         {% if act_plan.insumos or act_plan.dosis %}
         <div class="cx-insumos">
           {% if act_plan.insumos %}<div><small>Insumos</small><b>{{ act_plan.insumos }}</b></div>{% endif %}
           {% if act_plan.dosis %}<div><small>Dosis</small><b>{{ act_plan.dosis }}</b></div>{% endif %}
         </div>
         {% endif %}
-
         {% if act_plan.recomendaciones %}<div class="cx-tip"><small>💡 Recomendación</small><p>{{ act_plan.recomendaciones|linebreaksbr }}</p></div>{% endif %}
         {% if act_plan.foto %}<img src="{{ act_plan.foto }}" alt="Foto de referencia de la actividad" class="cx-foto">{% endif %}
       </div>
-
-      {% if form_actual %}
-      <form method="post" action="{% url 'productor:actividad' ciclo.pk actual.pk %}" enctype="multipart/form-data" class="form cx-form" data-sin-conexion="actividad" data-volver="{% url 'productor:ciclo' ciclo.pk %}">
-        {% csrf_token %}
-        <h3>Ya la hice</h3>
-        <div class="cx-form-campos">{% include "includes/campos.html" with form=form_actual %}</div>
-        <div class="cx-form-pie">
-          <a class="cx-duda" href="{% url 'consultas:nueva' %}?registro={{ actual.pk }}">{% icono "chat" %}Tengo una duda</a>
-          <button class="btn" type="submit">{% icono "check" %}Guardar y seguir</button>
-        </div>
-      </form>
-      {% endif %}
+      {% if datos_clave %}<div class="cx-guia">{% include "productor/_datos_clave.html" with datos=datos_clave %}</div>{% endif %}
     </div>
   </details>
+
+  {% if form_actual %}
+  <div class="cx-botones">
+    <button type="button" class="cx-b-hecha" data-abrir-dialogo="dlg-hecha">{% icono "check" %}Ya la hice</button>
+    <button type="button" class="cx-b-gastos" data-abrir-dialogo="dlg-gastos">{% icono "canasta" %}Gastos de esta tarea <b data-gastos-resumen>0 Bs</b></button>
+    <a class="cx-b-duda" href="{% url 'consultas:nueva' %}?registro={{ actual.pk }}">{% icono "chat" %}Tengo una duda</a>
+  </div>
+  {% endif %}
+  </div>
+
+  {% if form_actual %}
+  {# Un solo formulario: las dos ventanas están dentro y se envían juntas. #}
+  <form method="post" action="{% url 'productor:actividad' ciclo.pk actual.pk %}" enctype="multipart/form-data" class="cx-form" data-sin-conexion="actividad" data-volver="{% url 'productor:ciclo' ciclo.pk %}">
+    {% csrf_token %}
+    <dialog class="dialogo cd-evid-dlg cx-dlg cx-dlg-form" id="dlg-hecha" aria-labelledby="dlg-hecha-tit">
+      <header class="cd-evid-cab">
+        <h2 id="dlg-hecha-tit">{% icono "check" %} Ya la hice</h2>
+        <button type="button" class="cd-evid-cerrar" data-cerrar-dialogo aria-label="Cerrar">{% icono "cerrar" %}</button>
+      </header>
+      <div class="cx-dlg-cuerpo">
+        <p class="cx-dlg-tarea">{{ actual.nombre }}</p>
+        {% if form_actual.non_field_errors %}<div class="err">{% for e in form_actual.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+        {% with f=form_actual.fecha_real %}
+        <div class="campo"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}
+          {% if f.errors %}<div class="err">{% for e in f.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}</div>
+        {% endwith %}
+        {% with f=form_actual.observacion %}
+        <div class="campo"><label for="{{ f.id_for_label }}">Observaciones <small>(opcional)</small></label>{{ f }}</div>
+        {% endwith %}
+        <div class="campo">
+          <span class="cx-lbl">Foto <small>(opcional)</small></span>
+          <label for="{{ form_actual.foto.id_for_label }}" class="ef-foto cx-foto-zona" data-fotos-zona>
+            <img alt="Foto elegida" data-foto-unica-img hidden>
+            <span class="ef-foto-vacio">{% icono "camara" %}<strong>Tomar o elegir foto</strong><small>Se ve aquí antes de guardar</small></span>
+            <span class="ef-foto-cambiar">{% icono "camara" %}Cambiar foto</span>
+          </label>
+          <input type="file" name="foto" id="{{ form_actual.foto.id_for_label }}" accept="image/*" capture="environment" data-foto-unica>
+          {% if form_actual.foto.errors %}<div class="err">{% for e in form_actual.foto.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+        </div>
+        <button type="button" class="cx-gastos-linea" data-abrir-dialogo="dlg-gastos">{% icono "canasta" %}<span>Gastos de esta tarea</span><b data-gastos-resumen>0 Bs</b>{% icono "flecha" %}</button>
+      </div>
+      <footer class="cx-dlg-pie">
+        <button type="button" class="cx-btn-sec" data-cerrar-dialogo>Cancelar</button>
+        <button class="btn" type="submit">{% icono "check" %}Guardar y seguir</button>
+      </footer>
+    </dialog>
+
+    <dialog class="dialogo cd-evid-dlg cx-dlg cx-dlg-form" id="dlg-gastos" aria-labelledby="dlg-gastos-tit">
+      <header class="cd-evid-cab">
+        <h2 id="dlg-gastos-tit">{% icono "canasta" %} Gastos de esta tarea</h2>
+        <button type="button" class="cd-evid-cerrar" data-cerrar-dialogo aria-label="Cerrar">{% icono "cerrar" %}</button>
+      </header>
+      <div class="cx-dlg-cuerpo">
+        <p class="cx-dlg-tarea">{{ actual.nombre }}</p>
+        {% include "productor/_gastos.html" with formulario=form_actual %}
+        <p class="cx-dlg-nota">Los gastos se guardan cuando confirma la tarea con «Ya la hice».</p>
+      </div>
+      <footer class="cx-dlg-pie">
+        <button type="button" class="cx-btn-sec" data-cerrar-dialogo>Listo</button>
+        <button type="button" class="btn" data-abrir-dialogo="dlg-hecha">{% icono "check" %}Ya la hice</button>
+      </footer>
+    </dialog>
+  </form>
+  {% if form_actual.errors %}<script>(function () { var d = document.getElementById("dlg-hecha"); if (d && d.showModal) d.showModal(); })();</script>{% endif %}
+  {% endif %}
 
   {% if etapa_actual %}
   <dialog class="dialogo cd-evid-dlg cx-dlg" id="dlg-etapa" aria-labelledby="dlg-etapa-tit">
@@ -89,12 +150,13 @@
       <h2 id="dlg-etapa-tit">{% icono "lista" %} {{ etapa_actual.nombre }} <small>{{ etapa_actual.hechas }}/{{ etapa_actual.total }}</small></h2>
       <button type="button" class="cd-evid-cerrar" data-cerrar-dialogo aria-label="Cerrar">{% icono "cerrar" %}</button>
     </header>
+    <p class="cx-etapa-gasto">{% icono "canasta" %}Gastado en esta etapa: <b>{{ etapa_actual.gasto|floatformat:"-2" }} Bs</b></p>
     <ul class="cx-tareas">
       {% for r in etapa_actual.registros %}
       <li><a class="cx-tarea {{ r.estado_hoy }}{% if r.pk == actual.pk %} actual{% endif %}" href="{% url 'productor:actividad' ciclo.pk r.pk %}">
         <span class="cx-tarea-ico">{% if r.confirmada %}✓{% elif r.estado_hoy == 'atrasada' %}!{% else %}{{ forloop.counter }}{% endif %}</span>
         <span class="cx-tarea-txt"><strong>{{ r.nombre }}</strong>
-          <small>{% if r.confirmada %}Hecha el {{ r.fecha_real|date:"d/m/Y" }}{% elif r.estado_hoy == 'atrasada' %}Atrasada {{ r.dias_atraso }} días{% else %}{{ r.fecha_programada|date:"D d/m" }}{% endif %}</small></span>
+          <small>{% if r.confirmada %}Hecha el {{ r.fecha_real|date:"d/m/Y" }}{% if r.gasto_bs %} · {{ r.gasto_bs|floatformat:"-2" }} Bs{% endif %}{% elif r.estado_hoy == 'atrasada' %}Atrasada {{ r.dias_atraso }} días{% else %}{{ r.fecha_programada|date:"D d/m" }}{% endif %}</small></span>
         {% if r.pk == actual.pk %}<span class="cx-tarea-ahora">Ahora</span>{% else %}{% icono "flecha" %}{% endif %}
       </a></li>
       {% endfor %}
@@ -125,18 +187,6 @@
 {% endif %}
 
 
-{% if es_dueno and ciclo.estado == 'activo' %}
-<details class="cx-mas">
-  <summary>Más opciones</summary>
-  <div class="cx-mas-lista">
-    <a href="{% url 'productor:cosecha' ciclo.pk %}">{% icono "canasta" %}Registrar cosecha</a>
-    <a href="{% url 'consultas:nueva' %}?ciclo={{ ciclo.pk }}">{% icono "chat" %}Consultar al agrónomo</a>
-    <a href="{% url 'enfermedades:diagnosticar' %}?cultivo={{ ciclo.cultivo.slug }}">{% icono "lupa" %}Analizar foto de {{ ciclo.cultivo|lower }}</a>
-    <form method="post" action="{% url 'productor:cancelar' ciclo.pk %}" data-confirmar="¿Cancelar este ciclo?" data-confirmar-detalle="Úselo si se perdió el cultivo. El ciclo deja de estar en curso y pasa a su historial." data-confirmar-boton="Sí, cancelar ciclo" data-confirmar-peligro>
-      {% csrf_token %}<button class="peligro" type="submit">{% icono "cerrar" %}Cancelar este ciclo</button>
-    </form>
-  </div>
-</details>
-{% endif %}
 </div>
+<script src="{% static 'js/fotos-previa.js' %}?v=2"></script>
 {% endblock %}

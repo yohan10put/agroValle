@@ -18,11 +18,14 @@
   </dl>
 </div>
 
+{% include "productor/_datos_clave.html" with datos=datos_clave %}
+
 {% if reg.confirmada %}
 <div class="tarjeta">
   <h3>✓ Hecha el {{ reg.fecha_real|date:"d/m/Y" }}</h3>
   {% if reg.observacion %}<p>{{ reg.observacion|linebreaksbr }}</p>{% endif %}
-  {% if reg.gasto_bs %}<p>Gasto: {{ reg.gasto_bs }} Bs</p>{% endif %}
+  {% for g in reg.gastos.all %}{% if forloop.first %}<ul class="gx-resumen">{% endif %}<li>{{ g.concepto }} · {{ g.cantidad|floatformat:"-2" }} × {{ g.costo_unitario|floatformat:"-2" }} Bs<b>{{ g.total|floatformat:"-2" }} Bs</b></li>{% if forloop.last %}</ul>{% endif %}{% endfor %}
+  {% if reg.gasto_bs %}<p><strong>Gasto total: {{ reg.gasto_bs|floatformat:"-2" }} Bs</strong></p>{% endif %}
   {% if reg.foto %}<img src="{{ reg.foto.url }}" alt="Foto del productor" class="foto-reg">{% endif %}
 </div>
 {% endif %}
@@ -32,6 +35,7 @@
 <form method="post" enctype="multipart/form-data" class="form tarjeta" data-sin-conexion="actividad" data-volver="{% url 'productor:ciclo' ciclo.pk %}">
   {% csrf_token %}
   {% include "includes/campos.html" %}
+  {% include "productor/_gastos.html" with formulario=form %}
   <button class="btn bloque grande" type="submit">{% if reg.confirmada %}Guardar cambios{% else %}{% icono "check" %} Confirmar actividad{% endif %}</button>
 </form>
 <p class="sec centro">¿Sin señal? Puede confirmar igual: se guarda en su teléfono y se envía cuando vuelva la señal.</p>

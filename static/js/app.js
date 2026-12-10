@@ -116,7 +116,10 @@
         var rol = abrir.getAttribute("data-rol");
         var opcion = rol && d.querySelector("#rol-" + rol);
         if (opcion) opcion.checked = true;
-        d.showModal();
+        // Si el botón está dentro de otra ventana abierta, se cierra esa primero.
+        var dentro = abrir.closest("dialog[open]");
+        if (dentro && dentro !== d) dentro.close();
+        if (!d.open) d.showModal();
       }
       return;
     }
@@ -1060,4 +1063,57 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") cerrar(); });
   window.addEventListener("resize", cerrar);
   document.addEventListener("htmx:beforeRequest", cerrar);
+})();
+
+/* Gastos de una actividad: «Agregar gasto», quitar filas y sumar el total. */
+(function () {
+  "use strict";
+  function num(v) { var n = parseFloat(String(v || "").replace(",", ".")); return isNaN(n) ? 0 : n; }
+  function fmt(n) { return n.toLocaleString("es-BO", { maximumFractionDigits: 2 }); }
+  function sumar(caja) {
+    var total = 0;
+    caja.querySelectorAll(".gx-filas .gx-fila").forEach(function (f) {
+      var cant = f.querySelector("[name=gasto_cantidad]").value;
+      var sub = (cant.trim() === "" ? 1 : num(cant)) * num(f.querySelector("[name=gasto_costo]").value);
+      total += sub;
+      f.querySelector("[data-gastos-sub]").textContent = fmt(sub) + " Bs";
+    });
+    var t = caja.querySelector("[data-gastos-total]");
+    if (t) t.textContent = fmt(total);
+    var n = caja.querySelectorAll(".gx-filas .gx-fila").length;
+    // Botones "Gastos de esta tarea" de la página: muestran el total.
+    document.querySelectorAll("[data-gastos-resumen]").forEach(function (r) {
+      r.textContent = n ? fmt(total) + " Bs" : "Agregar";
+    });
+    var vacio = caja.querySelector("[data-gastos-vacio]");
+    var hay = !!caja.querySelector(".gx-filas .gx-fila");
+    if (vacio) vacio.hidden = hay;
+    caja.classList.toggle("con-filas", hay);
+  }
+  function iniciar() { document.querySelectorAll("[data-gastos]").forEach(sumar); }
+  document.addEventListener("click", function (e) {
+    var add = e.target.closest && e.target.closest("[data-gastos-agregar]");
+    if (add) {
+      var caja = add.closest("[data-gastos]");
+      var molde = caja.querySelector("template[data-gastos-molde]");
+      var fila = molde.content.firstElementChild.cloneNode(true);
+      caja.querySelector("[data-gastos-filas]").appendChild(fila);
+      fila.querySelector("[name=gasto_concepto]").focus();
+      sumar(caja);
+      return;
+    }
+    var quitar = e.target.closest && e.target.closest("[data-gastos-quitar]");
+    if (quitar) {
+      var c = quitar.closest("[data-gastos]");
+      quitar.closest(".gx-fila").remove();
+      sumar(c);
+    }
+  });
+  document.addEventListener("input", function (e) {
+    var caja = e.target.closest && e.target.closest("[data-gastos]");
+    if (caja) sumar(caja);
+  });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
+  document.addEventListener("htmx:afterSettle", iniciar);
 })();

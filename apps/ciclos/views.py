@@ -17,6 +17,7 @@ from apps.cuentas.models import Usuario
 from apps.cuentas.permisos import puede_ver_productor, rol_requerido, solo_productor
 
 from .forms import ConfirmarActividadForm, CosechaForm, EmpezarCicloForm, ParcelaForm
+from .guia import datos_clave
 from .models import CicloCultivo, Parcela, RegistroActividad, hoy
 
 
@@ -154,6 +155,7 @@ def ciclo(request, pk):
         e["pct"] = round((hechas / tot) * 100) if tot else 0
         e["atrasadas"] = sum(1 for r in e["registros"] if r.estado_hoy == "atrasada")
         e["completada"] = tot > 0 and hechas == tot
+        e["gasto"] = sum((r.gasto_bs or 0) for r in e["registros"])
         if e["completada"]:
             e["estado_nodo"] = "hecha"
         elif e["atrasadas"]:
@@ -193,6 +195,7 @@ def ciclo(request, pk):
             if not act_plan.get(campo) and cat is not None:
                 act_plan[campo] = getattr(cat, campo)
     act_pasos = _pasos(act_plan.get("descripcion", ""))
+    datos = datos_clave(c.cultivo.slug, actual.nombre) if actual else None
     form_actual = (
         ConfirmarActividadForm(instance=actual)
         if actual and es_dueno and c.estado == CicloCultivo.Estado.ACTIVO
@@ -227,6 +230,7 @@ def ciclo(request, pk):
             "n_pendientes": len(pendientes),
             "act_plan": act_plan,
             "act_pasos": act_pasos,
+            "datos_clave": datos,
             "form_actual": form_actual,
             "etapa_actual": etapa_actual,
         },
@@ -258,6 +262,7 @@ def actividad(request, pk, rid):
                 reg = form.save(commit=False)
                 reg.confirmado_en = timezone.now()
                 reg.save()
+                form.guardar_gastos(reg)
                 movidas = c.recalcular_fechas()
             texto = "Actividad confirmada." if era_nueva else "Registro corregido."
             if tarde and movidas:
@@ -268,7 +273,13 @@ def actividad(request, pk, rid):
     return render(
         request,
         "productor/actividad.html",
-        {"ciclo": c, "reg": reg, "act": c.actividad_plan(reg.actividad_id) or {}, "form": form},
+        {
+            "ciclo": c,
+            "reg": reg,
+            "act": c.actividad_plan(reg.actividad_id) or {},
+            "form": form,
+            "datos_clave": datos_clave(c.cultivo.slug, reg.nombre),
+        },
     )
 
 

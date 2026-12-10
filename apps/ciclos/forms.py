@@ -1,4 +1,6 @@
 from datetime import timedelta
+from decimal import Decimal, InvalidOperation
+from itertools import zip_longest
 
 from django import forms
 
@@ -65,15 +67,46 @@ class EmpezarCicloForm(forms.ModelForm):
         return datos
 
 
+def leer_gastos(datos):
+    """Lee las filas de gastos enviadas (gasto_concepto[], gasto_cantidad[], gasto_costo[]).
+
+    Devuelve (filas, errores). Cada fila es (concepto, cantidad, costo por unidad).
+    Las filas vacías se ignoran.
+    """
+    filas, errores = [], []
+    columnas = zip_longest(
+        datos.getlist("gasto_concepto"), datos.getlist("gasto_cantidad"), datos.getlist("gasto_costo"), fillvalue=""
+    )
+    for n, (concepto, cantidad, costo) in enumerate(columnas, start=1):
+        concepto, cantidad, costo = concepto.strip(), cantidad.strip().replace(",", "."), costo.strip().replace(",", ".")
+        if not concepto and not costo:
+            continue
+        if not concepto:
+            errores.append(f"Gasto {n}: escriba en qué gastó.")
+            continue
+        try:
+            cant = Decimal(cantidad or "1")
+            cos = Decimal(costo)
+        except InvalidOperation:
+            errores.append(f"Gasto {n} ({concepto}): la cantidad y el costo deben ser números.")
+            continue
+        if not (0 < cant < 1_000_000) or not (0 <= cos < 10_000_000):
+            errores.append(f"Gasto {n} ({concepto}): revise la cantidad y el costo.")
+            continue
+        filas.append((concepto[:80], cant.quantize(Decimal("0.01")), cos.quantize(Decimal("0.01"))))
+    return filas, errores
+
+
 class ConfirmarActividadForm(forms.ModelForm):
+    """Confirmar una actividad. Los gastos van aparte, fila por fila (ver leer_gastos)."""
+
     class Meta:
         model = RegistroActividad
-        fields = ["fecha_real", "observacion", "gasto_bs", "foto"]
+        fields = ["fecha_real", "observacion", "foto"]
         labels = {"fecha_real": "¿Qué día la hizo?"}
         widgets = {
             "fecha_real": FECHA,
-            "observacion": forms.Textarea(attrs={"rows": 3, "placeholder": "¿Cómo le fue? ¿Algo raro en el cultivo?"}),
-            "gasto_bs": forms.NumberInput(attrs={"step": "0.5", "inputmode": "decimal"}),
+            "observacion": forms.Textarea(attrs={"rows": 2, "placeholder": "¿Cómo le fue? ¿Algo raro en el cultivo?"}),
             "foto": forms.ClearableFileInput(attrs={"accept": "image/*", "capture": "environment"}),
         }
 
@@ -82,6 +115,21 @@ class ConfirmarActividadForm(forms.ModelForm):
         self.fields["fecha_real"].required = True
         if not self.instance.fecha_real:
             self.initial["fecha_real"] = hoy()
+        self.gastos = []
+
+    def filas_gastos(self):
+        """Filas para mostrar en el formulario: lo enviado, lo guardado o el gasto antiguo."""
+        if self.is_bound:
+            return [{"concepto": c, "cantidad": a, "costo": b} for c, a, b in leer_gastos(self.data)[0]]
+        if self.instance.pk:
+            filas = [
+                {"concepto": g.concepto, "cantidad": g.cantidad, "costo": g.costo_unitario}
+                for g in self.instance.gastos.all()
+            ]
+            if not filas and self.instance.gasto_bs:
+                filas = [{"concepto": "Gasto", "cantidad": 1, "costo": self.instance.gasto_bs}]
+            return filas
+        return []
 
     def clean_fecha_real(self):
         fecha = self.cleaned_data["fecha_real"]
@@ -90,6 +138,25 @@ class ConfirmarActividadForm(forms.ModelForm):
         if fecha < self.instance.ciclo.fecha_inicio - timedelta(days=60):
             raise forms.ValidationError("La fecha es muy anterior al inicio del ciclo.")
         return fecha
+
+    def clean(self):
+        datos = super().clean()
+        self.gastos, errores = leer_gastos(self.data)
+        for e in errores:
+            self.add_error(None, e)
+        return datos
+
+    def guardar_gastos(self, registro):
+        """Reemplaza los gastos del registro y deja el total en gasto_bs (lo usan los reportes)."""
+        from .models import GastoActividad
+
+        registro.gastos.all().delete()
+        GastoActividad.objects.bulk_create(
+            [GastoActividad(registro=registro, concepto=c, cantidad=a, costo_unitario=b) for c, a, b in self.gastos]
+        )
+        total = sum((a * b for _, a, b in self.gastos), Decimal("0"))
+        registro.gasto_bs = total if self.gastos else None
+        registro.save(update_fields=["gasto_bs"])
 
 
 class CosechaForm(forms.ModelForm):
