@@ -4,7 +4,7 @@
 <header class="cab-foto"><h1>Mis ciclos</h1></header>
 {% for c in ciclos %}
 <a class="tarjeta" href="{% url 'productor:ciclo' c.pk %}">
-  <div class="fila"><strong>{{ c.cultivo|emoji }} {{ c.cultivo }}</strong>
+  <div class="fila"><strong>{% cultivo_mini c.cultivo %} {{ c.cultivo }}</strong>
     <span class="etq {% if c.estado == 'cancelado' %}gris{% elif c.estado == 'activo' %}azul{% endif %}">{{ c.get_estado_display }}</span></div>
   <small class="sec">{{ c.parcela.nombre }} · {{ c.fecha_inicio|date:"d/m/Y" }}
     {% if c.rendimiento_kg %} · {{ c.rendimiento_kg|floatformat:0|intcomma }} kg{% endif %}</small>

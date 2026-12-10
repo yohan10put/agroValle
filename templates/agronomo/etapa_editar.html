@@ -6,7 +6,7 @@
 <p class="volver"><a href="{% url 'agronomo:etapa_ver' cultivo.pk etapa.pk %}">{% icono "atras" %}Volver</a></p>
 
 <header class="ce-cab">
-  <span class="ce-cab-ico" aria-hidden="true">{{ cultivo|emoji }}</span>
+  <span class="ce-cab-ico" aria-hidden="true">{% cultivo_mini cultivo "llena" %}</span>
   <div>
     <h1>Editar etapa</h1>
     <p>{{ cultivo.nombre }} · {{ etapa.nombre }}. Al guardar, el cultivo vuelve a borrador hasta que el administrador lo publique.</p>

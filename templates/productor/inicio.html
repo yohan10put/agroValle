@@ -40,7 +40,8 @@
       {% for r in por_hacer|slice:":5" %}
       <a class="pi-tarea {{ r.estado_hoy }}" href="{% url 'productor:actividad' r.ciclo_id r.pk %}">
         <span class="pi-tarea-dia"><b>{{ r.fecha_programada|date:"d" }}</b>{{ r.fecha_programada|date:"M" }}</span>
-        <span class="pi-tarea-txt"><strong>{{ r.nombre }}</strong><small>{{ r.ciclo.cultivo|emoji }} {{ r.ciclo.cultivo }} · {{ r.ciclo.parcela.nombre }}</small></span>
+        {% foto_etapa r.ciclo.cultivo r.etapa_orden as src %}{% if src %}<img class="pi-tarea-foto" src="{{ src }}" alt="" loading="lazy">{% endif %}
+        <span class="pi-tarea-txt"><strong>{{ r.nombre }}</strong><small>{% cultivo_mini r.ciclo.cultivo %} {{ r.ciclo.cultivo }} · {{ r.ciclo.parcela.nombre }}</small></span>
         {% if r.estado_hoy == 'atrasada' %}<span class="pi-etq rojo">Atrasada</span>{% elif r.fecha_programada == hoy %}<span class="pi-etq">Hoy</span>{% endif %}
       </a>
       {% empty %}
@@ -54,7 +55,7 @@
       <h2>Mis cultivos</h2>
       {% for c in ciclos %}
       <a class="pi-cultivo" href="{% url 'productor:ciclo' c.pk %}">
-        <span class="pi-cultivo-ico" aria-hidden="true">{{ c.cultivo|emoji }}</span>
+        <span class="pi-cultivo-ico" aria-hidden="true">{% cultivo_mini c.cultivo "llena" %}</span>
         <span class="pi-cultivo-txt">
           <strong>{{ c.cultivo }} <small>· {{ c.parcela.nombre }}</small></strong>
           <span class="pi-barra" aria-hidden="true"><i style="width:{{ c.pct }}%"></i></span>

@@ -38,7 +38,7 @@
     <li class="dash-tarjeta cul-card" data-estado="{{ c.estado }}" data-nombre="{{ c.nombre|lower }}">
       <a class="cul-enlace" href="{% url 'agronomo:cultivo' c.pk %}">
         <div class="cul-top">
-          <span class="cul-ico" aria-hidden="true">{{ c|emoji }}</span>
+          <span class="cul-ico" aria-hidden="true">{% cultivo_mini c "llena" %}</span>
           <div class="cul-nombre">
             <strong>{{ c.nombre|capfirst }}</strong>
             <small>{{ c.get_tipo_inicio_display }} · {% if c.version %}{% if c.estado == 'publicado' %}Versión {{ c.version }}{% else %}Activa v{{ c.version }}{% endif %}{% else %}Nunca publicado{% endif %}</small>

@@ -6,7 +6,7 @@
 <p class="volver"><a href="{% url 'agronomo:cultivo' cultivo.pk %}">{% icono "atras" %}Volver</a></p>
 
 <header class="ce-cab">
-  <span class="ce-cab-ico" aria-hidden="true">{{ cultivo|emoji }}</span>
+  <span class="ce-cab-ico" aria-hidden="true">{% cultivo_mini cultivo "llena" %}</span>
   <div>
     <h1>Etapas de {{ cultivo.nombre }}</h1>
     <p>Agregue las etapas en el orden en que ocurren, con lo importante de cada una y una imagen. Puede agregar todas las que necesite.</p>
@@ -18,7 +18,7 @@
 <ol class="ce-lista" aria-label="Etapas agregadas">
   {% for e in etapas %}
   <li class="ce-etapa{% if editando and editando.pk == e.pk %} editando{% endif %}" id="etapa-{{ e.pk }}">
-    <span class="ce-img">{% if e.imagen %}<img src="{{ e.imagen.url }}" alt="" loading="lazy">{% else %}{% icono "brote" %}{% endif %}</span>
+    <span class="ce-img">{% with src=e|etapa_foto %}{% if src %}<img src="{{ src }}" alt="" loading="lazy">{% else %}{% icono "brote" %}{% endif %}{% endwith %}</span>
     <div class="ce-etapa-txt">
       <strong><span class="ce-num">{{ forloop.counter }}</span>{{ e.nombre }}</strong>
       {% if e.descripcion %}<p>{{ e.descripcion|truncatechars:140 }}</p>{% else %}<p class="ce-falta">Sin información todavía.</p>{% endif %}

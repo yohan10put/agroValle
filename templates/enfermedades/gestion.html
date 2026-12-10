@@ -68,7 +68,7 @@
     </div>
     <div class="enf-cuerpo">
       <div class="enf-etiquetas">
-        <span class="etq azul">{{ e.cultivo|emoji }} {{ e.cultivo.nombre|capfirst }}</span>
+        <span class="etq azul">{% cultivo_mini e.cultivo %} {{ e.cultivo.nombre|capfirst }}</span>
         <span class="etq {{ e.gravedad_clase }}">Gravedad {{ e.get_gravedad_display|lower }}</span>
         {% if not e.activa %}<span class="etq eg-etq-oculta">Oculta</span>{% endif %}
       </div>

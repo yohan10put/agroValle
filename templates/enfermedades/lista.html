@@ -23,7 +23,7 @@
   <nav class="filtros-chip" aria-label="Filtrar por cultivo">
     <a href="{% url 'enfermedades:lista' %}{% if tipo_elegido or texto %}?{% if tipo_elegido %}tipo={{ tipo_elegido }}{% endif %}{% if texto %}{% if tipo_elegido %}&{% endif %}q={{ texto|urlencode }}{% endif %}{% endif %}" {% if not cultivo_elegido %}aria-current="true"{% endif %}>Todos</a>
     {% for c in cultivos %}
-    <a href="{% url 'enfermedades:lista' %}?cultivo={{ c.slug }}{% if tipo_elegido %}&tipo={{ tipo_elegido }}{% endif %}{% if texto %}&q={{ texto|urlencode }}{% endif %}" {% if cultivo_elegido == c.slug %}aria-current="true"{% endif %}>{{ c|emoji }} {{ c.nombre }}</a>
+    <a href="{% url 'enfermedades:lista' %}?cultivo={{ c.slug }}{% if tipo_elegido %}&tipo={{ tipo_elegido }}{% endif %}{% if texto %}&q={{ texto|urlencode }}{% endif %}" {% if cultivo_elegido == c.slug %}aria-current="true"{% endif %}>{% cultivo_mini c %} {{ c.nombre }}</a>
     {% endfor %}
     {% if hay_filtros %}<a class="chip-limpiar" href="{% url 'enfermedades:lista' %}">✕ Quitar filtros</a>{% endif %}
   </nav>
@@ -41,7 +41,7 @@
       </div>
       <div class="enf-cuerpo">
         <div class="enf-etiquetas">
-          <span class="etq azul">{{ e.cultivo|emoji }} {{ e.cultivo.nombre }}</span>
+          <span class="etq azul">{% cultivo_mini e.cultivo %} {{ e.cultivo.nombre }}</span>
           <span class="etq {{ e.gravedad_clase }}">Gravedad {{ e.get_gravedad_display|lower }}</span>
         </div>
         <h2>{{ e.nombre }}</h2>

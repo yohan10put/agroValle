@@ -108,7 +108,7 @@
         <dl class="cd-dl">
           <div><dt>Productor/a</dt><dd>{% if not es_productor %}<a href="{% url 'agronomo:productor' p.pk %}">{{ p.get_full_name|default:p.username }}</a>{% else %}{{ p.get_full_name|default:p.username }}{% endif %}</dd></div>
           <div><dt>Comunidad</dt><dd>{{ p.comunidad.nombre|default:"—" }}</dd></div>
-          <div><dt>Cultivo afectado</dt><dd>{% if c.ciclo %}<a class="cd-cultivo" href="{% url 'productor:ciclo' c.ciclo_id %}">{{ c.ciclo.cultivo|emoji }} {{ c.ciclo.cultivo }}</a>{% else %}<span class="sec">Tema general</span>{% endif %}</dd></div>
+          <div><dt>Cultivo afectado</dt><dd>{% if c.ciclo %}<a class="cd-cultivo" href="{% url 'productor:ciclo' c.ciclo_id %}">{% cultivo_mini c.ciclo.cultivo %} {{ c.ciclo.cultivo }}</a>{% else %}<span class="sec">Tema general</span>{% endif %}</dd></div>
           {% if c.registro %}<div><dt>Actividad</dt><dd>{{ c.registro.nombre }}</dd></div>{% endif %}
           <div><dt>Atendido por</dt><dd>{{ c.agronomo|default:"Sin asignar (la toma quien responda)" }}</dd></div>
           <div><dt>Consulta</dt><dd>Consulta #{{ c.pk }} · {{ mensajes|length }} mensaje{{ mensajes|length|pluralize }}</dd></div>

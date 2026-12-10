@@ -6,9 +6,9 @@
 <p class="volver"><a href="{% url 'agronomo:cultivo' cultivo.pk %}">{% icono "atras" %}Volver</a></p>
 
 <section class="ve-cab">
-  <div class="ve-img">{% if etapa.imagen %}<img src="{{ etapa.imagen.url }}" alt="Imagen de la etapa {{ etapa.nombre }}">{% else %}{% icono "brote" %}{% endif %}</div>
+  <div class="ve-img">{% with src=etapa|etapa_foto %}{% if src %}<img src="{{ src }}" alt="Imagen de la etapa {{ etapa.nombre }}">{% else %}{% icono "brote" %}{% endif %}{% endwith %}</div>
   <div class="ve-txt">
-    <span class="ve-cultivo">{{ cultivo|emoji }} {{ cultivo.nombre }} · etapa {{ numero }} de {{ total }}</span>
+    <span class="ve-cultivo">{% cultivo_mini cultivo %} {{ cultivo.nombre }} · etapa {{ numero }} de {{ total }}</span>
     <h1><span class="ce-num grande">{{ numero }}</span>{{ etapa.nombre }}</h1>
     <p class="etapa-tiempo">{% if etapa.duracion_dias %}<span class="etq azul">Dura {{ etapa.duracion_dias }} día{{ etapa.duracion_dias|pluralize }}</span>{% if etapa.margen_dias %}<span class="etq gris">+{{ etapa.margen_dias }} día{{ etapa.margen_dias|pluralize }} si se atrasa</span>{% endif %}{% else %}<span class="etq ambar">Falta la duración{% if not user.es_admin %}: edite la etapa{% endif %}</span>{% endif %}</p>
     {% if etapa.descripcion %}<div class="ve-info">{{ etapa.descripcion }}</div>

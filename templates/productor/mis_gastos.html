@@ -28,7 +28,7 @@
     <li id="ciclo-{{ c.pk }}">
       <details class="gc-etapa mg-siembra"{% if abierto == c.pk %} open{% endif %}>
         <summary>
-          <span class="gc-etapa-nom"><strong>{{ c.cultivo|emoji }} {{ c.cultivo }}{% if c.variedad %} · {{ c.variedad }}{% endif %}</strong>
+          <span class="gc-etapa-nom"><strong>{% cultivo_mini c.cultivo %} {{ c.cultivo }}{% if c.variedad %} · {{ c.variedad }}{% endif %}</strong>
             <small>Sembrado el {{ c.fecha_inicio|date:"d/m/Y" }} · {{ c.get_estado_display|lower }} · {% if s.gastos %}{{ s.gastos|length }} gasto{{ s.gastos|length|pluralize }}{% else %}sin gastos{% endif %}</small></span>
           <b class="gc-monto">{% if s.total %}{{ s.total|floatformat:"-2"|intcomma }} Bs{% else %}—{% endif %}</b>
           <span class="mg-ver">{% icono "flecha" %}<span class="mg-ver-txt"><span class="mg-ver-a">Ver por etapa</span><span class="mg-ver-c">Ocultar</span></span></span>
@@ -37,7 +37,7 @@
           {% for e in s.etapas %}
           <li class="mg-etapa{% if not e.gastos %} vacia{% endif %}">
             <div class="mg-etapa-cab">
-              <span class="mg-etapa-n">{{ forloop.counter }}</span>
+              {% foto_etapa c.cultivo e.orden as src %}<span class="et-foto">{% if src %}<img src="{{ src }}" alt="" loading="lazy">{% endif %}<i class="gce-num">{{ forloop.counter }}</i></span>
               <span class="mg-etapa-nom"><strong>{{ e.nombre }}</strong><small>{% if e.gastos %}{{ e.gastos|length }} gasto{{ e.gastos|length|pluralize }}{% else %}Sin gastos{% endif %}</small></span>
               <span class="gc-barra" aria-hidden="true"><i style="width: {{ e.pct }}%"></i></span>
               <b>{% if e.total %}{{ e.total|floatformat:"-2"|intcomma }} Bs{% else %}—{% endif %}</b>

@@ -6,7 +6,7 @@
 <p class="volver"><a href="{% url 'productor:ciclo' ciclo.pk %}">{% icono "atras" %}Volver al cultivo</a></p>
 
 <header class="gc-cab">
-  <span class="gc-emoji" aria-hidden="true">{{ ciclo.cultivo|emoji }}</span>
+  <span class="gc-emoji" aria-hidden="true">{% cultivo_mini ciclo.cultivo "llena" %}</span>
   <div>
     <h1>Gastos del cultivo</h1>
     <small>{{ ciclo.cultivo }} · {{ ciclo.parcela.nombre }} · {{ ciclo.superficie_ha }} ha · {{ ciclo.get_estado_display|lower }}</small>
@@ -28,7 +28,7 @@
     <li>
       <details class="gc-etapa"{% if e.gastos %} open{% else %} data-vacia{% endif %}>
         <summary>
-          <span class="gc-etapa-nom"><strong>{{ e.nombre }}</strong><small>{% if e.gastos %}{{ e.gastos|length }} gasto{{ e.gastos|length|pluralize }}{% else %}Sin gastos{% endif %}</small></span>
+          <span class="gc-etapa-nom gc-etapa-con-foto">{% foto_etapa ciclo.cultivo e.orden as src %}<span class="et-foto">{% if src %}<img src="{{ src }}" alt="" loading="lazy">{% endif %}<i class="gce-num">{{ forloop.counter }}</i></span><span><strong>{{ e.nombre }}</strong><small>{% if e.gastos %}{{ e.gastos|length }} gasto{{ e.gastos|length|pluralize }}{% else %}Sin gastos{% endif %}</small></span></span>
           <span class="gc-barra" aria-hidden="true"><i style="width: {{ e.pct }}%"></i></span>
           <b class="gc-monto">{% if e.monto %}{{ e.monto|floatformat:"-2"|intcomma }} Bs{% else %}—{% endif %}</b>
         </summary>

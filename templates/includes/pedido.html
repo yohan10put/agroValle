@@ -3,7 +3,7 @@
 {# con cuenta; sin cuenta, pide entrar.                                                                       #}
 <article class="oferta oferta-pedido" data-cultivo="{{ p.cultivo.slug }}">
   <div class="oferta-cab">
-    <span class="oferta-foto" aria-hidden="true">{% with src=p.cultivo|cultivo_img %}{% if src %}<img src="{{ src }}" alt="" width="40" height="40">{% else %}{{ p.cultivo|emoji }}{% endif %}{% endwith %}</span>
+    <span class="oferta-foto" aria-hidden="true">{% cultivo_mini p.cultivo "llena" %}</span>
     <div>
       <h3>{{ p.cultivo.nombre }}</h3>
       <span class="estado-busca">Busca · {{ p.get_plazo_display }}</span>

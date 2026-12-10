@@ -37,7 +37,7 @@
     {% for c in cultivos %}
     <button type="button" class="portada-opcion" data-cultivo="{{ forloop.counter0 }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"
             style="--i: {{ forloop.counter0 }}; --n: {{ cultivos|length }}">
-      {% with src=c|cultivo_img %}{% if src %}<img src="{{ src }}" alt="" width="40" height="40">{% else %}<span aria-hidden="true">{{ c|emoji }}</span>{% endif %}{% endwith %}
+      {% cultivo_mini c %}
       <span class="visualmente-oculto">{{ c.nombre }}</span>
     </button>
     {% endfor %}

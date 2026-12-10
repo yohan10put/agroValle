@@ -156,3 +156,52 @@ def cultivo_figura(cultivo, perezosa=True):
         '<span class="sombra-suelo" aria-hidden="true"></span>',
         emoji(cultivo),
     )
+
+
+# --- Fotos del cultivo y de sus etapas en todo el sistema ---------------------------------
+
+
+def _foto_etapa_estatica(slug, orden):
+    ruta = f"img/etapas/{slug}/{orden}.webp"
+    return static(ruta) if slug and orden and finders.find(ruta) else ""
+
+
+@register.filter
+def cultivo_foto(cultivo):
+    """URL de la mejor imagen del cultivo: foto subida → foto del sistema → ilustración → ""."""
+    if not cultivo:
+        return ""
+    imagen = getattr(cultivo, "imagen", None)
+    if imagen:
+        return imagen.url
+    slug = getattr(cultivo, "slug", "")
+    return _foto_estatica(slug) or (static(f"img/cultivos/{slug}.svg") if slug in ILUSTRADOS else "")
+
+
+@register.simple_tag
+def cultivo_mini(cultivo, clase=""):
+    """Foto pequeña del cultivo para poner junto a su nombre (o el emoji si no tiene foto)."""
+    src = cultivo_foto(cultivo)
+    if src:
+        return format_html('<img class="cul-mini {}" src="{}" alt="" loading="lazy">', clase, src)
+    return format_html('<span class="cul-mini-emoji {}" aria-hidden="true">{}</span>', clase, emoji(cultivo))
+
+
+@register.filter
+def etapa_foto(etapa):
+    """URL de la imagen de una etapa del catálogo: la subida → la del sistema → la del cultivo."""
+    if getattr(etapa, "imagen", None):
+        return etapa.imagen.url
+    cultivo = getattr(etapa, "cultivo", None)
+    return _foto_etapa_estatica(getattr(cultivo, "slug", ""), getattr(etapa, "orden", 0)) or cultivo_foto(cultivo)
+
+
+@register.simple_tag
+def foto_etapa(cultivo, orden):
+    """URL de la imagen de la etapa `orden` de un cultivo (para etapas copiadas en un ciclo)."""
+    if not cultivo:
+        return ""
+    cache = getattr(cultivo, "_fotos_etapas", None)
+    if cache is None:
+        cache = cultivo._fotos_etapas = imagenes_etapas(cultivo)
+    return cache.get(orden) or cultivo_foto(cultivo)

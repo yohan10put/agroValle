@@ -20,7 +20,7 @@
     {% if not foto_portada and foto_cultivo %}<img class="cx-portada-fruto" src="{{ foto_cultivo }}" alt="">{% endif %}
     <div class="cx-portada-txt">
       {% if etapa_vista %}<span class="cx-portada-etapa">Etapa {{ etapa_vista.orden }} de {{ etapas|length }} · {{ etapa_vista.nombre }}</span>{% endif %}
-      <h1>{{ ciclo.cultivo|emoji }} {{ ciclo.cultivo }}{% if ciclo.variedad %} <small>· {{ ciclo.variedad }}</small>{% endif %}</h1>
+      <h1>{% cultivo_mini ciclo.cultivo %} {{ ciclo.cultivo }}{% if ciclo.variedad %} <small>· {{ ciclo.variedad }}</small>{% endif %}</h1>
       <p>{{ ciclo.parcela.nombre }} · {{ ciclo.superficie_ha }} ha{% if cosecha_estimada %} · cosecha en {{ cosecha_estimada|date:"F" }}{% endif %}</p>
     </div>
     <div class="cx-anillo" style="--p: {{ pct }}" role="img" aria-label="Avance {{ pct }} por ciento">
@@ -230,7 +230,7 @@
       {% for e in gastos_etapas %}
       <li class="gce-etapa{% if e.orden == etapa_activa_orden %} actual{% endif %}{% if not e.gastos %} vacia{% endif %}">
         <div class="gce-cab">
-          <span class="gce-num">{{ e.orden }}</span>
+          <span class="et-foto">{% if e.imagen %}<img src="{{ e.imagen }}" alt="" loading="lazy">{% else %}{% foto_etapa ciclo.cultivo e.orden as src %}<img src="{{ src }}" alt="" loading="lazy">{% endif %}<i class="gce-num">{{ e.orden }}</i></span>
           <span class="gce-nom"><strong>{{ e.nombre }}</strong>
             <small>{% if e.gastos %}{{ e.gastos|length }} gasto{{ e.gastos|length|pluralize }}{% else %}Sin gastos{% endif %}{% if e.orden == etapa_activa_orden %} · etapa actual{% endif %}</small></span>
           <b class="gce-monto">{% if e.monto %}{{ e.monto|floatformat:"-2" }} Bs{% else %}—{% endif %}</b>

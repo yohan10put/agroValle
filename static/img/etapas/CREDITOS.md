@@ -28,6 +28,7 @@ Fotos de Wikimedia Commons con licencia libre, reducidas a 960 px y pasadas a We
 | pimenton/1.webp | Pascal Kings | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Sweet_pepper_seedlings_2.jpg |
 | pimenton/2.webp | Jonathan Billinger | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Young_chilli_pepper_plants_-_geograph.org.uk_-_6512825.jpg |
 | pimenton/3.webp | NPS | Public domain | https://commons.wikimedia.org/wiki/File:Green_and_red_bell_peppers_growing_on_a_leafy_plant._(e4ebee26-ea15-4c22-a309-be03dcca0a28).JPG |
+| pimenton/4.webp | Evelyn Simak | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Irrigating_a_field_of_carrots_-_geograph.org.uk_-_527262.jpg |
 | pimenton/5.webp | Doyanmoto | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Vegetable_farmer.jpg |
 | pimenton/6.webp | Pascal Kings | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Chilli_pepper_harvesting.jpg |
 | pimenton/7.webp | Shixart1985 | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Fresh_red_peppers_displayed_at_a_local_farm.jpg |

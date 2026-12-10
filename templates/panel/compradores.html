@@ -33,7 +33,7 @@
       <div class="comp-pedidos">
         <span class="comp-pedidos-tit">Lo que busca</span>
         {% for pe in c.pedidos_activos|slice:":3" %}
-        <span class="comp-pedido"><span aria-hidden="true">{{ pe.cultivo|emoji }}</span><span>{{ pe.cultivo.nombre }} · {{ pe.cantidad_texto }}</span></span>
+        <span class="comp-pedido">{% cultivo_mini pe.cultivo %}<span>{{ pe.cultivo.nombre }} · {{ pe.cantidad_texto }}</span></span>
         {% empty %}
         <span class="sec">Sin pedidos publicados.</span>
         {% endfor %}

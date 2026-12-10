@@ -8,7 +8,7 @@
 
 {# ------------------------------------------------ cabecera #}
 <section class="dash-tarjeta cd-cab cd-{{ cultivo.estado }}">
-  <span class="cd-img" aria-hidden="true">{% if cultivo.imagen %}<img src="{{ cultivo.imagen.url }}" alt="">{% else %}{{ cultivo|emoji }}{% endif %}</span>
+  <span class="cd-img" aria-hidden="true">{% cultivo_mini cultivo "llena" %}</span>
   <div class="cd-cab-txt">
     <div class="cd-tit">
       <h1>{{ cultivo.nombre|capfirst }}</h1>
@@ -66,14 +66,14 @@
       {% for e in etapas %}
       <li class="cd-etapa">
         <span class="cd-num">{{ forloop.counter }}</span>
-        <span class="cd-etapa-img">{% if e.imagen %}<img src="{{ e.imagen.url }}" alt="" loading="lazy">{% else %}{% icono "brote" %}{% endif %}</span>
+        <span class="cd-etapa-img">{% with src=e|etapa_foto %}{% if src %}<img src="{{ src }}" alt="" loading="lazy">{% else %}{% icono "brote" %}{% endif %}{% endwith %}</span>
         <div class="cd-etapa-txt">
           <strong>{{ e.nombre }}</strong>
           <div class="cd-etiquetas">
             <span class="cd-et">{{ e.n_act }} actividad{{ e.n_act|pluralize:"es" }}</span>
             {% if e.duracion_dias %}<span class="cd-et dias">{% icono "calendario" %}Dura {{ e.duracion_dias }} día{{ e.duracion_dias|pluralize }}{% if e.margen_dias %} (+{{ e.margen_dias }} si se atrasa){% endif %}</span>{% elif e.dia_ini is not None %}<span class="cd-et dias aprox" title="Según las actividades de la etapa">{% icono "calendario" %}{% if e.dia_ini == e.dia_fin %}{{ e.dia_ini|dias_texto }}{% else %}{{ e.dia_ini|dias_texto }} al {% if e.dia_fin <= 0 %}{{ e.dia_fin|dias_texto|lower }}{% else %}{{ e.dia_fin }}{% endif %}{% endif %}</span>{% else %}<span class="cd-et falta">Sin actividades</span>{% endif %}
             {% if not e.descripcion %}<span class="cd-et suave">Sin información</span>{% endif %}
-            {% if not e.imagen %}<span class="cd-et suave">Sin imagen</span>{% endif %}
+            {% if not e.imagen %}<span class="cd-et suave">Foto del sistema</span>{% endif %}
           </div>
         </div>
         <div class="cd-etapa-acc">

@@ -32,7 +32,7 @@
       {% else %}
         <span class="etq gris">🧠 Red neuronal local CLIP (0 tokens)</span>
       {% endif %}
-      {% if a.cultivo %}<span class="etq gris">{{ a.cultivo|emoji }} {{ a.cultivo.nombre }}</span>{% endif %}
+      {% if a.cultivo %}<span class="etq gris">{% cultivo_mini a.cultivo %} {{ a.cultivo.nombre }}</span>{% endif %}
       {% if a.parte_afectada %}<span class="etq gris">{{ a.get_parte_afectada_display }}</span>{% endif %}
     </div>
 

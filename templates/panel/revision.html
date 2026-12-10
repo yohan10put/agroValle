@@ -4,7 +4,7 @@
 <h1>Contenido por revisar</h1>
 {% for c in pendientes %}
 <a class="tarjeta" href="{% url 'panel:revisar' c.pk %}">
-  <div class="fila"><strong>{{ c|emoji }} {{ c.nombre }}</strong><span class="etq ambar">En revisión</span></div>
+  <div class="fila"><strong>{% cultivo_mini c %} {{ c.nombre }}</strong><span class="etq ambar">En revisión</span></div>
   <small class="sec">Enviado por {{ c.enviado_por|default:"—" }} el {{ c.enviado_en|date:"d/m/Y H:i" }} ·
     {% if c.version %}reemplaza la versión {{ c.version }}{% else %}primera publicación{% endif %}</small>
   <span class="ir">Revisar {% icono "flecha" %}</span>

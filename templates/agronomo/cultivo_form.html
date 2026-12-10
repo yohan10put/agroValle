@@ -6,7 +6,7 @@
 <p class="volver"><a href="{% if cultivo %}{% url 'agronomo:cultivo' cultivo.pk %}{% else %}{% url 'agronomo:cultivos' %}{% endif %}">{% icono "atras" %}Volver</a></p>
 
 <header class="ce-cab">
-  <span class="ce-cab-ico" aria-hidden="true">{% if cultivo %}{{ cultivo|emoji }}{% else %}{% icono "brote" %}{% endif %}</span>
+  <span class="ce-cab-ico" aria-hidden="true">{% if cultivo %}{% cultivo_mini cultivo "llena" %}{% else %}{% icono "brote" %}{% endif %}</span>
   <div>
     <h1>{% if cultivo %}Datos de {{ cultivo.nombre }}{% else %}Nuevo cultivo{% endif %}</h1>
     <p>{% if cultivo %}Lo que vea el productor en la ficha del cultivo. Al guardar, el cultivo vuelve a borrador hasta que el administrador lo publique.{% else %}Primero los datos del cultivo; en el siguiente paso agregará sus etapas una por una.{% endif %}</p>

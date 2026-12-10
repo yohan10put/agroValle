@@ -2,7 +2,7 @@
 {# Tarjeta de oferta. Contacto: con cuenta, WhatsApp directo; sin cuenta, registro simple de comprador. #}
 <article class="oferta" data-cultivo="{{ o.cultivo.slug }}">
   <div class="oferta-cab">
-    <span class="oferta-foto" aria-hidden="true">{% with src=o.cultivo|cultivo_img %}{% if src %}<img src="{{ src }}" alt="" width="40" height="40">{% else %}{{ o.cultivo|emoji }}{% endif %}{% endwith %}</span>
+    <span class="oferta-foto" aria-hidden="true">{% cultivo_mini o.cultivo "llena" %}</span>
     <div>
       <h3>{{ o.cultivo.nombre }}</h3>
       <span class="estado-disponible">Disponible</span>

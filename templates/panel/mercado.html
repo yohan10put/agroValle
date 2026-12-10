@@ -34,7 +34,7 @@
   {% for o in ofertas %}
   <article class="mk-card{% if not o.activa %} inactivo{% endif %}">
     <div class="mk-cab">
-      <span class="mk-img" aria-hidden="true">{% if o.cultivo.imagen %}<img src="{{ o.cultivo.imagen.url }}" alt="" loading="lazy">{% else %}{{ o.cultivo|emoji }}{% endif %}</span>
+      <span class="mk-img" aria-hidden="true">{% cultivo_mini o.cultivo "llena" %}</span>
       <div class="mk-tit">
         <small>Vende</small>
         <h3>{{ o.cultivo.nombre }}</h3>
@@ -64,7 +64,7 @@
   {% for p in pedidos %}
   <article class="mk-card busca{% if not p.activo %} inactivo{% endif %}">
     <div class="mk-cab">
-      <span class="mk-img" aria-hidden="true">{% if p.cultivo.imagen %}<img src="{{ p.cultivo.imagen.url }}" alt="" loading="lazy">{% else %}{{ p.cultivo|emoji }}{% endif %}</span>
+      <span class="mk-img" aria-hidden="true">{% cultivo_mini p.cultivo "llena" %}</span>
       <div class="mk-tit">
         <small>Busca</small>
         <h3>{{ p.cultivo.nombre }}</h3>

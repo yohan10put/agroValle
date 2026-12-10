@@ -13,7 +13,7 @@
   </div>
   <div class="enf-hero-cuerpo">
     <div class="enf-etiquetas">
-      <span class="etq azul">{{ e.cultivo|emoji }} {{ e.cultivo.nombre }}</span>
+      <span class="etq azul">{% cultivo_mini e.cultivo %} {{ e.cultivo.nombre }}</span>
       <span class="etq {{ e.gravedad_clase }}">Gravedad {{ e.get_gravedad_display|lower }}</span>
       {% if not e.activa %}<span class="etq rojo">Oculta</span>{% endif %}
     </div>
@@ -39,7 +39,7 @@
 </header>
 
 <dl class="enf-datos">
-  <div><dt>Cultivo</dt><dd>{{ e.cultivo|emoji }} {{ e.cultivo.nombre }}</dd></div>
+  <div><dt>Cultivo</dt><dd>{% cultivo_mini e.cultivo %} {{ e.cultivo.nombre }}</dd></div>
   <div><dt>Tipo</dt><dd>{{ e.get_tipo_display }}</dd></div>
   <div><dt>Parte afectada</dt><dd>{{ e.get_parte_afectada_display }}</dd></div>
   <div><dt>Gravedad</dt><dd><span class="etq {{ e.gravedad_clase }}">{{ e.get_gravedad_display }}</span></dd></div>

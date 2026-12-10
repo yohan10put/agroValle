@@ -42,7 +42,7 @@
         <div class="diag-chips" role="radiogroup" aria-label="Cultivo">
           <label><input type="radio" name="cultivo" value="" {% if not form.cultivo.value %}checked{% endif %}><span>🤔 No sé</span></label>
           {% for c in form.fields.cultivo.queryset %}
-          <label><input type="radio" name="cultivo" value="{{ c.pk }}" {% if form.cultivo.value|stringformat:"s" == c.pk|stringformat:"s" %}checked{% endif %}><span>{{ c|emoji }} {{ c.nombre }}</span></label>
+          <label><input type="radio" name="cultivo" value="{{ c.pk }}" {% if form.cultivo.value|stringformat:"s" == c.pk|stringformat:"s" %}checked{% endif %}><span>{% cultivo_mini c %} {{ c.nombre }}</span></label>
           {% endfor %}
         </div>
         <h3>¿Dónde está el daño?</h3>
