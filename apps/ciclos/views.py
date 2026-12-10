@@ -331,12 +331,8 @@ def agronomo_productor(request, pk):
     if not puede_ver_productor(request.user, p):
         raise PermissionDenied
     [p] = _resumen_productores([p], hoy())
-    historial = p.ciclos.exclude(estado=CicloCultivo.Estado.ACTIVO).select_related("cultivo", "parcela")
+    # La ficha muestra solo un resumen: datos de contacto y cifras.
     parcelas = list(p.parcelas.filter(activa=True).select_related("comunidad"))
-    # Solo datos para mostrar en la ficha.
-    for c in p.ciclos_activos:
-        regs = list(c.registros.all())
-        c.pct = round(100 * sum(1 for r in regs if r.confirmada) / len(regs)) if regs else 0
     resumen = {
         "hectareas": sum(x.superficie_ha for x in parcelas),
         "ofertas": sum(1 for o in p.ofertas.all() if o.activa),
@@ -344,5 +340,5 @@ def agronomo_productor(request, pk):
     return render(
         request,
         "agronomo/productor.html",
-        {"p": p, "historial": historial, "parcelas": parcelas, "resumen": resumen},
+        {"p": p, "parcelas": parcelas, "resumen": resumen},
     )

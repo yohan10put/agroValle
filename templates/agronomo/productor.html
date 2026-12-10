@@ -23,8 +23,6 @@
       <h1 id="pp-nombre">{{ p }}</h1>
       <div class="pp-etqs">
         {% if p.verificado %}<span class="pp-etq ok">{% icono "check" %}Verificado</span>{% else %}<span class="pp-etq ambar">Sin verificar</span>{% endif %}
-        {% if p.n_atrasadas %}<span class="pp-etq ambar">{{ p.n_atrasadas }} actividad{{ p.n_atrasadas|pluralize:"es" }} atrasada{{ p.n_atrasadas|pluralize }}</span>
-        {% elif p.ciclos_activos %}<span class="pp-etq ok">Al día</span>{% endif %}
       </div>
     </div>
   </div>
@@ -52,101 +50,6 @@
   </ul>
 </section>
 
-{# ------------------------------------------------ cuerpo #}
-<div class="pp-rejilla">
-  <div class="pp-col">
-    <section class="pp-tarjeta" aria-labelledby="pp-curso-tit">
-      <h2 id="pp-curso-tit">Cultivos en curso <span class="pp-cuenta">{{ p.ciclos_activos|length }}</span></h2>
-      {% if p.ciclos_activos %}
-      <ul class="pp-lista">
-        {% for c in p.ciclos_activos %}
-        <li>
-          <a class="pp-ciclo pp-cultivo" href="{% url 'productor:ciclo' c.pk %}">
-            <span class="pp-ico" aria-hidden="true">{{ c.cultivo|emoji }}</span>
-            <span class="pp-cultivo-txt">
-              <span class="pp-cultivo-l1">
-                <strong>{{ c.cultivo }}</strong>
-                <span class="pp-cultivo-parcela">{{ c.parcela.nombre }}</span>
-                {% if c.n_atrasadas %}<span class="pp-etq ambar">{{ c.n_atrasadas }} atrasada{{ c.n_atrasadas|pluralize }}</span>{% else %}<span class="pp-etq ok">Al día</span>{% endif %}
-              </span>
-              {% if c.prox %}<span class="pp-cultivo-prox">Próximo: <b>{{ c.prox.nombre }}</b> · {{ c.prox.fecha_programada|date:"d/m" }}</span>{% endif %}
-              <span class="pp-cultivo-avance"><span class="pp-barra" aria-hidden="true"><span style="width: {{ c.pct }}%"></span></span><b>{{ c.pct }}%</b></span>
-            </span>
-            {% icono "flecha" %}
-          </a>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <div class="pp-vacio">{% icono "brote" %}<p>No tiene cultivos en curso. Cuando empiece uno, verá aquí su calendario y avance.</p></div>
-      {% endif %}
-    </section>
-
-    {% if historial %}
-    <section class="pp-tarjeta" aria-labelledby="pp-hist-tit">
-      <h2 id="pp-hist-tit">Ciclos anteriores <span class="pp-cuenta">{{ historial|length }}</span></h2>
-      <ul class="pp-lista">
-        {% for c in historial %}
-        <li>
-          <a class="pp-ciclo" href="{% url 'productor:ciclo' c.pk %}">
-            <span class="pp-ico" aria-hidden="true">{{ c.cultivo|emoji }}</span>
-            <span class="pp-ciclo-txt">
-              <strong>{{ c.cultivo }} <span>· {{ c.parcela.nombre }}</span></strong>
-              <small>{{ c.fecha_inicio|date:"m/Y" }}{% if c.rendimiento_kg %} · {{ c.rendimiento_kg|floatformat:0|intcomma }} kg cosechados{% endif %}</small>
-            </span>
-            <span class="pp-etq {% if c.estado == 'cosechado' %}azul{% else %}gris{% endif %}">{{ c.get_estado_display }}</span>
-          </a>
-        </li>
-        {% endfor %}
-      </ul>
-    </section>
-    {% endif %}
-  </div>
-
-  <div class="pp-col">
-    <section class="pp-tarjeta" aria-labelledby="pp-parc-tit">
-      <h2 id="pp-parc-tit">Parcelas <span class="pp-cuenta">{{ parcelas|length }}</span></h2>
-      {% if parcelas %}
-      <ul class="pp-lista">
-        {% for pa in parcelas %}
-        <li class="pp-oferta">
-          <span class="pp-ico" aria-hidden="true">{% icono "mapa" %}</span>
-          <span class="pp-ciclo-txt"><strong>{{ pa.nombre }}</strong><small>{{ pa.comunidad.nombre }}</small></span>
-          <b class="pp-ha">{{ pa.superficie_ha|floatformat:"-2" }} ha</b>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <div class="pp-vacio">{% icono "mapa" %}<p>Sin parcelas registradas.</p></div>
-      {% endif %}
-    </section>
-
-    {# Sin verificar no hay mercado: el aviso de arriba ya lo explica. #}
-    {% if p.verificado %}
-    <section class="pp-tarjeta" aria-labelledby="pp-mercado-tit">
-      <h2 id="pp-mercado-tit">Cosecha en el mercado</h2>
-      {% with ofertas=p.ofertas.all %}
-      {% if ofertas %}
-      <ul class="pp-lista">
-        {% for o in ofertas %}
-        <li class="pp-oferta{% if not o.activa %} inactivo{% endif %}">
-          <span class="pp-ico" aria-hidden="true">{{ o.cultivo|emoji }}</span>
-          <span class="pp-ciclo-txt">
-            <strong>{{ o.cultivo.nombre }} · {{ o.cantidad_texto }}</strong>
-            <small>{{ o.precio_texto }} / {{ o.get_unidad_display }} · {{ o.creada|date:"d/m/Y" }}</small>
-          </span>
-          {% if o.activa %}<span class="pp-etq ok">Publicada</span>{% else %}<span class="pp-etq gris">Retirada</span>{% endif %}
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <div class="pp-vacio ok">{% icono "canasta" %}<p>Listo para vender: cuando publique su cosecha aparecerá aquí.</p></div>
-      {% endif %}
-      {% endwith %}
-    </section>
-    {% endif %}
-  </div>
-</div>
 </div>
 <script src="{% static 'js/productor-ficha.js' %}"></script>
 {% endblock %}

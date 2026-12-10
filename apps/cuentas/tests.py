@@ -273,6 +273,7 @@ class AccesoRapidoTests(TestCase):
         self.assertContains(r, "admin-sidebar")
         self.assertContains(r, "admin-avatar")
         self.assertNotContains(r, "Nuestra identidad")  # Misión y Visión solo en la portada
+        self.assertNotContains(r, "Registrar productor")
 
 
 class FotoPerfilTests(TestCase):

@@ -388,7 +388,8 @@ class VistasTests(Base):
         self.client.force_login(self.agro)
         self.assertEqual(self.client.get(reverse("productor:ciclo", args=[c.pk])).status_code, 200)
         r = self.client.get(reverse("agronomo:inicio"))
-        self.assertContains(r, "atrasada")  # el ciclo empezó en el pasado
+        self.assertEqual(r.context["n_atrasados"], 1)  # el ciclo empezó en el pasado
+        self.assertNotContains(r, "atrasada")  # la lista muestra solo los datos del productor
 
     def test_productor_no_entra_al_panel(self):
         self.client.force_login(self.prod)

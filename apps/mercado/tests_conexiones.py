@@ -118,8 +118,10 @@ class ConexionesTests(TestCase):
         Oferta.objects.create(productor=self.prod, cultivo=self.papa, cantidad=10, precio=100)
         self.client.force_login(self.agro)
         r = self.client.get(reverse("agronomo:productor", args=[self.prod.pk]))
-        self.assertContains(r, "Cosecha en el mercado")
-        self.assertContains(r, "10 quintales")
+        # La ficha muestra solo el resumen: cuántas ofertas tiene publicadas.
+        self.assertEqual(r.context["resumen"]["ofertas"], 1)
+        self.assertContains(r, "oferta publicada")
+        self.assertNotContains(r, "Cosecha en el mercado")
 
     def test_menus_llevan_al_mercado(self):
         casos = [(self.prod, reverse("productor:ofertas")), 
