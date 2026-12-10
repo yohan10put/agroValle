@@ -151,16 +151,32 @@ class CargaEnfermedadesTests(TestCase):
     def test_comando_carga_enfermedades_y_plagas_con_fotos_reales(self):
         call_command("cargar_datos_iniciales", stdout=io.StringIO())
         call_command("cargar_enfermedades", stdout=io.StringIO())
-        self.assertEqual(Enfermedad.objects.count(), 36)
+        self.assertEqual(Enfermedad.objects.count(), 38)
         self.assertTrue(Enfermedad.objects.filter(slug="gusano-cogollero-maiz", tipo="plaga").exists())
+        self.assertTrue(Enfermedad.objects.filter(slug="tizon-tardio-tomate").exists())
         self.assertFalse(
             Enfermedad.objects.filter(
-                slug__in=("antracnosis-pepino", "podredumbre-blanca-esclerotinia-zanahoria")
+                slug__in=(
+                    "antracnosis-pepino",
+                    "podredumbre-blanca-esclerotinia-zanahoria",
+                    "pudricion-blanda-nematodos-zanahoria",
+                )
             ).exists()
         )
+        # Sin fotos libres que muestren la plaga sobre ese mismo cultivo: el
+        # detector usa solo su perfil_visual hasta que el agrónomo suba fotos.
+        sin_fotos = {
+            "gorgojo-andes-papa",
+            "pulguilla-saltona-papa",
+            "trips-pepino",
+            "gusano-cortador-zanahoria",
+            "minador-hoja-zanahoria",
+            "pudricion-blanda-bacteriana-zanahoria",
+        }
         for e in Enfermedad.objects.all():
             refs = e.referencias_visuales()
-            self.assertGreaterEqual(len(refs), 1, f"Faltan fotos en carpeta para {e.slug}")
+            if e.slug not in sin_fotos:
+                self.assertGreaterEqual(len(refs), 1, f"Faltan fotos en carpeta para {e.slug}")
             self.assertTrue(bool(e.perfil_visual), f"Falta perfil_visual para {e.slug}")
 
 

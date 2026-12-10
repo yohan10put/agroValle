@@ -1,4 +1,4 @@
-"""Carga 36 enfermedades y plagas reales comunes en los Valles Cruceños (Bolivia).
+"""Carga 38 enfermedades y plagas reales comunes en los Valles Cruceños (Bolivia).
 
 Uso:
     python manage.py cargar_enfermedades
@@ -10,6 +10,7 @@ from apps.catalogo.models import Cultivo
 from apps.enfermedades.models import Enfermedad
 
 OBSOLETAS = (
+    "pudricion-blanda-nematodos-zanahoria",
     "antracnosis-pepino",
     "podredumbre-blanca-esclerotinia-zanahoria",
 )
@@ -126,6 +127,31 @@ ENFERMEDADES = [
     # =========================================================================
     # TOMATE (4)
     # =========================================================================
+    {
+        "cultivo": "Tomate",
+        "slug": "tizon-tardio-tomate",
+        "nombre": "Tizón tardío del tomate",
+        "nombre_cientifico": "Phytophthora infestans",
+        "tipo": Enfermedad.Tipo.HONGO,
+        "gravedad": Enfermedad.Gravedad.ALTA,
+        "parte_afectada": Enfermedad.Parte.GENERAL,
+        "perfil_visual": {"oscuro": 0.75, "amarillo": 0.20, "blanco": 0.25, "oxido": 0.25, "textura": 0.65},
+        "descripcion": (
+            "Manchas grandes, irregulares y de aspecto aceitoso, verde oscuro a café, en hojas y tallos. "
+            "Con humedad aparece un moho blanco en el borde de la mancha por debajo de la hoja. "
+            "En los frutos verdes forma manchas café, duras y grasosas."
+        ),
+        "como_afecta": (
+            "Es el mismo organismo del tizón tardío de la papa. Con días frescos (12 a 22 °C), neblina o "
+            "lluvia, puede quemar plantas enteras en pocos días y pudrir los frutos en la planta."
+        ),
+        "como_combatir": (
+            "• No plantar tomate junto a parcelas de papa con tizón.\n"
+            "• Regar al pie, sin mojar el follaje, y tutorar para ventilar.\n"
+            "• Retirar y sacar de la parcela las hojas y frutos manchados.\n"
+            "• En época de lluvias, consultar al agrónomo para un control preventivo."
+        ),
+    },
     {
         "cultivo": "Tomate",
         "slug": "tizon-temprano-tomate",
@@ -555,7 +581,7 @@ ENFERMEDADES = [
             "plateadas o bronceadas en hojas y cicatrices corchosas en pepinos pequeños."
         ),
         "como_afecta": (
-            "Provoca caída de flores, frutos curvos o marcados sin calidad comercial y transmite virus como el TSWV."
+            "Provoca caída de flores, frutos curvos o marcados sin calidad comercial y puede transmitir virus."
         ),
         "como_combatir": (
             "• Colocar trampas adhesivas azules o amarillas a la altura de las flores.\n"
@@ -593,27 +619,46 @@ ENFERMEDADES = [
     },
     {
         "cultivo": "Zanahoria",
-        "slug": "pudricion-blanda-nematodos-zanahoria",
-        "nombre": "Pudrición blanda y nematodos del nudo",
-        "nombre_cientifico": "Pectobacterium carotovorum / Meloidogyne spp.",
+        "slug": "pudricion-blanda-bacteriana-zanahoria",
+        "nombre": "Pudrición blanda bacteriana",
+        "nombre_cientifico": "Pectobacterium carotovorum",
+        "tipo": Enfermedad.Tipo.BACTERIA,
+        "gravedad": Enfermedad.Gravedad.MEDIA,
+        "parte_afectada": Enfermedad.Parte.RAIZ,
+        "perfil_visual": {"oscuro": 0.55, "amarillo": 0.30, "blanco": 0.20, "oxido": 0.60, "textura": 0.45},
+        "descripcion": (
+            "Zonas blandas, acuosas y de mal olor en la corona y el corazón de la raíz. "
+            "Empieza por heridas o golpes y avanza rápido con calor y humedad."
+        ),
+        "como_afecta": (
+            "Pudre la raíz en el campo y, sobre todo, en bolsas y almacén, donde contagia a las sanas."
+        ),
+        "como_combatir": (
+            "• Preparar camas altas y bien drenadas; evitar el encharcamiento.\n"
+            "• No golpear ni herir las raíces en la cosecha.\n"
+            "• Lavar con agua limpia y escurrir bien antes de embolsar.\n"
+            "• Descartar toda raíz blanda o con mal olor."
+        ),
+    },
+    {
+        "cultivo": "Zanahoria",
+        "slug": "nematodo-nudo-zanahoria",
+        "nombre": "Nematodo del nudo (agallas en la raíz)",
+        "nombre_cientifico": "Meloidogyne spp.",
         "tipo": Enfermedad.Tipo.PLAGA,
         "gravedad": Enfermedad.Gravedad.MEDIA,
         "parte_afectada": Enfermedad.Parte.RAIZ,
-        "perfil_visual": {"oscuro": 0.50, "amarillo": 0.20, "blanco": 0.10, "oxido": 0.75, "textura": 0.65},
+        "perfil_visual": {"oscuro": 0.40, "amarillo": 0.20, "blanco": 0.10, "oxido": 0.75, "textura": 0.70},
         "descripcion": (
-            "En campo provoca plantas con crecimiento desigual y amarillento. Al arrancar se observan raíces "
-            "bifurcadas o con bolitas/agallas en las raicillas laterales (nematodos), o bien zonas blandas, "
-            "acuosas y de mal olor en la corona y corazón de la raíz (pudrición bacteriana)."
+            "Gusanos microscópicos del suelo. Las plantas crecen desparejas y amarillentas; "
+            "al arrancarlas, las raíces salen bifurcadas o con bolitas (agallas) en las raicillas."
         ),
-        "como_afecta": (
-            "Deforma o pudre la raíz comestible dejando gran parte del lote sin valor comercial al lavar, y "
-            "contagia rápidamente al resto en bolsas o almacenamiento."
-        ),
+        "como_afecta": "Deforma la raíz comestible y la deja sin valor comercial.",
         "como_combatir": (
-            "• No aplicar estiércol fresco sin compostar antes de sembrar zanahoria.\n"
-            "• Preparar camas altas y bien drenadas para evitar encharcamientos.\n"
-            "• Rotar con gramíneas (maíz) o cebada y mantener el terreno libre de malezas hospederas.\n"
-            "• Lavar con agua limpia y escurrir bien antes de embolsar, descartando cualquier raíz golpeada."
+            "• Rotar con maíz u otros cereales, que no multiplican este nematodo.\n"
+            "• No sembrar zanahoria donde antes hubo agallas en raíces.\n"
+            "• Mantener la parcela libre de malezas.\n"
+            "• Consultar al agrónomo para un análisis de suelo."
         ),
     },
     {

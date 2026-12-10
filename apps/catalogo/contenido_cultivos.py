@@ -820,6 +820,7 @@ FICHA_MEZCLADA = ("Zanahoria", "Pudrición blanda y nematodos del nudo")
 FICHAS_ZANAHORIA = [
     {
         "nombre": "Pudrición blanda bacteriana",
+        "slug": "pudricion-blanda-bacteriana-zanahoria",
         "nombre_cientifico": "Pectobacterium carotovorum",
         "tipo": "bacteria",
         "gravedad": "media",
@@ -840,6 +841,7 @@ FICHAS_ZANAHORIA = [
     },
     {
         "nombre": "Nematodo del nudo (agallas en la raíz)",
+        "slug": "nematodo-nudo-zanahoria",
         "nombre_cientifico": "Meloidogyne spp.",
         "tipo": "plaga",
         "gravedad": "media",
