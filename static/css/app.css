@@ -6252,8 +6252,29 @@ a.cx-act:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgb(15 41 6
 .mg-parcela h2 { flex-wrap: wrap; }
 .mg-sub { font-size: var(--t-xs); font-weight: 400; color: var(--text-secondary); }
 .mg-total { margin-left: auto; font-size: 1rem; }
-.mg .gc-etapa > summary { grid-template-columns: minmax(0, 1fr) auto; }
+.mg .gc-etapa > summary { grid-template-columns: minmax(0, 1fr) auto auto; }
 .mg .gc-items li { grid-template-columns: auto minmax(0, 1fr) auto; }
+.mg-ver { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: var(--r-pill); background: var(--status-teal-soft); color: var(--status-teal); font-size: var(--t-xs); font-weight: 700; white-space: nowrap; }
+.mg-ver svg { width: 14px; height: 14px; transition: transform var(--dur-1); }
+.mg-siembra[open] .mg-ver svg { transform: rotate(90deg); }
+.mg-ver-c, .mg-siembra[open] .mg-ver-a { display: none; }
+.mg-siembra[open] .mg-ver-c { display: inline; }
+.mg-etapas { list-style: none; margin: 6px 0 8px; padding: 0 0 0 12px; display: grid; gap: 10px; }
+.mg-etapa { display: grid; gap: 6px; }
+.mg-etapa-cab { display: grid; grid-template-columns: 26px minmax(0, 200px) minmax(0, 1fr) 100px; gap: 10px; align-items: center; }
+.mg-etapa-n { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--status-teal); color: #fff; font-size: 12px; font-weight: 800; }
+.mg-etapa.vacia .mg-etapa-n { background: var(--bg-canvas); color: var(--text-secondary); }
+.mg-etapa-nom strong { display: block; font-size: var(--t-sm); color: var(--brand-petrol); }
+.mg-etapa-nom small { font-size: var(--t-xs); color: var(--text-secondary); }
+.mg-etapa-cab > b { text-align: right; font-size: var(--t-sm); color: var(--brand-petrol); white-space: nowrap; }
+.mg-etapa .gc-items { margin: 0 0 0 36px; padding: 0; }
+.mg-etapas-total { display: flex; justify-content: space-between; margin: 0 0 8px 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg-canvas); font-size: var(--t-sm); font-weight: 700; color: var(--brand-petrol); }
+@media (max-width: 600px) {
+  .mg-etapa-cab { grid-template-columns: 26px minmax(0, 1fr) auto; }
+  .mg-etapa-cab .gc-barra { display: none; }
+  .mg-etapa .gc-items { margin-left: 0; }
+  .mg-ver-txt { display: none; }
+}
 .mg li[id^="ciclo-"] { scroll-margin-top: 90px; }
 .mg-acc { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 8px 12px; font-size: var(--t-sm); }
 .mg-acc a { display: inline-flex; align-items: center; gap: 5px; color: var(--status-teal); font-weight: 700; text-decoration: none; }

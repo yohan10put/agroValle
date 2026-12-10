@@ -491,6 +491,23 @@ def historial(request):
     return render(request, "productor/historial.html", {"ciclos": ciclos})
 
 
+def _gastos_por_etapa(ciclo, gastos):
+    """Las etapas del plan en orden, cada una con sus gastos y su total (también las que no tienen)."""
+    etapas = [{"orden": o, "nombre": n, "gastos": [], "total": 0} for o, n in ciclo.etapas_plan()]
+    por_orden = {e["orden"]: e for e in etapas}
+    for g in gastos:
+        e = por_orden.get(g.etapa_orden)
+        if e is None:  # etapa que ya no está en el plan
+            e = por_orden[g.etapa_orden] = {"orden": g.etapa_orden, "nombre": g.etapa_nombre or "Otra", "gastos": [], "total": 0}
+            etapas.append(e)
+        e["gastos"].append(g)
+        e["total"] += g.monto
+    mayor = max((e["total"] for e in etapas), default=0)
+    for e in etapas:
+        e["pct"] = round(100 * e["total"] / mayor) if mayor else 0
+    return etapas
+
+
 def _gastos_por_parcela(usuario):
     """Todos los gastos del productor: parcela → siembra (ciclo) → gastos, con sus totales."""
     ciclos = (
@@ -507,7 +524,7 @@ def _gastos_por_parcela(usuario):
             parcelas.append({"parcela": c.parcela, "siembras": [], "total": 0, "n_gastos": 0})
         grupo = parcelas[-1]
         total = sum((g.monto for g in gastos), 0)
-        grupo["siembras"].append({"ciclo": c, "gastos": gastos, "total": total})
+        grupo["siembras"].append({"ciclo": c, "gastos": gastos, "total": total, "etapas": _gastos_por_etapa(c, gastos)})
         grupo["total"] += total
         grupo["n_gastos"] += len(gastos)
     return parcelas

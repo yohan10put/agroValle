@@ -26,26 +26,40 @@
   <ul class="gc-etapas">
     {% for s in p.siembras %}{% with c=s.ciclo %}
     <li id="ciclo-{{ c.pk }}">
-      <details class="gc-etapa"{% if not s.gastos %} data-vacia{% endif %}{% if abierto == c.pk %} open{% endif %}>
+      <details class="gc-etapa mg-siembra"{% if abierto == c.pk %} open{% endif %}>
         <summary>
           <span class="gc-etapa-nom"><strong>{{ c.cultivo|emoji }} {{ c.cultivo }}{% if c.variedad %} · {{ c.variedad }}{% endif %}</strong>
             <small>Sembrado el {{ c.fecha_inicio|date:"d/m/Y" }} · {{ c.get_estado_display|lower }} · {% if s.gastos %}{{ s.gastos|length }} gasto{{ s.gastos|length|pluralize }}{% else %}sin gastos{% endif %}</small></span>
           <b class="gc-monto">{% if s.total %}{{ s.total|floatformat:"-2"|intcomma }} Bs{% else %}—{% endif %}</b>
+          <span class="mg-ver">{% icono "flecha" %}<span class="mg-ver-txt"><span class="mg-ver-a">Ver por etapa</span><span class="mg-ver-c">Ocultar</span></span></span>
         </summary>
-        {% if s.gastos %}
-        <ul class="gc-items">
-          {% for g in s.gastos %}
-          <li>
-            <span class="gc-tipo t-{{ g.tipo }}" title="{{ g.get_tipo_display }}">{{ g.get_tipo_display }}</span>
-            <span class="gc-item-txt"><strong>{{ g.concepto }}</strong>
-              <small>{{ g.cantidad|floatformat:"-2" }} × {{ g.costo_unitario|floatformat:"-2" }} Bs{% if g.fecha %} · {{ g.fecha|date:"d/m/Y" }}{% endif %}{% if g.etapa_nombre %} · {{ g.etapa_nombre }}{% endif %}</small></span>
-            <b>{{ g.monto|floatformat:"-2"|intcomma }} Bs</b>
+        <ol class="mg-etapas" aria-label="Gastos por etapa">
+          {% for e in s.etapas %}
+          <li class="mg-etapa{% if not e.gastos %} vacia{% endif %}">
+            <div class="mg-etapa-cab">
+              <span class="mg-etapa-n">{{ forloop.counter }}</span>
+              <span class="mg-etapa-nom"><strong>{{ e.nombre }}</strong><small>{% if e.gastos %}{{ e.gastos|length }} gasto{{ e.gastos|length|pluralize }}{% else %}Sin gastos{% endif %}</small></span>
+              <span class="gc-barra" aria-hidden="true"><i style="width: {{ e.pct }}%"></i></span>
+              <b>{% if e.total %}{{ e.total|floatformat:"-2"|intcomma }} Bs{% else %}—{% endif %}</b>
+            </div>
+            {% if e.gastos %}
+            <ul class="gc-items">
+              {% for g in e.gastos %}
+              <li>
+                <span class="gc-tipo t-{{ g.tipo }}" title="{{ g.get_tipo_display }}">{{ g.get_tipo_display }}</span>
+                <span class="gc-item-txt"><strong>{{ g.concepto }}</strong>
+                  <small>{{ g.cantidad|floatformat:"-2" }} × {{ g.costo_unitario|floatformat:"-2" }} Bs{% if g.fecha %} · {{ g.fecha|date:"d/m/Y" }}{% endif %}{% if g.registro %} · en «{{ g.registro.nombre }}»{% endif %}</small></span>
+                <b>{{ g.monto|floatformat:"-2"|intcomma }} Bs</b>
+              </li>
+              {% endfor %}
+            </ul>
+            {% endif %}
           </li>
           {% endfor %}
-        </ul>
-        {% endif %}
+        </ol>
+        <p class="mg-etapas-total">Total de la siembra <b>{{ s.total|floatformat:"-2"|intcomma }} Bs</b></p>
         <p class="mg-acc"><a href="{% url 'productor:ciclo' c.pk %}">{% icono "mas" %}Ir al cultivo para agregar gastos</a>
-          <a href="{% url 'productor:gastos' c.pk %}">{% icono "grafico" %}Por etapa{% if c.estado == 'cosechado' %}, cosecha y venta{% endif %}</a></p>
+          {% if c.estado == 'cosechado' %}<a href="{% url 'productor:gastos' c.pk %}#cierre">{% icono "canasta" %}Cosecha y venta</a>{% endif %}</p>
       </details>
     </li>
     {% endwith %}{% endfor %}
