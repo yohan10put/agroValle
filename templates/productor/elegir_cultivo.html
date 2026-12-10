@@ -2,7 +2,7 @@
 {% block titulo %}¿Qué va a sembrar?{% endblock %}
 {% block contenido %}
 <header class="cab-foto"><h1>¿Qué va a sembrar?</h1></header>
-<div class="rejilla">
+<div class="rejilla rejilla-sembrar">
   {% for c in cultivos %}
   <a class="tarjeta cultivo-card" href="{% url 'productor:empezar' c.slug %}">
     <div class="foto escenario">{% cultivo_figura c %}</div>
