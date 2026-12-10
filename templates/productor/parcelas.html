@@ -11,5 +11,26 @@
 {% empty %}
 <p class="vacio">Aún no registró parcelas.</p>
 {% endfor %}
-<a class="btn bloque grande" href="{% url 'productor:parcela_nueva' %}">+ Nueva parcela</a>
+<p class="parcelas-accion"><a class="btn grande" href="{% url 'productor:parcela_nueva' %}" data-abrir-dialogo="dlg-parcela">+ Nueva parcela</a></p>
+
+<dialog class="dialogo dialogo-form" id="dlg-parcela" aria-labelledby="t-parcela">
+  <div class="dlg-cab">
+    <div>
+      <h2 id="t-parcela">Nueva parcela</h2>
+      <p>Anote el terreno donde va a sembrar.</p>
+    </div>
+    <button type="button" class="dlg-cerrar" data-cerrar-dialogo aria-label="Cerrar">{% icono "cerrar" %}</button>
+  </div>
+  <form method="post" action="{% url 'productor:parcela_nueva' %}" class="form">
+    {% csrf_token %}
+    {% with form=form_nueva %}{% include "includes/campos.html" %}{% endwith %}
+    <div class="botones">
+      <button class="btn" type="submit">Guardar parcela</button>
+      <button class="btn sec2" type="button" data-cerrar-dialogo>Cancelar</button>
+    </div>
+  </form>
+</dialog>
+{% if abrir_nueva %}<script>
+  (function () { var d = document.getElementById("dlg-parcela"); if (d && d.showModal) d.showModal(); })();
+</script>{% endif %}
 {% endblock %}

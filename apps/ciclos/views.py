@@ -87,9 +87,16 @@ def inicio(request):
 
 
 @solo_productor
-def parcelas(request):
+def parcelas(request, form_nueva=None):
     lista = request.user.parcelas.filter(activa=True)
-    return render(request, "productor/parcelas.html", {"parcelas": lista})
+    abrir_nueva = form_nueva is not None
+    if form_nueva is None:
+        form_nueva = ParcelaForm(initial={"comunidad": request.user.comunidad_id})
+    return render(
+        request,
+        "productor/parcelas.html",
+        {"parcelas": lista, "form_nueva": form_nueva, "abrir_nueva": abrir_nueva},
+    )
 
 
 @solo_productor
@@ -106,6 +113,9 @@ def parcela_form(request, pk=None):
         if siguiente and siguiente.startswith("/"):
             return redirect(siguiente)
         return redirect("productor:parcelas")
+    if request.method == "POST" and not parcela and not request.GET.get("next"):
+        # Vino de la ventana flotante de "Mis parcelas": se reabre con los errores.
+        return parcelas(request, form_nueva=form)
     titulo = "Editar parcela" if parcela else "Nueva parcela"
     return render(request, "form.html", {"form": form, "titulo": titulo, "volver": "productor:parcelas"})
 
@@ -207,6 +217,19 @@ def ciclo(request, pk):
         else None
     )
     etapa_actual = next((e for e in etapas if actual and e["orden"] == actual.etapa_orden), None)
+    actual_n = 0
+    if actual and etapa_actual:
+        ids = [r.pk for r in etapa_actual["registros"]]
+        actual_n = ids.index(actual.pk) + 1 if actual.pk in ids else 0
+
+    from apps.catalogo.templatetags.agro import _foto_estatica, imagenes_etapas
+
+    fotos_etapa = imagenes_etapas(c.cultivo)
+    foto_cultivo = c.cultivo.imagen.url if c.cultivo.imagen else _foto_estatica(c.cultivo.slug)
+    for e in etapas:
+        e["imagen"] = fotos_etapa.get(e["orden"], "")
+    etapa_vista = next((e for e in etapas if e["orden"] == etapa_activa_orden), None)
+    foto_portada = (etapa_vista or {}).get("imagen", "")
 
     pct = c.avance()
     if len(etapas) <= 1:
@@ -238,6 +261,10 @@ def ciclo(request, pk):
             "datos_clave": datos,
             "form_actual": form_actual,
             "etapa_actual": etapa_actual,
+            "etapa_vista": etapa_vista,
+            "actual_n": actual_n,
+            "foto_portada": foto_portada,
+            "foto_cultivo": foto_cultivo,
         },
     )
 

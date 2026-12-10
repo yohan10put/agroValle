@@ -86,6 +86,25 @@ def _foto_estatica(slug):
     return static(ruta) if slug and finders.find(ruta) else ""
 
 
+def imagenes_etapas(cultivo):
+    """{orden: url} con la imagen de cada etapa del cultivo.
+
+    Prioridad: imagen subida por el agrónomo → foto en static/img/etapas/<slug>/<orden>.webp.
+    Una etapa sin ninguna de las dos no aparece (la plantilla usa la foto del cultivo).
+    """
+    from apps.catalogo.models import Etapa
+
+    slug = getattr(cultivo, "slug", "")
+    fotos = {}
+    for orden in range(1, 13):
+        ruta = f"img/etapas/{slug}/{orden}.webp"
+        if slug and finders.find(ruta):
+            fotos[orden] = static(ruta)
+    for e in Etapa.objects.filter(cultivo=cultivo).exclude(imagen=""):
+        fotos[e.orden] = e.imagen.url
+    return fotos
+
+
 @register.filter
 def cultivo_img(cultivo):
     """Imagen pequeña del cultivo (íconos del selector y de las ofertas): siempre la

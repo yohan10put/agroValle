@@ -15,46 +15,74 @@
   {% endif %}
 </nav>
 <section class="cx-tarjeta" aria-label="Avance del cultivo">
-  <header class="cx-cab">
+  <header class="cx-portada{% if foto_portada %} con-foto{% endif %}"{% if foto_portada %} style="--cx-foto: url('{{ foto_portada }}')"{% endif %}>
     <a class="cx-volver" href="{% if es_dueno %}{% url 'productor:inicio' %}{% else %}{% url 'agronomo:productor' ciclo.productor_id %}{% endif %}" aria-label="Volver" title="Volver">{% icono "atras" %}</a>
-    <span class="cx-emoji" aria-hidden="true">{{ ciclo.cultivo|emoji }}</span>
-    <div class="cx-titulo">
-      <h1>{{ ciclo.cultivo }}{% if ciclo.variedad %} <small>· {{ ciclo.variedad }}</small>{% endif %}</h1>
-      <small>{{ ciclo.parcela.nombre }} · {{ ciclo.superficie_ha }} ha{% if cosecha_estimada %} · cosecha {{ cosecha_estimada|date:"F" }}{% endif %}</small>
+    {% if not foto_portada and foto_cultivo %}<img class="cx-portada-fruto" src="{{ foto_cultivo }}" alt="">{% endif %}
+    <div class="cx-portada-txt">
+      {% if etapa_vista %}<span class="cx-portada-etapa">Etapa {{ etapa_vista.orden }} de {{ etapas|length }} · {{ etapa_vista.nombre }}</span>{% endif %}
+      <h1>{{ ciclo.cultivo|emoji }} {{ ciclo.cultivo }}{% if ciclo.variedad %} <small>· {{ ciclo.variedad }}</small>{% endif %}</h1>
+      <p>{{ ciclo.parcela.nombre }} · {{ ciclo.superficie_ha }} ha{% if cosecha_estimada %} · cosecha en {{ cosecha_estimada|date:"F" }}{% endif %}</p>
     </div>
-    <div class="cx-pct"><b>{{ pct }}%</b><small>{{ pasos_hechos }}/{{ pasos_total }} pasos</small></div>
+    <div class="cx-anillo" style="--p: {{ pct }}" role="img" aria-label="Avance {{ pct }} por ciento">
+      <b>{{ pct }}%</b><small>{{ pasos_hechos }}/{{ pasos_total }} pasos</small>
+    </div>
   </header>
 
   {% if etapas %}
-  <ol class="cx-ruta" style="--n: {{ etapas|length }}" aria-label="Etapas del cultivo">
+  <ol class="cx-ruta cx-ruta-fotos" style="--n: {{ etapas|length }}" aria-label="Etapas del cultivo">
     <li class="cx-linea" aria-hidden="true"><i style="width: {{ linea_avance_pct }}%"></i></li>
     {% for e in etapas %}
     <li class="cx-paso {{ e.estado_nodo }}{% if e.orden == etapa_activa_orden %} aqui{% endif %}"{% if e.orden == etapa_activa_orden %} aria-current="step"{% endif %}>
-      <span class="cx-punto">{% if e.completada %}✓{% elif e.atrasadas %}!{% else %}{{ forloop.counter }}{% endif %}</span>
+      <span class="cx-punto cx-punto-foto">
+        {% if e.imagen %}<img src="{{ e.imagen }}" alt="" loading="lazy">{% elif foto_cultivo %}<img class="fruto" src="{{ foto_cultivo }}" alt="" loading="lazy">{% endif %}
+        <b class="cx-marca">{% if e.completada %}✓{% elif e.atrasadas %}!{% else %}{{ forloop.counter }}{% endif %}</b>
+      </span>
       <span class="cx-nom">{{ e.nombre }}</span>
+      {% if e.total %}<span class="cx-mini">{{ e.hechas }}/{{ e.total }}</span>{% endif %}
     </li>
     {% endfor %}
   </ol>
   <script>(function () { var a = document.querySelector(".cx-paso.aqui"), r = a && a.parentNode; if (r && r.scrollWidth > r.clientWidth) r.scrollLeft = a.offsetLeft - r.clientWidth / 2 + a.offsetWidth / 2; })();</script>
   {% endif %}
 
-  {% if actual and etapa_actual %}
-  <button type="button" class="cx-etapa-btn" data-abrir-dialogo="dlg-etapa">{% icono "lista" %}Tareas de la etapa <b>{{ etapa_actual.hechas }}/{{ etapa_actual.total }}</b></button>
-  {% endif %}
   {% if actual %}
-  {# La actividad que toca: su guía se despliega aquí; confirmar y gastos van en ventanas. #}
+  {# La tarea que toca: fecha, estado, un vistazo de lo que hace falta y sus botones. #}
   <div class="cx-act-caja {{ actual.estado_hoy }}">
+  <div class="cx-hoy">
+    <div class="cx-fecha" aria-hidden="true">
+      <small>{% if actual.estado_hoy == 'atrasada' %}Venció{% else %}Plazo{% endif %}</small>
+      <b>{{ actual.fecha_limite|date:"d" }}</b>
+      <small>{{ actual.fecha_limite|date:"M" }}</small>
+    </div>
+    <div class="cx-hoy-txt">
+      <div class="cx-hoy-chips">
+        {% if actual.estado_hoy == 'atrasada' %}<span class="cx-chip rojo">⚠ Atrasada {{ actual.n_dias_atraso }} día{{ actual.n_dias_atraso|pluralize }}</span>
+        {% elif actual.estado_hoy == 'toca' %}<span class="cx-chip verde">● Toca ahora</span>
+        {% else %}<span class="cx-chip">📅 Empieza el {{ actual.fecha_programada|date:"l d" }}</span>{% endif %}
+        {% if etapa_actual and actual_n %}<span class="cx-chip suave">{{ etapa_actual.nombre }} · tarea {{ actual_n }} de {{ etapa_actual.total }}</span>{% endif %}
+      </div>
+      <h2 class="cx-hoy-tit">{{ actual.nombre }}</h2>
+      <p class="cx-hoy-plazo">{% if actual.estado_hoy == 'atrasada' %}Debía hacerse hasta el {{ actual.fecha_limite|date:"l d \d\e F" }}. Hágala cuanto antes.{% else %}Tiene hasta el {{ actual.fecha_limite|date:"l d \d\e F" }} para hacerla.{% endif %}</p>
+      {% if act_pasos or act_plan.insumos or act_plan.dosis %}
+      <ul class="cx-hoy-datos">
+        {% if act_pasos %}<li>{% icono "lista" %}{{ act_pasos|length }} paso{{ act_pasos|length|pluralize }}</li>{% endif %}
+        {% if act_plan.insumos %}<li title="{{ act_plan.insumos }}">{% icono "canasta" %}{{ act_plan.insumos|truncatechars:42 }}</li>{% endif %}
+        {% if act_plan.dosis %}<li title="{{ act_plan.dosis }}">💧 {{ act_plan.dosis|truncatechars:34 }}</li>{% endif %}
+      </ul>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if etapa_actual %}
+  <button type="button" class="cx-tareas" data-abrir-dialogo="dlg-etapa">
+    <span>Tareas de la etapa</span>
+    <span class="cx-puntos" aria-hidden="true">{% for r in etapa_actual.registros %}<i class="{% if r.confirmada %}hecha{% elif r.pk == actual.pk %}actual{% endif %}"></i>{% endfor %}</span>
+    <b>{{ etapa_actual.hechas }}/{{ etapa_actual.total }}</b>{% icono "flecha" %}
+  </button>
+  {% endif %}
+
   <details class="cx-act-det {{ actual.estado_hoy }}" id="act-actual">
-    <summary class="cx-act {{ actual.estado_hoy }}">
-      <span class="cx-act-ico" aria-hidden="true">{% if actual.estado_hoy == 'atrasada' %}!{% else %}{% icono "calendario" %}{% endif %}</span>
-      <span class="cx-act-txt">
-        <small>Lo que toca ahora{% if etapa_actual %} · {{ etapa_actual.nombre }}{% endif %}</small>
-        <strong>{{ actual.nombre }}</strong>
-        {% if actual.estado_hoy == 'atrasada' %}<em class="rojo">Atrasada {{ actual.n_dias_atraso }} día{{ actual.n_dias_atraso|pluralize }} · plazo hasta el {{ actual.fecha_limite|date:"d/m" }}</em>
-        {% else %}<em>{{ actual.fecha_programada|date:"l d \d\e F"|capfirst }} · plazo hasta el {{ actual.fecha_limite|date:"d/m" }}</em>{% endif %}
-      </span>
-      <span class="cx-act-ver"><span class="cx-abrir">Ver cómo hacerla</span><span class="cx-cerrar">Ocultar</span>{% icono "flecha" %}</span>
-    </summary>
+    <summary class="cx-como-sum">{% icono "lista" %}<span class="cx-abrir">Ver cómo hacerla, paso a paso</span><span class="cx-cerrar">Ocultar los pasos</span>{% icono "flecha" %}</summary>
 
     <div class="cx-act-cuerpo">
       <div class="cx-guia">
@@ -87,6 +115,7 @@
     <a class="cx-b-duda" href="{% url 'consultas:nueva' %}?registro={{ actual.pk }}">{% icono "chat" %}Tengo una duda</a>
   </div>
   {% endif %}
+  {% if siguiente %}<p class="cx-despues">{% icono "flecha" %}Después sigue: <b>{{ siguiente.nombre }}</b><span>· {{ siguiente.fecha_programada|date:"d/m" }}</span></p>{% endif %}
   </div>
 
   {% if form_actual %}
