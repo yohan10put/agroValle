@@ -1,0 +1,18 @@
+{% load agro %}
+<dialog class="dialogo dialogo-form" id="dlg-consulta" aria-labelledby="t-consulta">
+  <div class="dlg-cab">
+    <div>
+      <h2 id="t-consulta">Consultar al agrónomo</h2>
+      <p>Elija el cultivo y la parcela, cuente qué pasa y, si puede, mande una foto.</p>
+    </div>
+    <button type="button" class="dlg-cerrar" data-cerrar-dialogo aria-label="Cerrar">{% icono "cerrar" %}</button>
+  </div>
+  {% if not user.agronomo %}<div class="aviso">Aún no tiene un agrónomo asignado; su consulta la verá cualquier agrónomo de la universidad.</div>{% endif %}
+  <form method="post" action="{% url 'consultas:nueva' %}" enctype="multipart/form-data" class="form" data-sin-conexion="consulta">{% csrf_token %}
+    {% include "includes/campos.html" %}
+    <div class="botones">
+      <button class="btn" type="submit">Enviar consulta</button>
+      <button class="btn sec2" type="button" data-cerrar-dialogo>Cancelar</button>
+    </div>
+  </form>
+</dialog>

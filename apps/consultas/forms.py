@@ -6,7 +6,7 @@ FOTO = forms.ClearableFileInput(attrs={"accept": "image/*", "capture": "environm
 
 
 class NuevaConsultaForm(forms.Form):
-    ciclo = forms.ModelChoiceField(label="¿Sobre qué cultivo?", queryset=CicloCultivo.objects.none(), required=False)
+    ciclo = forms.ModelChoiceField(label="¿Sobre qué cultivo y parcela?", queryset=CicloCultivo.objects.none(), required=False)
     asunto = forms.CharField(
         label="Asunto", max_length=120, widget=forms.TextInput(attrs={"placeholder": "Ej.: Manchas en las hojas"})
     )
@@ -26,6 +26,9 @@ class NuevaConsultaForm(forms.Form):
         self.fields["ciclo"].queryset = qs
         self.fields["ciclo"].empty_label = "Otro tema / general"
         self.fields["ciclo"].label_from_instance = lambda c: f"{c.cultivo} – {c.parcela.nombre}"
+        # Sin cultivo indicado y con un solo cultivo en curso, ese es el que se marca.
+        if not self.is_bound and "ciclo" not in self.initial and len(qs) == 1:
+            self.initial["ciclo"] = qs[0].pk
 
 
 class MensajeForm(forms.Form):
