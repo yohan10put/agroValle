@@ -133,9 +133,11 @@ class AlertasTests(Base):
         b = Alerta.objects.create(tipo="plaga", titulo="Solo pepino", mensaje="m")
         b.cultivos.add(otro)
         self.client.force_login(self.p1)
-        r = self.client.get(reverse("productor:inicio"))
+        r = self.client.get(reverse("alertas:lista"))
         self.assertContains(r, "Para la papa")
         self.assertNotContains(r, "Solo pepino")
+        # Las alertas ya no se muestran en el inicio: llegan por la campana.
+        self.assertNotContains(self.client.get(reverse("productor:inicio")), "Para la papa")
 
     def test_alcance_en_vivo(self):
         self.ciclo(date.today())
@@ -170,13 +172,13 @@ class AlertasTests(Base):
         self.assertContains(r, "Todas las zonas")
         self.assertContains(r, f'"cultivos": [{self.cultivo.pk}]')
 
-    def test_productor_ve_alertas_de_su_zona_en_inicio(self):
+    def test_productor_ve_alertas_de_su_zona(self):
         a = Alerta.objects.create(tipo="helada", titulo="Helada fuerte", mensaje="m")
         a.zonas.add(self.z1)
         b = Alerta.objects.create(tipo="helada", titulo="Solo sur", mensaje="m")
         b.zonas.add(self.z2)
         self.client.force_login(self.p1)
-        r = self.client.get(reverse("productor:inicio"))
+        r = self.client.get(reverse("alertas:lista"))
         self.assertContains(r, "Helada fuerte")
         self.assertNotContains(r, "Solo sur")
         self.assertEqual(self.client.get(reverse("alertas:detalle", args=[b.pk])).status_code, 403)
@@ -191,6 +193,25 @@ class NotificacionesTests(Base):
         self.assertRedirects(r, "/mi/")
         n.refresh_from_db()
         self.assertTrue(n.leida)
+
+    def test_solo_avisos_vigentes_y_de_sus_cultivos(self):
+        self.ciclo(date.today())
+        otro = Cultivo.objects.create(nombre="Pepino", tipo_inicio="directa")
+        vigente = Alerta.objects.create(tipo="plaga", titulo="Para la papa", mensaje="m")
+        vigente.cultivos.add(self.cultivo)
+        pasada = Alerta.objects.create(tipo="helada", titulo="Ya pasó", mensaje="m", vigente_hasta=date.today() - timedelta(days=1))
+        ajena = Alerta.objects.create(tipo="plaga", titulo="Solo pepino", mensaje="m")
+        ajena.cultivos.add(otro)
+        for a in (vigente, pasada, ajena):
+            Notificacion.objects.create(usuario=self.p1, titulo=a.titulo, url=f"/alertas/{a.pk}/")
+        self.client.force_login(self.p1)
+        r = self.client.get(reverse("alertas:bandeja"), {"panel": 1})
+        self.assertTemplateUsed(r, "alertas/_panel_avisos.html")
+        self.assertContains(r, "Para la papa")
+        self.assertNotContains(r, "Ya pasó")
+        self.assertNotContains(r, "Solo pepino")
+        # La campana cuenta solo la vigente.
+        self.assertEqual(self.client.get(reverse("alertas:lista")).context["n_avisos"], 1)
 
     def test_no_redirige_fuera_del_sitio(self):
         n = Notificacion.objects.create(usuario=self.p1, titulo="x", url="https://malo.example/")

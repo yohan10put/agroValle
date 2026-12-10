@@ -49,7 +49,10 @@ def menu(request):
 
     from apps.consultas.views import n_pendientes
 
-    contexto["n_avisos"] = u.notificaciones.filter(leida=False).count()
+    # Solo cuentan los avisos vigentes (las alertas pasadas o ajenas a sus cultivos no).
+    from apps.alertas.servicios import avisos_vigentes
+
+    contexto["n_avisos"] = sum(1 for n in avisos_vigentes(u) if not n.leida)
     n_consultas = 0 if u.es_productor else n_pendientes(u)
 
     if u.es_admin:
@@ -122,13 +125,13 @@ def menu(request):
     contexto["rol"] = u.rol if not u.is_superuser else "admin"
     # Barra lateral con foto de perfil (como la del administrador) para todos los roles.
     contexto["usa_sidebar"] = True
-    # Las páginas públicas llevan la cabecera de la portada. El agrónomo no usa esa
+    # Las páginas públicas llevan la cabecera de la portada. Agrónomo y productor no usan esa
     # cabecera en ningún lado; el comprador mantiene la barra lateral en el mercado.
     ruta = getattr(request, "resolver_match", None)
     publica = ruta is not None and ruta.namespace == "publico"
     contexto["con_sidebar"] = (
         not publica
-        or contexto["rol"] == "agronomo"
+        or contexto["rol"] in ("agronomo", "productor")
         or (ruta.url_name == "ofertas" and contexto["rol"] == "comprador")
     )
     return contexto

@@ -1,3 +1,4 @@
+import re
 from collections import defaultdict
 from datetime import timedelta
 
@@ -67,7 +68,6 @@ def inicio(request):
             por_hacer.append(r)
     por_hacer.sort(key=lambda r: r.fecha_programada)
     sin_parcelas = not request.user.parcelas.filter(activa=True).exists()
-    from apps.alertas.views import alertas_visibles
 
     return render(
         request,
@@ -78,7 +78,6 @@ def inicio(request):
             "sin_parcelas": sin_parcelas,
             "hoy": fecha,
             "n_atrasadas": sum(c.n_atrasadas for c in ciclos),
-            "alertas": alertas_visibles(request.user)[:3],
             "consultas_respondidas": request.user.consultas.filter(estado="respondida").count(),
         },
     )
@@ -169,6 +168,38 @@ def ciclo(request, pk):
     if etapa_activa_orden is None and etapas:
         etapa_activa_orden = etapas[-1]["orden"]
 
+    # Lo que toca ahora: la primera actividad sin confirmar (por fecha) y la que viene después.
+    pendientes = sorted(
+        (r for e in etapas for r in e["registros"] if not r.confirmada),
+        key=lambda r: (r.fecha_programada, r.pk),
+    )
+    for r in pendientes[:1]:
+        r.n_dias_atraso = r.dias_atraso(fecha) if r.estado_hoy == "atrasada" else 0
+    actual = pendientes[0] if pendientes else None
+    siguiente = pendientes[1] if len(pendientes) > 1 else None
+    if actual:
+        etapa_activa_orden = actual.etapa_orden
+
+    # La actividad que toca se abre ahí mismo: su ficha, el formulario para confirmarla
+    # y las demás tareas de su etapa.
+    es_dueno = c.productor_id == request.user.pk
+    act_plan = dict(c.actividad_plan(actual.actividad_id) or {}) if actual else {}
+    if actual:
+        # Si el plan guardado no trae la ficha, se toma la del catálogo actual.
+        from apps.catalogo.models import Actividad
+
+        cat = Actividad.objects.filter(pk=actual.actividad_id).first()
+        for campo in ("descripcion", "insumos", "dosis", "recomendaciones"):
+            if not act_plan.get(campo) and cat is not None:
+                act_plan[campo] = getattr(cat, campo)
+    act_pasos = _pasos(act_plan.get("descripcion", ""))
+    form_actual = (
+        ConfirmarActividadForm(instance=actual)
+        if actual and es_dueno and c.estado == CicloCultivo.Estado.ACTIVO
+        else None
+    )
+    etapa_actual = next((e for e in etapas if actual and e["orden"] == actual.etapa_orden), None)
+
     pct = c.avance()
     if len(etapas) <= 1:
         linea_avance_pct = pct
@@ -185,14 +216,29 @@ def ciclo(request, pk):
             "linea_avance_pct": linea_avance_pct,
             "pasos_hechos": pasos_hechos,
             "pasos_total": pasos_total,
-            "es_dueno": c.productor_id == request.user.pk,
+            "es_dueno": es_dueno,
             "pct": pct,
             "n_atrasadas": len(c.atrasadas(fecha)),
             "gasto": c.gasto_total(),
             "cosecha_estimada": c.fecha_cosecha_estimada() if c.estado == CicloCultivo.Estado.ACTIVO else None,
             "consultas": c.consultas.all()[:5],
+            "actual": actual,
+            "siguiente": siguiente,
+            "n_pendientes": len(pendientes),
+            "act_plan": act_plan,
+            "act_pasos": act_pasos,
+            "form_actual": form_actual,
+            "etapa_actual": etapa_actual,
         },
     )
+
+
+def _pasos(texto):
+    """Convierte la descripción de una actividad en pasos numerados."""
+    lineas = [x.strip(" -•\t") for x in (texto or "").splitlines() if x.strip(" -•\t")]
+    if len(lineas) == 1:
+        lineas = [x.strip() for x in re.split(r"(?<=[.;])\s+", lineas[0]) if x.strip()]
+    return lineas
 
 
 @rol_requerido("productor", "agronomo")

@@ -388,6 +388,30 @@ class VistasTests(Base):
         # El mensaje sigue pendiente y se muestra en la página de destino
         self.assertContains(self.client.get(reverse("productor:ciclo", args=[c.pk])), "Actividad confirmada.")
 
+    def test_ciclo_muestra_la_actividad_actual_con_su_formulario(self):
+        c = self.nuevo_ciclo()
+        primera, segunda = sorted(c.registros.all(), key=lambda r: (r.fecha_programada, r.pk))[:2]
+        self.client.force_login(self.prod)
+        r = self.client.get(reverse("productor:ciclo", args=[c.pk]))
+        self.assertEqual(r.context["actual"].pk, primera.pk)
+        self.assertContains(r, reverse("productor:actividad", args=[c.pk, primera.pk]))
+        self.assertContains(r, "Guardar y seguir")
+        self.assertContains(r, "Tareas de la etapa")
+        self.assertContains(r, 'id="dlg-etapa"')
+        self.assertContains(r, "Cómo hacerla")
+        # Al guardar vuelve al ciclo y ya toca la siguiente.
+        with mock.patch("apps.ciclos.forms.hoy", return_value=date(2026, 9, 10)):
+            r = self.client.post(reverse("productor:actividad", args=[c.pk, primera.pk]), {"fecha_real": "2026-09-01"})
+        self.assertRedirects(r, reverse("productor:ciclo", args=[c.pk]))
+        self.assertEqual(self.client.get(reverse("productor:ciclo", args=[c.pk])).context["actual"].pk, segunda.pk)
+
+    def test_pasos_de_la_actividad(self):
+        from .views import _pasos
+
+        self.assertEqual(_pasos("Aflojar el suelo. Hacer surcos; regar."), ["Aflojar el suelo.", "Hacer surcos;", "regar."])
+        self.assertEqual(_pasos("- Primero\n- Segundo"), ["Primero", "Segundo"])
+        self.assertEqual(_pasos(""), [])
+
     def test_formulario_de_cosecha_trae_la_fecha_de_hoy(self):
         c = self.nuevo_ciclo()
         self.client.force_login(self.prod)

@@ -6,16 +6,76 @@ envía como notificación push a los teléfonos suscritos.
 """
 import json
 import logging
+import re
 from collections import defaultdict
 from datetime import timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import Notificacion, SuscripcionPush, TareaDiaria
 
 log = logging.getLogger(__name__)
+
+
+def alertas_visibles(usuario):
+    """Alertas vigentes que corresponden al usuario."""
+    from .models import Alerta
+
+    qs = Alerta.objects.filter(vigente_hasta__gte=timezone.localdate()).prefetch_related("zonas", "cultivos")
+    if usuario.es_productor:
+        zona = usuario.comunidad.zona_id if usuario.comunidad_id else None
+        qs = qs.filter(Q(zonas__isnull=True) | Q(zonas=zona))
+        cultivos = usuario.ciclos.filter(estado="activo").values("cultivo_id")
+        qs = qs.filter(Q(cultivos__isnull=True) | Q(cultivos__in=cultivos))
+    return qs.distinct()
+
+
+_URL_ALERTA = re.compile(r"^/alertas/(\d+)/$")
+_URL_ACTIVIDAD = re.compile(r"^/mi/ciclos/\d+/actividad/(\d+)/$")
+
+
+def avisos_vigentes(usuario, limite=30):
+    """Avisos que todavía importan; los pasados no se muestran.
+
+    - Alerta: solo si sigue vigente y toca a la zona o a los cultivos en curso del usuario.
+    - Actividad del calendario: solo mientras siga sin confirmar.
+    - Recordatorio diario general ("/mi/"): solo el de hoy.
+    - Otros (consultas, mercado): sin leer, o de los últimos 7 días.
+    """
+    from apps.ciclos.models import RegistroActividad
+
+    hoy = timezone.localdate()
+    notis = list(usuario.notificaciones.filter(creada__date__gte=hoy - timedelta(days=60))[:150])
+    ids_alerta = {int(m.group(1)) for n in notis if (m := _URL_ALERTA.match(n.url))}
+    ids_act = {int(m.group(1)) for n in notis if (m := _URL_ACTIVIDAD.match(n.url))}
+    alertas_ok = set(alertas_visibles(usuario).filter(pk__in=ids_alerta).values_list("pk", flat=True)) if ids_alerta else set()
+    act_ok = (
+        set(
+            RegistroActividad.objects.filter(
+                pk__in=ids_act, fecha_real__isnull=True, ciclo__estado="activo"
+            ).values_list("pk", flat=True)
+        )
+        if ids_act
+        else set()
+    )
+    vigentes = []
+    for n in notis:
+        if m := _URL_ALERTA.match(n.url):
+            ok = int(m.group(1)) in alertas_ok
+        elif m := _URL_ACTIVIDAD.match(n.url):
+            ok = int(m.group(1)) in act_ok
+        elif n.url == "/mi/":
+            ok = timezone.localdate(n.creada) == hoy
+        else:
+            ok = not n.leida or timezone.localdate(n.creada) >= hoy - timedelta(days=7)
+        if ok:
+            vigentes.append(n)
+            if len(vigentes) >= limite:
+                break
+    return vigentes
 
 
 def notificar(usuarios, titulo, texto="", url=""):

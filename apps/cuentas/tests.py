@@ -269,9 +269,10 @@ class AccesoRapidoTests(TestCase):
                 tiene_detector = any(i["texto"] == "Detector" for i in r.context["menu_items"])
                 self.assertEqual(tiene_detector, usuario == self.prod)
         self.client.force_login(self.prod)
-        r_mi = self.client.get(reverse("productor:inicio"))
-        self.assertContains(r_mi, "Detector de enfermedades (foto)")
-        self.assertContains(r_mi, "Ver enfermedades y plagas")
+        # En la portada el productor mantiene su barra lateral (sin menú superior).
+        r = self.client.get(reverse("publico:inicio"))
+        self.assertTrue(r.context["con_sidebar"])
+        self.assertContains(r, "admin-sidebar")
 
     def test_inicio_productor_usa_barra_lateral_sin_accesos_ni_identidad(self):
         self.client.force_login(self.prod)

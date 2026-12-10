@@ -1001,3 +1001,63 @@
   else iniciarLugares();
   document.addEventListener("htmx:afterSettle", iniciarLugares);
 })();
+
+/* Notificaciones: la campana abre una ventana flotante con los avisos vigentes. */
+(function () {
+  "use strict";
+  function panel() { return document.getElementById("avisos-panel"); }
+  function galleta(n) {
+    var m = document.cookie.match(new RegExp("(?:^|; )" + n + "=([^;]*)"));
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+  function cargar(p) {
+    p.innerHTML = '<p class="avp-vacio">Cargando…</p>';
+    return fetch(p.dataset.url, { credentials: "same-origin" })
+      .then(function (r) { return r.text(); })
+      .then(function (html) { p.innerHTML = html; })
+      .catch(function () { p.innerHTML = '<p class="avp-vacio">No se pudieron cargar las notificaciones.</p>'; });
+  }
+  function cerrar() {
+    var p = panel();
+    if (!p || p.hidden) return;
+    p.hidden = true;
+    document.querySelectorAll("[data-avisos-abrir]").forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
+  }
+  function abrir(boton) {
+    var p = panel();
+    if (!p) return false;
+    var r = boton.getBoundingClientRect();
+    p.style.top = Math.round(r.bottom + 8) + "px";
+    p.style.right = Math.max(8, Math.round(window.innerWidth - r.right - 8)) + "px";
+    p.hidden = false;
+    boton.setAttribute("aria-expanded", "true");
+    cargar(p);
+    return true;
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-avisos-abrir]");
+    var p = panel();
+    if (b) {
+      e.preventDefault();
+      if (p && !p.hidden) cerrar(); else if (!abrir(b)) location.href = b.href;
+      return;
+    }
+    var leer = e.target.closest && e.target.closest("[data-avisos-leer]");
+    if (leer && p) {
+      leer.disabled = true;
+      fetch(p.dataset.leer, {
+        method: "POST", credentials: "same-origin",
+        headers: { "X-CSRFToken": galleta("csrftoken"), "X-Avisos-Panel": "1" }
+      }).then(function () {
+        document.querySelectorAll("[data-avisos-abrir] .admin-badge, [data-avisos-abrir] .contador").forEach(function (x) { x.remove(); });
+        cargar(p);
+      });
+      return;
+    }
+    if (p && !p.hidden && !p.contains(e.target)) cerrar();
+    if (p && !p.hidden && e.target.closest(".avp-item, .avp-pie")) cerrar();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") cerrar(); });
+  window.addEventListener("resize", cerrar);
+  document.addEventListener("htmx:beforeRequest", cerrar);
+})();

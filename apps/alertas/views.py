@@ -17,7 +17,7 @@ from apps.cuentas.permisos import rol_requerido
 
 from .forms import AlertaForm, SuscripcionForm
 from .models import Alerta, Notificacion, PlantillaAlerta, SuscripcionPush
-from .servicios import productores_para, publicar_alerta
+from .servicios import alertas_visibles, avisos_vigentes, productores_para, publicar_alerta
 
 
 # --- Bandeja de avisos (todos los roles) ---------------------------------------
@@ -25,7 +25,10 @@ from .servicios import productores_para, publicar_alerta
 
 @login_required
 def bandeja(request):
-    notis = request.user.notificaciones.all()[:100]
+    """Avisos vigentes. Con ?panel=1 devuelve solo la lista para la ventana flotante de la campana."""
+    notis = avisos_vigentes(request.user)
+    if request.GET.get("panel"):
+        return render(request, "alertas/_panel_avisos.html", {"notificaciones": notis})
     return render(
         request,
         "alertas/bandeja.html",
@@ -48,6 +51,8 @@ def abrir(request, pk):
 @require_POST
 def leer_todas(request):
     request.user.notificaciones.filter(leida=False).update(leida=True)
+    if request.headers.get("X-Avisos-Panel"):
+        return JsonResponse({"ok": True})
     return redirect("alertas:bandeja")
 
 
@@ -89,17 +94,6 @@ EMOJIS_TIPO = ["📌", "⚠️", "🌧️", "🌪️", "🔥", "🐛", "🦗", "
 
 
 # --- Alertas -------------------------------------------------------------------
-
-
-def alertas_visibles(usuario):
-    """Alertas vigentes que corresponden al usuario."""
-    qs = Alerta.objects.filter(vigente_hasta__gte=timezone.localdate()).prefetch_related("zonas", "cultivos")
-    if usuario.es_productor:
-        zona = usuario.comunidad.zona_id if usuario.comunidad_id else None
-        qs = qs.filter(Q(zonas__isnull=True) | Q(zonas=zona))
-        cultivos = usuario.ciclos.filter(estado="activo").values("cultivo_id")
-        qs = qs.filter(Q(cultivos__isnull=True) | Q(cultivos__in=cultivos))
-    return qs.distinct()
 
 
 @login_required

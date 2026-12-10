@@ -8,9 +8,9 @@
   <link rel="manifest" href="{% url 'manifest' %}">
   <link rel="icon" href="{% static 'img/icono.svg' %}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{% static 'img/icono-192.png' %}">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261213i">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261213t">
   <script src="{% static 'js/htmx.min.js' %}" defer></script>
-  <script src="{% static 'js/app.js' %}?v=20261212a" defer></script>
+  <script src="{% static 'js/app.js' %}?v=20261213a" defer></script>
   {% if rol == "agronomo" or rol == "admin" %}<script src="{% static 'js/registrar-flotante.js' %}" defer></script>{% endif %}
 </head>
 <body hx-boost="{% if user.is_authenticated and usa_sidebar %}false{% else %}true{% endif %}" data-rol="{{ rol|default:'' }}" data-usuario="{{ user.pk|default:'' }}"{% if user.is_authenticated and con_sidebar %} class="admin-shell"{% endif %}>
@@ -81,7 +81,7 @@
             <button type="submit" aria-label="Buscar">{% icono "lupa" %}</button>
           </form>
           {% endif %}
-          <a class="admin-top-campana" href="{% url 'alertas:bandeja' %}" aria-label="Avisos{% if n_avisos %}: {{ n_avisos }} sin leer{% endif %}">
+          <a class="admin-top-campana" href="{% url 'alertas:bandeja' %}" data-avisos-abrir aria-haspopup="dialog" aria-label="Avisos{% if n_avisos %}: {{ n_avisos }} sin leer{% endif %}">
             {% icono "campana" %}
             {% if n_avisos %}<span class="admin-badge rosa">{% if n_avisos > 99 %}99+{% else %}{{ n_avisos }}{% endif %}</span>{% endif %}
           </a>
@@ -121,7 +121,7 @@
       <div class="cuenta">
         {% if user.is_authenticated %}
         <span class="cuenta-nombre"><strong>{{ user.get_full_name|default:user.username }}</strong><small>{{ user.get_rol_display }}</small></span>
-        <a class="campana" href="{% url 'alertas:bandeja' %}" aria-label="Avisos{% if n_avisos %}: {{ n_avisos }} sin leer{% endif %}">{% icono "campana" %}{% if n_avisos %}<span class="contador">{% if n_avisos > 99 %}99+{% else %}{{ n_avisos }}{% endif %}</span>{% endif %}</a>
+        <a class="campana" href="{% url 'alertas:bandeja' %}" data-avisos-abrir aria-haspopup="dialog" aria-label="Avisos{% if n_avisos %}: {{ n_avisos }} sin leer{% endif %}">{% icono "campana" %}{% if n_avisos %}<span class="contador">{% if n_avisos > 99 %}99+{% else %}{{ n_avisos }}{% endif %}</span>{% endif %}</a>
         <form class="solo-escritorio" method="post" action="{% url 'cuentas:logout' %}" hx-boost="false">{% csrf_token %}<button class="btn sec2 chico" type="submit">Salir</button></form>
         {% else %}
         <a class="btn sec2 chico" href="{% url 'cuentas:login' %}">Entrar</a>
@@ -241,6 +241,8 @@
 {% endif %}
 
   {# Avisos que crea app.js (avisar). Fijo entre páginas para que el lector de pantalla los anuncie. #}
+  {% if user.is_authenticated %}{# Ventana flotante de notificaciones (la abre la campana). #}
+  <div id="avisos-panel" class="avp" role="dialog" aria-label="Notificaciones" hidden data-url="{% url 'alertas:bandeja' %}?panel=1" data-leer="{% url 'alertas:leer_todas' %}"></div>{% endif %}
   <div id="avisos-flotantes" class="avisos-flotantes" aria-live="polite" hx-preserve="true"></div>
 
   {# Diálogo único de confirmación: lo abre app.js para formularios con data-confirmar. #}

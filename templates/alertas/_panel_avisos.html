@@ -1,0 +1,16 @@
+{% load agro %}{# Lista de la ventana flotante de la campana (solo avisos vigentes). #}
+<div class="avp-cab">
+  <strong>Notificaciones</strong>
+  {% if notificaciones %}<button type="button" class="avp-leer" data-avisos-leer>Marcar todo como leído</button>{% endif %}
+</div>
+<div class="avp-lista">
+{% for n in notificaciones %}
+  <a class="avp-item{% if not n.leida %} nueva{% endif %}" href="{% url 'alertas:abrir' n.pk %}">
+    <span class="avp-ico" aria-hidden="true">{% if '/alertas/' in n.url %}{% icono "campana" %}{% elif '/consultas/' in n.url %}{% icono "chat" %}{% elif '/mi/' in n.url %}{% icono "calendario" %}{% else %}{% icono "canasta" %}{% endif %}</span>
+    <span class="avp-txt"><strong>{{ n.titulo }}</strong>{% if n.texto %}<small>{{ n.texto|truncatechars:90 }}</small>{% endif %}<em>hace {{ n.creada|timesince }}</em></span>
+  </a>
+{% empty %}
+  <p class="avp-vacio">{% icono "campana" %}No tiene notificaciones por ahora.</p>
+{% endfor %}
+</div>
+<a class="avp-pie" href="{% url 'alertas:bandeja' %}">Avisos en el teléfono</a>
