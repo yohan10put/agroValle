@@ -89,7 +89,11 @@ def rol_nuevo(request):
         r = form.save()
         messages.success(request, f"Rol «{r}» creado. Ahora puede agregar personas.")
         return redirect("panel:rol", pk=r.pk)
-    return render(request, "panel/rol_form.html", {"form": form, "titulo": "Nuevo rol"})
+    return render(
+        request,
+        "panel/rol_form.html",
+        {"form": form, "titulo": "Nuevo rol", "permisos": [(c, n, d, True) for c, n, d in PERMISOS]},
+    )
 
 
 @requiere_permiso("roles")

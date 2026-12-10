@@ -4,6 +4,8 @@ from django.conf import settings
 from django.db import models, transaction
 from django.utils import timezone
 
+from .gastos import TIPOS as TIPOS_GASTO
+
 
 def hoy():
     return timezone.localdate()
@@ -51,6 +53,12 @@ class CicloCultivo(models.Model):
     fecha_cosecha = models.DateField(null=True, blank=True)
     rendimiento_kg = models.DecimalField("cosecha total (kg)", max_digits=12, decimal_places=2, null=True, blank=True)
     nota_cierre = models.TextField(blank=True)
+    # Venta (opcional, después de cosechar): lo que pesó al vender y a cuánto.
+    vendido_kg = models.DecimalField("cantidad vendida (kg)", max_digits=12, decimal_places=2, null=True, blank=True)
+    precio_venta_kg = models.DecimalField(
+        "precio de venta (Bs por kg)", max_digits=10, decimal_places=2, null=True, blank=True
+    )
+    fecha_venta = models.DateField("fecha de venta", null=True, blank=True)
     creado = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -171,7 +179,17 @@ class CicloCultivo(models.Model):
         return round(100 * hechas / total)
 
     def gasto_total(self):
-        return self.registros.aggregate(t=models.Sum("gasto_bs"))["t"] or 0
+        return self.gastos.aggregate(t=models.Sum("monto"))["t"] or 0
+
+    def etapas_plan(self):
+        """[(orden, nombre)] de las etapas del plan copiado."""
+        return [(e["orden"], e["nombre"]) for e in self.plan.get("etapas", [])]
+
+    def cuentas(self):
+        """Gasto, costo por kilo, precio sugerido y ganancia (ver gastos.cuentas_del_ciclo)."""
+        from .gastos import cuentas_del_ciclo
+
+        return cuentas_del_ciclo(self.gasto_total(), self.rendimiento_kg, self.vendido_kg, self.precio_venta_kg)
 
     def fecha_cosecha_estimada(self, registros=None):
         """Primera actividad de cosecha del calendario (o la última actividad)."""
@@ -301,21 +319,38 @@ class RegistroActividad(models.Model):
 
 
 class GastoActividad(models.Model):
-    """Un gasto de una actividad, con su motivo: «Peones · 3 × 80 Bs»."""
+    """Un gasto del ciclo con su motivo: «Peones · 3 × 80 Bs».
 
-    registro = models.ForeignKey(RegistroActividad, on_delete=models.CASCADE, related_name="gastos")
+    Va a una etapa; si se anotó al confirmar una tarea, también queda ligado a ella.
+    """
+
+    TIPOS = TIPOS_GASTO
+
+    ciclo = models.ForeignKey(CicloCultivo, on_delete=models.CASCADE, related_name="gastos")
+    registro = models.ForeignKey(
+        RegistroActividad, on_delete=models.CASCADE, related_name="gastos", null=True, blank=True
+    )
+    etapa_orden = models.PositiveSmallIntegerField(default=0)
+    etapa_nombre = models.CharField("etapa", max_length=80, blank=True)
+    tipo = models.CharField(max_length=12, choices=TIPOS, default="otro")
     concepto = models.CharField("¿en qué gastó?", max_length=80)
     cantidad = models.DecimalField(max_digits=8, decimal_places=2, default=1)
     costo_unitario = models.DecimalField("costo por unidad (Bs)", max_digits=10, decimal_places=2)
+    monto = models.DecimalField("total (Bs)", max_digits=12, decimal_places=2, default=0, editable=False)
+    fecha = models.DateField(null=True, blank=True)
 
     class Meta:
-        ordering = ["id"]
-        verbose_name = "gasto de actividad"
-        verbose_name_plural = "gastos de actividades"
+        ordering = ["etapa_orden", "fecha", "id"]
+        verbose_name = "gasto"
+        verbose_name_plural = "gastos"
 
     def __str__(self):
-        return f"{self.concepto}: {self.total} Bs"
+        return f"{self.concepto}: {self.monto} Bs"
 
     @property
     def total(self):
         return self.cantidad * self.costo_unitario
+
+    def save(self, *args, **kwargs):
+        self.monto = self.total
+        super().save(*args, **kwargs)

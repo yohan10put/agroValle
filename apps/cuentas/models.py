@@ -23,8 +23,8 @@ class RolUsuario(models.Model):
     """Rol con nombre propio y permisos.
 
     El tipo decide qué aplicación usa la persona (panel, agrónomo, productor o
-    comprador). Los permisos solo se aplican a los roles de tipo panel. Hay un
-    rol de sistema por tipo; el de Administrador tiene siempre todos los permisos.
+    comprador). Cada tipo trae sus permisos fijos: los de panel tienen todos los
+    del panel y los demás usan sus propias pantallas. Hay un rol de sistema por tipo.
     """
 
     TIPOS = (
@@ -55,11 +55,8 @@ class RolUsuario(models.Model):
 
     @property
     def permisos_efectivos(self):
-        if self.es_admin_total:
-            return set(CODIGOS_PERMISOS)
-        if self.tipo != "admin":
-            return set()
-        return set(self.permisos or []) & CODIGOS_PERMISOS
+        """Todo rol de tipo panel tiene todos los permisos; los demás no usan el panel."""
+        return set(CODIGOS_PERMISOS) if self.tipo == "admin" else set()
 
     @classmethod
     def de_sistema(cls, tipo):

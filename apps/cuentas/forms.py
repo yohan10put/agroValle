@@ -6,7 +6,7 @@ from django.contrib.auth.forms import AuthenticationForm
 
 from apps.catalogo.models import Comunidad, Departamento, Provincia, Zona
 
-from .models import PERMISOS, RolUsuario, Usuario
+from .models import CODIGOS_PERMISOS, RolUsuario, Usuario
 
 AYUDA_CONTRASENA = "Mínimo 8 caracteres. Que no sea solo números ni se parezca a su nombre o celular."
 
@@ -335,29 +335,28 @@ class PerfilFotoForm(forms.Form):
 
 
 class RolForm(forms.ModelForm):
-    """Crear o editar un rol. En los roles de sistema solo cambia la descripción."""
+    """Crear o editar un rol: solo Administrador o Agrónomo, con los permisos de su tipo.
 
-    permisos = forms.MultipleChoiceField(
-        label="Permisos en el panel",
-        choices=[(c, n) for c, n, _ in PERMISOS],
-        widget=forms.CheckboxSelectMultiple,
-        required=False,
-    )
+    En los roles de sistema solo cambia la descripción.
+    """
+
+    TIPOS_NUEVOS = (("admin", "Administrador"), ("agronomo", "Agrónomo"))
 
     class Meta:
         model = RolUsuario
-        fields = ["nombre", "descripcion", "tipo", "permisos"]
-        help_texts = {"tipo": "Decide qué pantallas usa la persona. Los permisos solo se aplican al panel."}
+        fields = ["nombre", "descripcion", "tipo"]
+        labels = {"tipo": "Es un rol de"}
+        help_texts = {"tipo": "Recibe todos los permisos de ese tipo de cuenta."}
         widgets = {"descripcion": forms.Textarea(attrs={"rows": 3, "maxlength": 200})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         r = self.instance
-        self.ayudas_permisos = {c: d for c, _, d in PERMISOS}
+        if not r.sistema:
+            self.fields["tipo"].choices = self.TIPOS_NUEVOS
         if r.pk:
-            self.fields["permisos"].initial = list(r.permisos_efectivos)
             if r.sistema:
-                for campo in ("nombre", "tipo", "permisos"):
+                for campo in ("nombre", "tipo"):
                     self.fields[campo].disabled = True
             elif r.usuarios.exists():
                 self.fields["tipo"].disabled = True
@@ -369,13 +368,13 @@ class RolForm(forms.ModelForm):
             raise forms.ValidationError("Ya existe un rol con ese nombre.")
         return nombre
 
-    def clean(self):
-        datos = super().clean()
-        if self.instance.sistema:
-            datos["permisos"] = self.instance.permisos
-        elif datos.get("tipo") != "admin":
-            datos["permisos"] = []
-        return datos
+    def save(self, commit=True):
+        r = super().save(commit=False)
+        # Los permisos los da el tipo (ver RolUsuario.permisos_efectivos).
+        r.permisos = sorted(CODIGOS_PERMISOS) if r.tipo == "admin" else []
+        if commit:
+            r.save()
+        return r
 
 
 class CuentaConRolForm(ContrasenaSeguraMixin, forms.ModelForm):

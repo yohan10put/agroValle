@@ -9,7 +9,8 @@ from django.urls import reverse
 from apps.catalogo.models import Actividad, Comunidad, Cultivo, Etapa, Zona
 from apps.cuentas.models import Usuario
 
-from .models import CicloCultivo, Parcela
+from .gastos import cuentas_del_ciclo, tipo_de_concepto
+from .models import CicloCultivo, GastoActividad, Parcela
 
 INICIO = date(2026, 9, 1)
 
@@ -474,6 +475,89 @@ class VistasTests(Base):
         self.assertEqual(self.client.get(reverse("agronomo:cultivos")).status_code, 403)
 
 
+class GastosYVentaTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.c = self.nuevo_ciclo()
+        self.client.force_login(self.prod)
+        self.url = reverse("productor:gastos", args=[self.c.pk])
+
+    def test_tipo_y_cuentas(self):
+        self.assertEqual(tipo_de_concepto("3 peones"), "mano_obra")
+        self.assertEqual(tipo_de_concepto("Fungicida"), "insumos")
+        self.assertEqual(tipo_de_concepto("Tractor"), "maquinaria")
+        self.assertEqual(tipo_de_concepto("Algo raro"), "otro")
+        r = cuentas_del_ciclo(1000, 2000, vendido_kg=1900, precio_kg=1)
+        self.assertEqual(str(r["costo_kg"]), "0.50")
+        self.assertEqual(str(r["precio_sugerido_kg"]), "0.65")
+        self.assertEqual(str(r["precio_minimo_qq"]), "23.00")
+        self.assertEqual(str(r["ganancia"]), "900.00")
+        self.assertEqual(r["ganancia_pct"], 90)
+        self.assertEqual(r["diferencia_kg"], -100)
+
+    def test_gasto_suelto_de_una_etapa_y_borrarlo(self):
+        r = self.client.post(
+            self.url,
+            {"accion": "gasto", "etapa": "2", "tipo": "transporte", "concepto": "Flete", "cantidad": "2",
+             "costo_unitario": "75", "fecha": "2026-09-05"},
+        )
+        self.assertRedirects(r, self.url)
+        g = self.c.gastos.get()
+        self.assertEqual((g.etapa_nombre, g.monto, g.registro), ("Labores", 150, None))
+        self.assertEqual(self.c.gasto_total(), 150)
+        r = self.client.get(self.url)
+        self.assertContains(r, "Flete")
+        self.assertContains(r, "Transporte")
+        self.client.post(reverse("productor:gasto_borrar", args=[self.c.pk, g.pk]))
+        self.assertFalse(self.c.gastos.exists())
+
+    def test_gasto_con_error_reabre_la_ventana(self):
+        r = self.client.post(self.url, {"accion": "gasto", "etapa": "1", "tipo": "otro", "concepto": "", "cantidad": "1",
+                                          "costo_unitario": "5", "fecha": "2026-09-05"})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'var abrir = "gasto"')
+        self.assertFalse(self.c.gastos.exists())
+
+    def test_gastos_de_la_tarea_van_a_su_etapa(self):
+        reg = self.c.registros.get(nombre="Sembrar")
+        with mock.patch("apps.ciclos.forms.hoy", return_value=date(2026, 9, 10)):
+            self.client.post(
+                reverse("productor:actividad", args=[self.c.pk, reg.pk]),
+                {"fecha_real": "2026-09-02", "gasto_concepto": ["Peones"], "gasto_cantidad": ["2"], "gasto_costo": ["90"]},
+            )
+        g = GastoActividad.objects.get()
+        self.assertEqual((g.ciclo, g.etapa_nombre, g.tipo, g.monto, g.fecha), (self.c, "Siembra", "mano_obra", 180, date(2026, 9, 2)))
+        # Los gastos de una tarea se corrigen en la tarea, no se borran desde aquí.
+        r = self.client.post(reverse("productor:gasto_borrar", args=[self.c.pk, g.pk]))
+        self.assertEqual(r.status_code, 404)
+
+    def test_cosecha_precio_sugerido_y_venta(self):
+        GastoActividad.objects.create(ciclo=self.c, etapa_orden=1, etapa_nombre="Siembra", concepto="Semilla",
+                                      cantidad=1, costo_unitario=1000)
+        r = self.client.post(reverse("productor:cosecha", args=[self.c.pk]),
+                             {"fecha_cosecha": "2026-11-20", "rendimiento_kg": "2000"})
+        self.assertRedirects(r, self.url)
+        r = self.client.get(self.url)
+        self.assertContains(r, "0,65 Bs/kg")
+        self.assertContains(r, "Registrar venta")
+        r = self.client.post(self.url, {"accion": "venta", "vendido_kg": "1900", "precio_venta_kg": "1",
+                                         "fecha_venta": "2026-11-25"})
+        self.assertRedirects(r, self.url + "#cierre", fetch_redirect_response=False)
+        self.c.refresh_from_db()
+        self.assertEqual((self.c.vendido_kg, self.c.precio_venta_kg), (1900, 1))
+        r = self.client.get(self.url)
+        self.assertContains(r, "Ganancia")
+        self.assertContains(r, "900")
+        self.assertContains(r, "100 kg menos")
+
+    def test_agronomo_ve_pero_no_anota(self):
+        self.client.force_login(self.agro)
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+        r = self.client.post(self.url, {"accion": "gasto", "etapa": "1", "tipo": "otro", "concepto": "X",
+                                         "cantidad": "1", "costo_unitario": "5", "fecha": "2026-09-05"})
+        self.assertEqual(r.status_code, 403)
+
+
 class RecorridoPantallasTests(TestCase):
     """Abre todas las pantallas con los datos de ejemplo para detectar errores de plantilla."""
 
@@ -511,6 +595,7 @@ class RecorridoPantallasTests(TestCase):
             f"/mi/ciclos/{ciclo.pk}/",
             f"/mi/ciclos/{ciclo.pk}/actividad/{reg.pk}/",
             f"/mi/ciclos/{ciclo.pk}/cosecha/",
+            f"/mi/ciclos/{ciclo.pk}/gastos/",
             "/mi/historial/",
             "/consultas/",
             "/consultas/nueva/",

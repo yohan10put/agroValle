@@ -1,3 +1,4 @@
+import json
 import re
 from collections import defaultdict
 from datetime import timedelta
@@ -5,6 +6,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Sum
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -16,9 +18,10 @@ from apps.consultas.views import n_pendientes
 from apps.cuentas.models import Usuario
 from apps.cuentas.permisos import puede_ver_productor, rol_requerido, solo_productor
 
-from .forms import ConfirmarActividadForm, CosechaForm, EmpezarCicloForm, ParcelaForm
+from .forms import ConfirmarActividadForm, CosechaForm, EmpezarCicloForm, GastoForm, ParcelaForm, VentaForm
 from .guia import datos_clave
-from .models import CicloCultivo, Parcela, RegistroActividad, hoy
+from .gastos import CLAVES_TIPO, TIPOS as TIPOS_GASTO
+from .models import CicloCultivo, GastoActividad, Parcela, RegistroActividad, hoy
 
 
 def _ciclo_visible(request, pk):
@@ -142,6 +145,9 @@ def ciclo(request, pk):
     c = _ciclo_visible(request, pk)
     fecha = hoy()
     etapas = _agrupar_por_etapa(c.registros.all(), fecha, ciclo=c)
+    gasto_etapa = dict(
+        c.gastos.values("etapa_orden").annotate(t=Sum("monto")).values_list("etapa_orden", "t")
+    )
     etapa_activa_orden = None
     pasos_hechos = 0
     pasos_total = 0
@@ -155,7 +161,7 @@ def ciclo(request, pk):
         e["pct"] = round((hechas / tot) * 100) if tot else 0
         e["atrasadas"] = sum(1 for r in e["registros"] if r.estado_hoy == "atrasada")
         e["completada"] = tot > 0 and hechas == tot
-        e["gasto"] = sum((r.gasto_bs or 0) for r in e["registros"])
+        e["gasto"] = gasto_etapa.get(e["orden"], 0)
         if e["completada"]:
             e["estado_nodo"] = "hecha"
         elif e["atrasadas"]:
@@ -303,9 +309,81 @@ def cosecha(request, pk):
         ciclo = form.save(commit=False)
         ciclo.estado = CicloCultivo.Estado.COSECHADO
         ciclo.save()
-        messages.success(request, "¡Felicidades por su cosecha! El ciclo quedó cerrado.")
-        return redirect("productor:ciclo", pk=pk)
+        messages.success(request, "¡Felicidades por su cosecha! Mire cuánto gastó y a cuánto le conviene vender.")
+        return redirect("productor:gastos", pk=pk)
     return render(request, "productor/cosecha.html", {"ciclo": c, "form": form})
+
+
+@rol_requerido("productor", "agronomo")
+def gastos(request, pk):
+    """Gastos del cultivo por etapa y por tipo; al final, cosecha, precio sugerido y venta."""
+    c = _ciclo_visible(request, pk)
+    es_dueno = c.productor_id == request.user.pk
+    puede_anotar = es_dueno and c.estado != CicloCultivo.Estado.CANCELADO
+    proxima = c.proxima() if c.estado == CicloCultivo.Estado.ACTIVO else None
+    etapas_plan = c.etapas_plan()
+    etapa_inicial = proxima.etapa_orden if proxima else (etapas_plan[-1][0] if etapas_plan else None)
+
+    accion = request.POST.get("accion") if request.method == "POST" else None
+    if accion and not es_dueno:
+        raise PermissionDenied
+    form = GastoForm(request.POST if accion == "gasto" else None, ciclo=c, etapa_inicial=etapa_inicial)
+    puede_vender = es_dueno and c.estado == CicloCultivo.Estado.COSECHADO
+    venta_form = VentaForm(request.POST if accion == "venta" else None, instance=c) if puede_vender else None
+    if accion == "gasto" and puede_anotar and form.is_valid():
+        g = form.save()
+        messages.success(request, f"Gasto anotado: {g.concepto}, {g.monto:.2f} Bs.")
+        return redirect("productor:gastos", pk=pk)
+    if accion == "venta" and venta_form is not None and venta_form.is_valid():
+        venta_form.save()
+        messages.success(request, "Venta registrada. Abajo está su ganancia.")
+        return redirect(reverse("productor:gastos", args=[pk]) + "#cierre")
+
+    lista = list(c.gastos.select_related("registro"))
+    total = sum((g.monto for g in lista), 0)
+    por_etapa = []
+    for orden, nombre in etapas_plan:
+        items = [g for g in lista if g.etapa_orden == orden]
+        por_etapa.append({"orden": orden, "nombre": nombre, "gastos": items, "monto": sum((g.monto for g in items), 0)})
+    mayor = max((e["monto"] for e in por_etapa), default=0)
+    for e in por_etapa:
+        e["pct"] = round(100 * e["monto"] / mayor) if mayor else 0
+    por_tipo = []
+    for codigo, nombre in TIPOS_GASTO:
+        monto = sum((g.monto for g in lista if g.tipo == codigo), 0)
+        if monto:
+            por_tipo.append({"codigo": codigo, "nombre": nombre, "monto": monto, "pct": round(100 * monto / total)})
+    cara = max(por_etapa, key=lambda e: e["monto"]) if total else None
+    return render(
+        request,
+        "productor/gastos.html",
+        {
+            "ciclo": c,
+            "es_dueno": es_dueno,
+            "puede_anotar": puede_anotar,
+            "form": form,
+            "venta_form": venta_form,
+            "abrir": accion if (form.errors or (venta_form is not None and venta_form.errors)) else "",
+            "lista": lista,
+            "total": total,
+            "por_ha": total / c.superficie_ha if c.superficie_ha else None,
+            "por_etapa": por_etapa,
+            "por_tipo": por_tipo,
+            "etapa_cara": cara,
+            "cuentas": c.cuentas(),
+            "claves_tipo": json.dumps(CLAVES_TIPO),
+        },
+    )
+
+
+@solo_productor
+@require_POST
+def gasto_borrar(request, pk, gid):
+    c = _ciclo_propio(request, pk)
+    g = get_object_or_404(GastoActividad, pk=gid, ciclo=c, registro__isnull=True)
+    g.delete()
+    messages.info(request, f"Gasto borrado: {g.concepto}.")
+    return redirect("productor:gastos", pk=pk)
 
 
 @solo_productor

@@ -17,7 +17,7 @@
         <h2 id="t-datos-rol">{% if el_rol %}{{ el_rol }}{% else %}Nuevo rol{% endif %}</h2>
         {% if el_rol %}<div class="rol-chips">
           <span class="rol-chip">{{ el_rol.get_tipo_display }}</span>
-        </div>{% else %}<p class="sec">Póngale un nombre y elija qué puede hacer.</p>{% endif %}
+        </div>{% else %}<p class="sec">Póngale un nombre y elija si es administrador o agrónomo.</p>{% endif %}
       </div>
     </div>
 
@@ -36,30 +36,36 @@
     </div>
   </section>
 
-  {# --- Columna derecha: qué puede hacer --- #}
+  {# --- Columna derecha: lo que puede hacer (lo da el tipo, no se marca) --- #}
   <section class="dash-tarjeta dash-bloque rol-permisos-bloque" aria-labelledby="t-permisos-rol">
     <div class="dash-bloque-cab">
       <div>
         <h2 id="t-permisos-rol">Permisos</h2>
-        <p class="sec rol-permisos-sub">{% if el_rol.sistema %}Lo que puede hacer en el panel.{% else %}Marque los módulos del panel que podrá abrir.{% endif %}</p>
+        <p class="sec rol-permisos-sub">Vienen con el tipo de cuenta; no hace falta marcarlos.</p>
       </div>
-      {% if not el_rol.sistema %}<div class="rol-todos">
-        <button type="button" class="btn sec2 chico" data-marcar="1">Marcar todos</button>
-        <button type="button" class="btn sec2 chico" data-marcar="0">Quitar todos</button>
-      </div>{% endif %}
     </div>
 
-    {% if el_rol.sistema %}
+    {% if el_rol.sistema and el_rol.tipo != "admin" and el_rol.tipo != "agronomo" %}
     <div class="rol-permisos-lectura">{% include "panel/_permisos_lista.html" %}</div>
     {% else %}
-    <p class="sec" id="permisos-no-aplica" hidden>Este tipo de cuenta no usa el panel, así que no lleva permisos.</p>
-    <div class="rol-permisos-grid" id="permisos-lista">
-      {% for op in form.permisos %}
-      <label class="rol-permiso">
-        {{ op.tag }}
-        <span><strong>{{ op.choice_label }}</strong><small>{% for c, d in form.ayudas_permisos.items %}{% if c == op.data.value %}{{ d }}{% endif %}{% endfor %}</small></span>
-      </label>
-      {% endfor %}
+    <div class="rol-permisos-lectura" data-permisos-de="admin">
+      <p class="rol-permisos-titulo">{% icono "escudo" %}Administrador: todos los permisos del panel</p>
+      <ul class="rol-permisos">
+        {% for c, nombre, desc, tiene in permisos %}
+        <li class="si"><span aria-hidden="true">✓</span><span><strong>{{ nombre }}</strong><small>{{ desc }}</small></span></li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="rol-permisos-lectura" data-permisos-de="agronomo">
+      <p class="rol-permisos-titulo">{% icono "hoja" %}Agrónomo: todo lo que hace un agrónomo</p>
+      <ul class="rol-permisos">
+        <li class="si"><span aria-hidden="true">✓</span><span><strong>Sus productores</strong><small>Ver los productores que tiene a cargo y sus cultivos</small></span></li>
+        <li class="si"><span aria-hidden="true">✓</span><span><strong>Consultas</strong><small>Responder las consultas de sus productores</small></span></li>
+        <li class="si"><span aria-hidden="true">✓</span><span><strong>Alertas</strong><small>Ver y enviar alertas a su zona</small></span></li>
+        <li class="si"><span aria-hidden="true">✓</span><span><strong>Cultivos</strong><small>Preparar planes de cultivo y enviarlos a revisión</small></span></li>
+        <li class="si"><span aria-hidden="true">✓</span><span><strong>Enfermedades</strong><small>Registrar y editar enfermedades y plagas</small></span></li>
+      </ul>
+      <p class="sec">No entra al panel de administración.</p>
     </div>
     {% endif %}
   </section>
@@ -68,22 +74,14 @@
 <script>
 (function () {
   var tipo = document.getElementById("{{ form.tipo.id_for_label }}");
-  var lista = document.getElementById("permisos-lista");
-  var aviso = document.getElementById("permisos-no-aplica");
-  var botones = document.querySelector(".rol-todos");
-  if (!lista) return;
+  var bloques = document.querySelectorAll("[data-permisos-de]");
+  if (!bloques.length) return;
   function actualizar() {
-    var panel = !tipo || tipo.value === "admin";
-    lista.hidden = !panel;
-    aviso.hidden = panel;
-    if (botones) botones.hidden = !panel;
+    var valor = tipo ? tipo.value : "{{ el_rol.tipo|default:'admin' }}";
+    bloques.forEach(function (b) { b.hidden = b.getAttribute("data-permisos-de") !== valor; });
   }
-  if (tipo) { tipo.addEventListener("change", actualizar); actualizar(); }
-  document.querySelectorAll("[data-marcar]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      lista.querySelectorAll("input[type=checkbox]").forEach(function (c) { c.checked = b.dataset.marcar === "1"; });
-    });
-  });
+  if (tipo) tipo.addEventListener("change", actualizar);
+  actualizar();
 })();
 </script>
 {% endblock %}

@@ -3,7 +3,7 @@ from django.urls import reverse
 
 from apps.catalogo.models import Actividad, Comunidad, Cultivo, Departamento, Etapa, Provincia, Zona
 
-from .models import Usuario
+from .models import PERMISOS, Usuario
 
 
 class RegistroTests(TestCase):
@@ -394,10 +394,8 @@ class RolesYPermisosTests(TestCase):
         self.agro = Usuario.objects.create_user("agro1", password="x", rol=Usuario.Rol.AGRONOMO)
         self.client.force_login(self.admin)
 
-    def _crear_rol(self, nombre="Contador", tipo="admin", permisos=("reportes",)):
-        r = self.client.post(
-            reverse("panel:rol_nuevo"), {"nombre": nombre, "descripcion": "", "tipo": tipo, "permisos": list(permisos)}
-        )
+    def _crear_rol(self, nombre="Contador", tipo="admin"):
+        r = self.client.post(reverse("panel:rol_nuevo"), {"nombre": nombre, "descripcion": "", "tipo": tipo})
         rol = self.RolUsuario.objects.get(nombre=nombre)
         self.assertRedirects(r, reverse("panel:rol", args=[rol.pk]))
         return rol
@@ -419,9 +417,9 @@ class RolesYPermisosTests(TestCase):
         self.assertEqual(activo, ["Roles"])
         self.assertContains(self.client.get(reverse("panel:roles")), "Productor")
 
-    def test_rol_nuevo_con_permisos_limita_el_panel(self):
+    def test_rol_nuevo_de_administrador_tiene_todos_los_permisos(self):
         rol = self._crear_rol()
-        self.assertEqual(rol.permisos, ["reportes"])
+        self.assertEqual(rol.permisos_efectivos, set(c for c, _, _ in PERMISOS))
         r = self.client.post(
             reverse("panel:rol", args=[rol.pk]),
             {"first_name": "Luis", "last_name": "", "username": "conta", "telefono": "", "password": "secreto1"},
@@ -429,37 +427,23 @@ class RolesYPermisosTests(TestCase):
         self.assertRedirects(r, reverse("panel:rol", args=[rol.pk]))
         conta = Usuario.objects.get(username="conta")
         self.assertEqual((conta.rol, conta.rol_asignado), ("admin", rol))
-
         self.client.force_login(conta)
-        self.assertEqual(self.client.get(reverse("panel:inicio")).status_code, 200)
-        self.assertEqual(self.client.get(reverse("panel:reportes")).status_code, 200)
-        for nombre in (
-            "panel:productores",
-            "panel:roles",
-            "panel:zonas",
-            "panel:agronomos",
-            "panel:mercado",
-            "consultas:lista",
-            "agronomo:cultivos",
-        ):
-            self.assertEqual(self.client.get(reverse(nombre)).status_code, 403, nombre)
-        menu = [i["texto"] for i in self.client.get(reverse("panel:inicio")).context["admin_menu_items"]]
-        self.assertIn("Reportes", menu)
-        self.assertNotIn("Zonas", menu)
-        self.assertNotIn("Roles", menu)
+        for nombre in ("panel:inicio", "panel:reportes", "panel:productores", "panel:roles", "panel:zonas"):
+            self.assertEqual(self.client.get(reverse(nombre)).status_code, 200, nombre)
 
-    def test_quitar_un_permiso_corta_el_acceso(self):
-        rol = self._crear_rol(permisos=("reportes", "zonas"))
-        u = Usuario.objects.create_user("z1", password="x", rol="admin", rol_asignado=rol)
-        self.client.post(
-            reverse("panel:rol_editar", args=[rol.pk]),
-            {"nombre": rol.nombre, "descripcion": "", "tipo": "admin", "permisos": ["reportes"]},
-        )
-        self.client.force_login(u)
-        self.assertEqual(self.client.get(reverse("panel:zonas")).status_code, 403)
+    def test_rol_nuevo_solo_administrador_o_agronomo(self):
+        r = self.client.get(reverse("panel:rol_nuevo"))
+        tipos = [v for v, _ in r.context["form"].fields["tipo"].choices]
+        self.assertEqual(tipos, ["admin", "agronomo"])
+        self.assertNotContains(r, 'type="checkbox"')
+        self.assertContains(r, "Administrador: todos los permisos del panel")
+        self.assertContains(r, "Agrónomo: todo lo que hace un agrónomo")
+        r = self.client.post(reverse("panel:rol_nuevo"), {"nombre": "Otro", "descripcion": "", "tipo": "productor"})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(self.RolUsuario.objects.filter(nombre="Otro").exists())
 
-    def test_rol_que_no_es_del_panel_no_guarda_permisos(self):
-        rol = self._crear_rol("Agrónomo jefe", tipo="agronomo", permisos=("reportes",))
+    def test_rol_de_agronomo_no_entra_al_panel(self):
+        rol = self._crear_rol("Agrónomo jefe", tipo="agronomo")
         self.assertEqual(rol.permisos, [])
         u = Usuario.objects.create_user("aj", password="x", rol_asignado=rol)
         self.assertEqual(u.rol, "agronomo")
@@ -526,7 +510,7 @@ class RolesYPermisosTests(TestCase):
         self.assertContains(r, 'class="rol-permisos"')
         self.assertContains(r, ">Guardar</button>")
         r = self.client.get(reverse("panel:rol_editar", args=[self._crear_rol().pk]))
-        self.assertContains(r, 'type="checkbox"')
+        self.assertNotContains(r, 'type="checkbox"')
 
     def test_nuevo_agronomo_en_ventana_flotante(self):
         r = self.client.get(reverse("panel:agronomos"))

@@ -6,7 +6,7 @@ from django import forms
 
 from apps.catalogo.models import Comunidad, Cultivo, Variedad
 
-from .models import CicloCultivo, Parcela, RegistroActividad, hoy
+from .models import CicloCultivo, GastoActividad, Parcela, RegistroActividad, hoy
 
 FECHA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -147,12 +147,19 @@ class ConfirmarActividadForm(forms.ModelForm):
         return datos
 
     def guardar_gastos(self, registro):
-        """Reemplaza los gastos del registro y deja el total en gasto_bs (lo usan los reportes)."""
-        from .models import GastoActividad
+        """Reemplaza los gastos de la tarea y deja su total en gasto_bs."""
+        from .gastos import tipo_de_concepto
 
         registro.gastos.all().delete()
         GastoActividad.objects.bulk_create(
-            [GastoActividad(registro=registro, concepto=c, cantidad=a, costo_unitario=b) for c, a, b in self.gastos]
+            [
+                GastoActividad(
+                    ciclo_id=registro.ciclo_id, registro=registro, etapa_orden=registro.etapa_orden,
+                    etapa_nombre=registro.etapa_nombre, tipo=tipo_de_concepto(c), concepto=c, cantidad=a,
+                    costo_unitario=b, monto=a * b, fecha=registro.fecha_real,
+                )
+                for c, a, b in self.gastos
+            ]
         )
         total = sum((a * b for _, a, b in self.gastos), Decimal("0"))
         registro.gasto_bs = total if self.gastos else None
@@ -189,4 +196,108 @@ class CosechaForm(forms.ModelForm):
             raise forms.ValidationError(
                 f"La cosecha no puede ser antes del inicio del ciclo ({self.instance.fecha_inicio:%d/%m/%Y})."
             )
+        return fecha
+
+
+class GastoForm(forms.ModelForm):
+    """Un gasto suelto de una etapa (semilla comprada antes, un flete…)."""
+
+    etapa = forms.TypedChoiceField(label="Etapa", coerce=int)
+
+    class Meta:
+        model = GastoActividad
+        fields = ["tipo", "concepto", "cantidad", "costo_unitario", "fecha"]
+        labels = {"tipo": "Tipo de gasto", "costo_unitario": "Costo por unidad (Bs)", "fecha": "¿Cuándo?"}
+        widgets = {
+            "fecha": FECHA,
+            "concepto": forms.TextInput(attrs={"placeholder": "Ej.: Peones para el surcado", "list": "gx-sugerencias"}),
+            "cantidad": forms.NumberInput(attrs={"step": "0.01", "min": "0.01", "inputmode": "decimal"}),
+            "costo_unitario": forms.NumberInput(attrs={"step": "0.01", "min": "0", "inputmode": "decimal"}),
+        }
+
+    def __init__(self, *args, ciclo, etapa_inicial=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.ciclo = ciclo
+        self.etapas = dict(ciclo.etapas_plan())
+        self.fields["etapa"].choices = list(self.etapas.items())
+        if etapa_inicial in self.etapas:
+            self.fields["etapa"].initial = etapa_inicial
+        self.fields["fecha"].required = True
+        self.initial.setdefault("fecha", hoy())
+        self.initial.setdefault("cantidad", 1)
+        self.order_fields(["etapa", "tipo", "concepto", "cantidad", "costo_unitario", "fecha"])
+
+    def clean_cantidad(self):
+        v = self.cleaned_data["cantidad"]
+        if v <= 0:
+            raise forms.ValidationError("La cantidad debe ser mayor a cero.")
+        return v
+
+    def clean_costo_unitario(self):
+        v = self.cleaned_data["costo_unitario"]
+        if v < 0:
+            raise forms.ValidationError("El costo no puede ser negativo.")
+        return v
+
+    def clean_fecha(self):
+        fecha = self.cleaned_data["fecha"]
+        if fecha > hoy():
+            raise forms.ValidationError("No puede anotar un gasto en una fecha futura.")
+        return fecha
+
+    def save(self, commit=True):
+        g = super().save(commit=False)
+        g.ciclo = self.ciclo
+        g.etapa_orden = self.cleaned_data["etapa"]
+        g.etapa_nombre = self.etapas[g.etapa_orden]
+        if commit:
+            g.save()
+        return g
+
+
+class VentaForm(forms.ModelForm):
+    """Lo que pesó al vender y a cuánto vendió (después de la cosecha)."""
+
+    class Meta:
+        model = CicloCultivo
+        fields = ["vendido_kg", "precio_venta_kg", "fecha_venta"]
+        labels = {
+            "vendido_kg": "¿Cuánto pesó lo que vendió? (kg)",
+            "precio_venta_kg": "¿A cuánto vendió el kilo? (Bs)",
+            "fecha_venta": "¿Cuándo vendió?",
+        }
+        help_texts = {"vendido_kg": "1 arroba = 11,5 kg · 1 quintal = 46 kg."}
+        widgets = {
+            "fecha_venta": FECHA,
+            "vendido_kg": forms.NumberInput(attrs={"step": "0.01", "min": "0.01", "inputmode": "decimal"}),
+            "precio_venta_kg": forms.NumberInput(attrs={"step": "0.01", "min": "0.01", "inputmode": "decimal"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for campo in self.fields.values():
+            campo.required = True
+        if not self.initial.get("fecha_venta"):
+            self.initial["fecha_venta"] = hoy()
+        if not self.initial.get("vendido_kg") and self.instance.rendimiento_kg:
+            self.initial["vendido_kg"] = self.instance.rendimiento_kg
+
+    def clean_vendido_kg(self):
+        v = self.cleaned_data["vendido_kg"]
+        if v <= 0:
+            raise forms.ValidationError("Escriba cuántos kilos vendió.")
+        return v
+
+    def clean_precio_venta_kg(self):
+        v = self.cleaned_data["precio_venta_kg"]
+        if v <= 0:
+            raise forms.ValidationError("Escriba a cuánto vendió el kilo.")
+        return v
+
+    def clean_fecha_venta(self):
+        fecha = self.cleaned_data["fecha_venta"]
+        if fecha > hoy():
+            raise forms.ValidationError("No puede registrar una venta en una fecha futura.")
+        if self.instance.fecha_cosecha and fecha < self.instance.fecha_cosecha:
+            raise forms.ValidationError("La venta no puede ser antes de la cosecha.")
         return fecha

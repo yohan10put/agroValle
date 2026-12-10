@@ -165,10 +165,10 @@ def _gasto_por_hectarea(zona_id, desde, hasta):
     )
     filtro_gasto = Q()
     if desde:
-        filtro_gasto &= Q(registros__fecha_real__gte=desde)
+        filtro_gasto &= Q(gastos__fecha__gte=desde)
     if hasta:
-        filtro_gasto &= Q(registros__fecha_real__lte=hasta)
-    ciclos_gasto = ciclos_gasto.annotate(gasto=Sum("registros__gasto_bs", filter=filtro_gasto or None)).filter(
+        filtro_gasto &= Q(gastos__fecha__lte=hasta)
+    ciclos_gasto = ciclos_gasto.annotate(gasto=Sum("gastos__monto", filter=filtro_gasto or None)).filter(
         gasto__gt=0
     ).select_related("cultivo")
     acumulado = defaultdict(lambda: {"ciclos": 0, "ha": 0.0, "bs": 0.0})
@@ -273,11 +273,11 @@ def exportar_ciclos(request):
     w.writerow([
         "id", "productor", "celular", "zona", "comunidad", "cultivo", "variedad", "parcela", "superficie_ha",
         "fecha_inicio", "estado", "avance_%", "actividades_atrasadas", "gasto_bs", "cosecha_estimada",
-        "fecha_cosecha", "rendimiento_kg", "version_plan",
+        "fecha_cosecha", "rendimiento_kg", "version_plan", "vendido_kg", "precio_venta_kg", "ingreso_bs",
     ])
     ciclos = CicloCultivo.objects.select_related(
         "productor", "cultivo", "variedad", "parcela__comunidad__zona"
-    ).prefetch_related("registros").order_by("id")
+    ).prefetch_related("registros", "gastos").order_by("id")
     ciclos = _filtrar_fechas(ciclos, "fecha_inicio", desde, hasta)
     hoy = timezone.localdate()
     for c in ciclos:
@@ -290,9 +290,11 @@ def exportar_ciclos(request):
             str(c.superficie_ha).replace(".", ","), c.fecha_inicio.isoformat(), c.get_estado_display(),
             round(100 * hechas / len(regs)) if regs else 0,
             sum(1 for r in regs if c.estado == "activo" and r.esta_atrasada(hoy)),
-            str(sum((r.gasto_bs or 0) for r in regs)).replace(".", ","),
+            str(sum((g.monto for g in c.gastos.all()), 0)).replace(".", ","),
             estimada.isoformat() if estimada else "",
             c.fecha_cosecha.isoformat() if c.fecha_cosecha else "",
             str(c.rendimiento_kg or "").replace(".", ","), c.version_plan,
+            str(c.vendido_kg or "").replace(".", ","), str(c.precio_venta_kg or "").replace(".", ","),
+            str(c.vendido_kg * c.precio_venta_kg if c.vendido_kg and c.precio_venta_kg else "").replace(".", ","),
         ])
     return respuesta

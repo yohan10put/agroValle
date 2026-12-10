@@ -3,16 +3,17 @@
 {% block contenido %}
 {# Calendario del cultivo: solo la línea de avance y la actividad que toca ahora. #}
 <div class="cx">
-{% if es_dueno and ciclo.estado == 'activo' %}
 <nav class="cx-accesos" aria-label="Opciones del cultivo">
+  <a href="{% url 'productor:gastos' ciclo.pk %}" class="cx-acc-gastos">{% icono "grafico" %}Gastos{% if ciclo.estado == 'cosechado' %} y venta{% endif %} <b>{{ gasto|floatformat:"-2" }} Bs</b></a>
+  {% if es_dueno and ciclo.estado == 'activo' %}
   <a href="{% url 'productor:cosecha' ciclo.pk %}">{% icono "canasta" %}Registrar cosecha</a>
   <a href="{% url 'consultas:nueva' %}?ciclo={{ ciclo.pk }}">{% icono "chat" %}Consultar al agrónomo</a>
   <a href="{% url 'enfermedades:diagnosticar' %}?cultivo={{ ciclo.cultivo.slug }}">{% icono "lupa" %}Analizar foto de {{ ciclo.cultivo|lower }}</a>
   <form method="post" action="{% url 'productor:cancelar' ciclo.pk %}" data-confirmar="¿Cancelar este ciclo?" data-confirmar-detalle="Úselo si se perdió el cultivo. El ciclo deja de estar en curso y pasa a su historial." data-confirmar-boton="Sí, cancelar ciclo" data-confirmar-peligro>
     {% csrf_token %}<button class="peligro" type="submit">{% icono "cerrar" %}Cancelar ciclo</button>
   </form>
+  {% endif %}
 </nav>
-{% endif %}
 <section class="cx-tarjeta" aria-label="Avance del cultivo">
   <header class="cx-cab">
     <a class="cx-volver" href="{% if es_dueno %}{% url 'productor:inicio' %}{% else %}{% url 'agronomo:productor' ciclo.productor_id %}{% endif %}" aria-label="Volver" title="Volver">{% icono "atras" %}</a>

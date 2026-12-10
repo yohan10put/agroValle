@@ -1,0 +1,197 @@
+{% extends "base.html" %}{% load agro humanize %}
+{% block titulo %}Gastos · {{ ciclo.cultivo }}{% endblock %}
+{% block contenido %}
+{# Gastos del cultivo por etapa y por tipo; al final, cosecha, precio sugerido y venta. #}
+<div class="gc">
+<p class="volver"><a href="{% url 'productor:ciclo' ciclo.pk %}">{% icono "atras" %}Volver al cultivo</a></p>
+
+<header class="gc-cab">
+  <span class="gc-emoji" aria-hidden="true">{{ ciclo.cultivo|emoji }}</span>
+  <div>
+    <h1>Gastos del cultivo</h1>
+    <small>{{ ciclo.cultivo }} · {{ ciclo.parcela.nombre }} · {{ ciclo.superficie_ha }} ha · {{ ciclo.get_estado_display|lower }}</small>
+  </div>
+  {% if puede_anotar %}<button type="button" class="btn gc-agregar" data-abrir-dialogo="dlg-gasto">{% icono "mas" %}Agregar gasto</button>{% endif %}
+</header>
+
+<section class="gc-cifras" aria-label="Resumen">
+  <div><small>Gastado hasta hoy</small><b>{{ total|floatformat:"-2"|intcomma }} Bs</b></div>
+  <div><small>Por hectárea</small><b>{% if por_ha %}{{ por_ha|floatformat:0|intcomma }} Bs{% else %}—{% endif %}</b></div>
+  <div><small>Etapa más cara</small><b>{% if etapa_cara %}{{ etapa_cara.nombre }}{% else %}—{% endif %}</b></div>
+</section>
+
+<section class="gc-tarjeta" aria-labelledby="t-etapas">
+  <h2 id="t-etapas">{% icono "lista" %}Por etapa</h2>
+  {% if not lista %}<p class="gc-vacio">Todavía no anotó gastos. Use «Agregar gasto» o anótelos al confirmar cada tarea.</p>{% endif %}
+  <ul class="gc-etapas">
+    {% for e in por_etapa %}
+    <li>
+      <details class="gc-etapa"{% if not e.gastos %} data-vacia{% endif %}>
+        <summary>
+          <span class="gc-etapa-nom"><strong>{{ e.nombre }}</strong><small>{% if e.gastos %}{{ e.gastos|length }} gasto{{ e.gastos|length|pluralize }}{% else %}Sin gastos{% endif %}</small></span>
+          <span class="gc-barra" aria-hidden="true"><i style="width: {{ e.pct }}%"></i></span>
+          <b class="gc-monto">{% if e.monto %}{{ e.monto|floatformat:"-2"|intcomma }} Bs{% else %}—{% endif %}</b>
+        </summary>
+        {% if e.gastos %}
+        <ul class="gc-items">
+          {% for g in e.gastos %}
+          <li>
+            <span class="gc-tipo t-{{ g.tipo }}" title="{{ g.get_tipo_display }}">{{ g.get_tipo_display }}</span>
+            <span class="gc-item-txt"><strong>{{ g.concepto }}</strong>
+              <small>{{ g.cantidad|floatformat:"-2" }} × {{ g.costo_unitario|floatformat:"-2" }} Bs{% if g.fecha %} · {{ g.fecha|date:"d/m/Y" }}{% endif %}{% if g.registro %} · en «{{ g.registro.nombre }}»{% endif %}</small></span>
+            <b>{{ g.monto|floatformat:"-2"|intcomma }} Bs</b>
+            {% if es_dueno %}{% if g.registro %}
+            <a class="gc-item-acc" href="{% url 'productor:actividad' ciclo.pk g.registro_id %}" title="Corregir en la tarea" aria-label="Corregir en la tarea">{% icono "lapiz" %}</a>
+            {% else %}
+            <form method="post" action="{% url 'productor:gasto_borrar' ciclo.pk g.pk %}" data-confirmar="¿Borrar este gasto?" data-confirmar-detalle="{{ g.concepto }}: {{ g.monto|floatformat:'-2' }} Bs" data-confirmar-boton="Sí, borrar" data-confirmar-peligro>
+              {% csrf_token %}<button type="submit" class="gc-item-acc peligro" aria-label="Borrar gasto">{% icono "papelera" %}</button>
+            </form>
+            {% endif %}{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </details>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+{% if por_tipo %}
+<section class="gc-tarjeta" aria-labelledby="t-tipos">
+  <h2 id="t-tipos">{% icono "grafico" %}En qué se gastó</h2>
+  <div class="gc-pila" aria-hidden="true">{% for t in por_tipo %}<i class="t-{{ t.codigo }}" style="flex: {{ t.monto|stringformat:'f' }}"></i>{% endfor %}</div>
+  <ul class="gc-leyenda">
+    {% for t in por_tipo %}<li><span class="gc-punto t-{{ t.codigo }}"></span>{{ t.nombre }}<b>{{ t.monto|floatformat:"-2"|intcomma }} Bs</b><small>{{ t.pct }}%</small></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{# --- Cierre del ciclo: cosecha, a cuánto vender y venta --- #}
+<section class="gc-tarjeta gc-cierre" id="cierre" aria-labelledby="t-cierre">
+  <h2 id="t-cierre">{% icono "canasta" %}Cosecha y venta</h2>
+  {% if ciclo.estado == 'activo' %}
+  <p class="gc-vacio">Cuando coseche, anote cuántos kilos sacó. Con eso le mostramos cuánto le costó producir cada kilo y a cuánto le conviene vender.</p>
+  {% if es_dueno %}<a class="btn" href="{% url 'productor:cosecha' ciclo.pk %}">{% icono "canasta" %}Registrar cosecha</a>{% endif %}
+  {% elif ciclo.estado == 'cancelado' %}
+  <p class="gc-vacio">Este ciclo se canceló, así que no tiene cosecha ni venta.</p>
+  {% else %}
+  <div class="gc-pasos">
+    <div class="gc-paso">
+      <small>1 · Cosechó</small>
+      <b>{{ ciclo.rendimiento_kg|floatformat:"-2"|intcomma }} kg</b>
+      <span>el {{ ciclo.fecha_cosecha|date:"d/m/Y" }}</span>
+    </div>
+    <div class="gc-paso">
+      <small>2 · Le costó producir</small>
+      <b>{% if cuentas.costo_kg %}{{ cuentas.costo_kg|floatformat:2 }} Bs/kg{% else %}—{% endif %}</b>
+      <span>{{ total|floatformat:"-2"|intcomma }} Bs en total</span>
+    </div>
+    <div class="gc-paso gc-paso-precio">
+      <small>3 · Debe vender a</small>
+      {% if cuentas.precio_sugerido_kg %}
+      <b>{{ cuentas.precio_sugerido_kg|floatformat:2 }} Bs/kg</b>
+      <span>{{ cuentas.precio_sugerido_qq|floatformat:0|intcomma }} Bs el quintal · así gana 30%</span>
+      <em>Para no perder: más de {{ cuentas.precio_minimo_kg|floatformat:2 }} Bs/kg ({{ cuentas.precio_minimo_qq|floatformat:0|intcomma }} Bs/qq)</em>
+      {% else %}
+      <b>—</b><span>Anote sus gastos para calcularlo.</span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if ciclo.vendido_kg %}
+  <div class="gc-venta {% if cuentas.ganancia >= 0 %}gana{% else %}pierde{% endif %}">
+    <div><small>Vendió</small><b>{{ ciclo.vendido_kg|floatformat:"-2"|intcomma }} kg</b>
+      <span>a {{ ciclo.precio_venta_kg|floatformat:2 }} Bs/kg · {{ ciclo.fecha_venta|date:"d/m/Y" }}</span>
+      {% if cuentas.diferencia_kg %}<span>{% if cuentas.diferencia_kg < 0 %}{{ cuentas.diferencia_kg|floatformat:"-2"|cut:"-" }} kg menos{% else %}{{ cuentas.diferencia_kg|floatformat:"-2" }} kg más{% endif %} que lo cosechado</span>{% endif %}
+    </div>
+    <div><small>Recibió</small><b>{{ cuentas.ingreso|floatformat:"-2"|intcomma }} Bs</b><span>Gastó {{ total|floatformat:"-2"|intcomma }} Bs</span></div>
+    <div class="gc-ganancia"><small>{% if cuentas.ganancia >= 0 %}Ganancia{% else %}Pérdida{% endif %}</small>
+      <b>{{ cuentas.ganancia|floatformat:"-2"|cut:"-"|intcomma }} Bs</b>
+      {% if cuentas.ganancia_pct is not None %}<span>{% if cuentas.ganancia >= 0 %}+{% endif %}{{ cuentas.ganancia_pct }}% sobre lo gastado</span>{% endif %}</div>
+  </div>
+  {% if venta_form %}<button type="button" class="gc-btn-sec" data-abrir-dialogo="dlg-venta">{% icono "lapiz" %}Corregir venta</button>{% endif %}
+  {% elif venta_form %}
+  <p class="gc-vacio">¿Ya vendió? Anote cuánto pesó al vender y a cuánto, y le mostramos su ganancia.</p>
+  <button type="button" class="btn" data-abrir-dialogo="dlg-venta">{% icono "check" %}Registrar venta</button>
+  {% endif %}
+  {% endif %}
+</section>
+
+{% if puede_anotar %}
+<dialog class="dialogo cd-evid-dlg cx-dlg cx-dlg-form" id="dlg-gasto" aria-labelledby="dlg-gasto-tit">
+  <form method="post" class="gc-form">
+    {% csrf_token %}<input type="hidden" name="accion" value="gasto">
+    <header class="cd-evid-cab">
+      <h2 id="dlg-gasto-tit">{% icono "mas" %} Agregar gasto</h2>
+      <button type="button" class="cd-evid-cerrar" data-cerrar-dialogo aria-label="Cerrar">{% icono "cerrar" %}</button>
+    </header>
+    <div class="cx-dlg-cuerpo">
+      {% include "includes/campos.html" with form=form %}
+      <p class="gc-total-vivo">Total: <b data-gc-total>0 Bs</b></p>
+    </div>
+    <footer class="cx-dlg-pie">
+      <button type="button" class="cx-btn-sec" data-cerrar-dialogo>Cancelar</button>
+      <button class="btn" type="submit">{% icono "check" %}Guardar gasto</button>
+    </footer>
+  </form>
+  <datalist id="gx-sugerencias">
+    <option value="Peones"><option value="Semilla"><option value="Abono orgánico"><option value="Fertilizante">
+    <option value="Fungicida"><option value="Insecticida"><option value="Tractor"><option value="Yunta">
+    <option value="Transporte"><option value="Agua de riego"><option value="Herramientas"><option value="Bolsas o cajas">
+  </datalist>
+</dialog>
+{% endif %}
+
+{% if venta_form %}
+<dialog class="dialogo cd-evid-dlg cx-dlg cx-dlg-form" id="dlg-venta" aria-labelledby="dlg-venta-tit">
+  <form method="post" action="#cierre" class="gc-form">
+    {% csrf_token %}<input type="hidden" name="accion" value="venta">
+    <header class="cd-evid-cab">
+      <h2 id="dlg-venta-tit">{% icono "canasta" %} Registrar venta</h2>
+      <button type="button" class="cd-evid-cerrar" data-cerrar-dialogo aria-label="Cerrar">{% icono "cerrar" %}</button>
+    </header>
+    <div class="cx-dlg-cuerpo">
+      {% if cuentas.precio_sugerido_kg %}<p class="gc-pista">Le conviene vender a <b>{{ cuentas.precio_sugerido_kg|floatformat:2 }} Bs/kg</b> o más (no menos de {{ cuentas.precio_minimo_kg|floatformat:2 }}).</p>{% endif %}
+      {% include "includes/campos.html" with form=venta_form %}
+    </div>
+    <footer class="cx-dlg-pie">
+      <button type="button" class="cx-btn-sec" data-cerrar-dialogo>Cancelar</button>
+      <button class="btn" type="submit">{% icono "check" %}Guardar venta</button>
+    </footer>
+  </form>
+</dialog>
+{% endif %}
+</div>
+
+<script>
+(function () {
+  var abrir = "{{ abrir }}";
+  var d = abrir && document.getElementById(abrir === "venta" ? "dlg-venta" : "dlg-gasto");
+  if (d && d.showModal) d.showModal();
+  var f = document.querySelector("#dlg-gasto form");
+  if (!f) return;
+  function num(v) { var n = parseFloat(String(v || "").replace(",", ".")); return isNaN(n) ? 0 : n; }
+  function sumar() {
+    var t = num(f.elements.cantidad.value) * num(f.elements.costo_unitario.value);
+    f.querySelector("[data-gc-total]").textContent = t.toLocaleString("es-BO", { maximumFractionDigits: 2 }) + " Bs";
+  }
+  f.addEventListener("input", sumar);
+  sumar();
+  // El tipo se elige solo por lo que escribe ("Peones" → Mano de obra), salvo que lo cambie a mano.
+  var claves = {{ claves_tipo|safe }};
+  var tipo = f.elements.tipo, tocado = false;
+  tipo.addEventListener("change", function () { tocado = true; });
+  f.elements.concepto.addEventListener("input", function () {
+    if (tocado) return;
+    var t = this.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    var elegido = "otro";
+    Object.keys(claves).some(function (k) {
+      if (claves[k].some(function (c) { return t.indexOf(c) !== -1; })) { elegido = k; return true; }
+      return false;
+    });
+    tipo.value = elegido;
+  });
+})();
+</script>
+{% endblock %}
